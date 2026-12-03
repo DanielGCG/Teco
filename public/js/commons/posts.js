@@ -267,16 +267,8 @@ const RetroPosts = {
                 removeBtn.style = "position: absolute; top: -5px; right: -5px; background: red; color: white; border-radius: 50%; width: 15px; height: 15px; display: flex; align-items: center; justify-content: center; font-size: 10px; cursor: pointer; font-weight: bold; z-index: 10;";
                 removeBtn.onclick = (e) => {
                     e.stopPropagation();
-                    const removedItem = selectedFiles.splice(index, 1)[0];
+                    selectedFiles.splice(index, 1);
                     renderPreview();
-                    
-                    if (removedItem && removedItem.status === 'done' && removedItem.url) {
-                        fetch('/api/posts/media/upload', {
-                            method: 'DELETE',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ url: removedItem.url })
-                        }).catch(err => console.error('Erro ao deletar mídia:', err));
-                    }
                 };
                 
                 container.appendChild(removeBtn);
@@ -529,7 +521,7 @@ const RetroPosts = {
                     <img src="${contact.profileimage}" style="width: 24px; height: 24px; border: 1px solid #000; object-fit: cover;">
                     <span style="font-size: 11px;">${contact.username}</span>
                 </div>
-                <input type="checkbox" class="rodinha-checkbox" value="${contact.id}" ${contact.isRodinha ? 'checked' : ''}>
+                <input type="checkbox" class="rodinha-checkbox" value="${contact.publicid}" ${contact.isRodinha ? 'checked' : ''}>
             `;
             list.appendChild(div);
         });
@@ -537,13 +529,13 @@ const RetroPosts = {
 
     saveRodinha: async function() {
         const checkboxes = document.querySelectorAll('.rodinha-checkbox:checked');
-        const selectedIds = Array.from(checkboxes).map(cb => parseInt(cb.value));
+        const selectedPublicIds = Array.from(checkboxes).map(cb => cb.value);
 
         try {
             const res = await fetch('/api/rodinha', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ selectedIds })
+                body: JSON.stringify({ selectedPublicIds })
             });
 
             if (res.ok) {

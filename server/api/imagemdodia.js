@@ -2,6 +2,8 @@ const express = require('express');
 const { ImagemDoDia, ImagemDoDiaBorder, User } = require("../models");
 const { Op } = require('sequelize');
 const { checkAndRotateImage, notifyNewImage } = require('../utils/iotdLogic');
+const { isHttpUrl } = require('../utils/sanitize');
+const systemConfigMiddleware = require('../middlewares/systemConfigMiddleware');
 const router = express.Router();
 
 // deleteFileFromServer substituído por deleteFromFileServer universal
@@ -18,7 +20,7 @@ router.get('/', async (req, res) => {
         if (imagem) res.json(imagem);
         else res.status(404).json({ message: 'Imagem do dia não encontrada.' });
     } catch (error) {
-        res.status(500).json({ message: 'Erro ao buscar imagem do dia.', error: error.message });
+        res.status(500).json({ message: 'Erro ao buscar imagem do dia.' });
     }
 });
 
@@ -35,7 +37,7 @@ router.get('/ativas', async (req, res) => {
         });
         res.json(imagens);
     } catch (error) {
-        res.status(500).json({ message: 'Erro ao buscar histórico.', error: error.message });
+        res.status(500).json({ message: 'Erro ao buscar histórico.' });
     }
 });
 
@@ -45,7 +47,7 @@ router.get('/borders', async (req, res) => {
         const borders = await ImagemDoDiaBorder.findAll({ order: [['createdat', 'DESC']] });
         res.json(borders);
     } catch (error) {
-        res.status(500).json({ message: 'Erro ao buscar molduras.', error: error.message });
+        res.status(500).json({ message: 'Erro ao buscar molduras.' });
     }
 });
 
@@ -55,6 +57,8 @@ router.post('/', async (req, res) => {
     if (!req.body.fileUrl || !text) {
         return res.status(400).json({ message: 'Campos obrigatórios: file, text.' });
     }
+    if (!isHttpUrl(req.body.fileUrl)) return res.status(400).json({ message: 'URL da imagem inválida.' });
+    if (req.body.borderUrl && !isHttpUrl(req.body.borderUrl)) return res.status(400).json({ message: 'URL da moldura inválida.' });
 
     try {
         const url = req.body.fileUrl;
@@ -114,7 +118,6 @@ router.post('/', async (req, res) => {
 
         // Se a imagem foi ativada imediatamente
         if (novaImagem.position > 0) {
-            const systemConfigMiddleware = require('../middlewares/systemConfigMiddleware');
             systemConfigMiddleware.clearCache();
             notifyNewImage(req.app.get('io'));
         }

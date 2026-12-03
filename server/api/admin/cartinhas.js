@@ -25,8 +25,8 @@ AdminCartinhasRouter.get('/estatisticas', async (req, res) => {
 
 // GET /admin/cartinhas/usuarios - Listar usuários com estatísticas de cartinhas
 AdminCartinhasRouter.get('/usuarios', async (req, res) => {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 20));
     const usuario = req.query.usuario; // Alterado de userPublicId para usuario para bater com o frontend
     const status = req.query.status;
     const search = req.query.search;
@@ -85,7 +85,9 @@ AdminCartinhasRouter.get('/usuarios', async (req, res) => {
 // GET /admin/cartinhas/usuario/:publicid - Listar cartinhas de um usuário específico
 AdminCartinhasRouter.get('/usuario/:publicid', async (req, res) => {
     const { publicid } = req.params;
-    const { page = 1, limit = 15, status, search } = req.query;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 15));
+    const { status, search } = req.query;
     const offset = (page - 1) * limit;
 
     try {

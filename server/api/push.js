@@ -1,13 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const webpush = require('web-push');
 const { PushSubscription } = require('../models');
-
-const publicVapidKey = process.env.VAPID_PUBLIC_KEY;
-const privateVapidKey = process.env.VAPID_PRIVATE_KEY;
-const subject = process.env.VAPID_SUBJECT;
-
-webpush.setVapidDetails(subject, publicVapidKey, privateVapidKey);
+const { publicVapidKey } = require('../utils/webpush');
 
 // Envia a chave publica para o client
 router.get('/vapidPublicKey', (req, res) => {
@@ -16,8 +10,12 @@ router.get('/vapidPublicKey', (req, res) => {
 
 // Salva a inscrição do usuário no banco
 router.post('/subscribe', async (req, res) => {
-    const subscription = req.body;
+    const subscription = req.body || {};
     const userId = req.user.id;
+
+    if (typeof subscription.endpoint !== 'string' || !subscription.endpoint.startsWith('https://') || !subscription.keys?.p256dh || !subscription.keys?.auth) {
+        return res.status(400).json({ error: 'Dados de inscrição push inválidos.' });
+    }
 
     try {
         // Verifica se a inscrição já existe para não duplicar
@@ -27,6 +25,12 @@ router.post('/subscribe', async (req, res) => {
             await PushSubscription.create({
                 userId,
                 endpoint: subscription.endpoint,
+                p256dh: subscription.keys.p256dh,
+                auth: subscription.keys.auth
+            });
+        } else if (existing.userId !== userId) {
+            await existing.update({
+                userId,
                 p256dh: subscription.keys.p256dh,
                 auth: subscription.keys.auth
             });

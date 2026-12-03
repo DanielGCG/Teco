@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { isHttpUrl, isHexColor } = require('../utils/sanitize');
 
 // ==================== Validadores de Usuários ====================
 
@@ -20,16 +21,24 @@ const loginSchema = z.object({
     password: z.string().min(1, "Senha é obrigatória")
 });
 
+const safeUrlField = z.string()
+    .refine(val => !val || isHttpUrl(val) || (val.startsWith('/') && !/['")]/.test(val)), "URL inválida")
+    .optional().nullable().or(z.literal(''));
+
+const hexColorField = z.string()
+    .refine(val => !val || isHexColor(val), "Cor inválida (use #RRGGBB)")
+    .optional().nullable().or(z.literal(''));
+
 const updateProfileSchema = z.object({
-    username: z.string().optional(),
-    pronouns: z.string().optional().nullable().or(z.literal('')),
-    bannerimage: z.any().optional().nullable().or(z.literal('')),
-    backgroundimage: z.any().optional().nullable().or(z.literal('')),
-    backgroundcolor: z.string().optional().nullable().or(z.literal('')),
-    backgroundfill: z.string().optional().nullable().or(z.literal('')),
-    profileimage: z.any().optional().nullable().or(z.literal('')),
-    bio: z.string().optional().nullable().or(z.literal('')),
-    lastfmusername: z.preprocess(val => Array.isArray(val) ? val[0] : val, z.string().optional().nullable().or(z.literal('')))
+    username: z.string().max(16).optional(),
+    pronouns: z.string().max(50).optional().nullable().or(z.literal('')),
+    bannerimage: safeUrlField,
+    backgroundimage: safeUrlField,
+    backgroundcolor: hexColorField,
+    backgroundfill: z.enum(['cover', 'repeat', 'contain', '']).optional().nullable(),
+    profileimage: safeUrlField,
+    bio: z.string().max(300).optional().nullable().or(z.literal('')),
+    lastfmusername: z.preprocess(val => Array.isArray(val) ? val[0] : val, z.string().max(64).optional().nullable().or(z.literal('')))
 });
 
 const updatePasswordSchema = z.object({

@@ -1,27 +1,15 @@
 const express = require("express");
 const NotificationsRouter = express.Router();
 const { Notification, User, PushSubscription } = require("../models");
-const validate = require("../middlewares/validate");
 const { Op } = require("sequelize");
-const webpush = require("web-push");
-const {
-    getNotificationsSchema,
-    notificationIdSchema
-} = require("../validators/notifications.validator");
-
-// Configuração do Web Push
-const publicVapidKey = process.env.VAPID_PUBLIC_KEY;
-const privateVapidKey = process.env.VAPID_PRIVATE_KEY;
-const subject = process.env.VAPID_SUBJECT;
-if (publicVapidKey && privateVapidKey) {
-    webpush.setVapidDetails(subject, publicVapidKey, privateVapidKey);
-}
+const { isPushConfigured, sendPushToSubscriptions } = require("../utils/webpush");
 
 // GET /notifications - Listar notificações do usuário
-NotificationsRouter.get('/', validate(getNotificationsSchema, 'query'), async (req, res) => {
-    const { limit = 20, page = 1, unread } = req.query;
+NotificationsRouter.get('/', async (req, res) => {
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const page = Math.max(1, parseInt(req.query.page) || 1);
     const offset = (page - 1) * limit;
-    const unreadOnly = unread === 'true';
+    const unreadOnly = req.query.unread === 'true';
 
     try {
         let whereClause = { targetUserId: req.user.id };
@@ -98,7 +86,7 @@ NotificationsRouter.get('/count', async (req, res) => {
 });
 
 // PUT /notifications/:publicid/read - Marcar notificação como lida
-NotificationsRouter.put('/:publicid/read', validate(notificationIdSchema, 'params'), async (req, res) => {
+NotificationsRouter.put('/:publicid/read', async (req, res) => {
     const { publicid } = req.params;
 
     try {
@@ -115,7 +103,7 @@ NotificationsRouter.put('/:publicid/read', validate(notificationIdSchema, 'param
 
         await notification.update({ readat: new Date() });
 
-        if (publicVapidKey && privateVapidKey) {
+        if (isPushConfigured) {
             await clearPushNotifications(req.user.id);
         }
 
@@ -139,7 +127,7 @@ NotificationsRouter.put('/read-all', async (req, res) => {
             }
         );
 
-        if (publicVapidKey && privateVapidKey) {
+        if (isPushConfigured) {
             await clearPushNotifications(req.user.id);
         }
 
@@ -151,7 +139,7 @@ NotificationsRouter.put('/read-all', async (req, res) => {
 });
 
 // DELETE /notifications/:publicid - Deletar notificação
-NotificationsRouter.delete('/:publicid', validate(notificationIdSchema, 'params'), async (req, res) => {
+NotificationsRouter.delete('/:publicid', async (req, res) => {
     const { publicid } = req.params;
 
     try {
@@ -197,33 +185,17 @@ async function createNotification({ userId, type, title, body, link = null, io =
         }
 
         // 2. Emite via Web Push apenas se offline (para não enviar push inútil)
-        if (publicVapidKey && privateVapidKey && !isOnline) {
+        if (isPushConfigured && !isOnline) {
             const user = await User.findByPk(userId, {
                 include: [{ model: PushSubscription, as: 'pushSubscriptions' }]
             });
-
-            if (user && user.pushSubscriptions && user.pushSubscriptions.length > 0) {
-                const payload = JSON.stringify({
-                    title: title,
-                    body: body,
-                    icon: '/images/Teco.webp',
-                    image: image || null,
-                    url: link || '/'
-                });
-
-                for (const sub of user.pushSubscriptions) {
-                    try {
-                        await webpush.sendNotification({
-                            endpoint: sub.endpoint,
-                            keys: { p256dh: sub.p256dh, auth: sub.auth }
-                        }, payload);
-                    } catch (err) {
-                        if (err.statusCode === 410 || err.statusCode === 404) {
-                            await sub.destroy();
-                        }
-                    }
-                }
-            }
+            await sendPushToSubscriptions(user?.pushSubscriptions, {
+                title,
+                body,
+                icon: '/images/Teco.webp',
+                image: image || null,
+                url: link || '/'
+            });
         }
 
         return notification.id;
@@ -239,22 +211,7 @@ async function clearPushNotifications(userId) {
         const user = await User.findByPk(userId, {
             include: [{ model: PushSubscription, as: 'pushSubscriptions' }]
         });
-
-        if (user && user.pushSubscriptions && user.pushSubscriptions.length > 0) {
-            const payload = JSON.stringify({ action: 'clear_all' });
-            for (const sub of user.pushSubscriptions) {
-                try {
-                    await webpush.sendNotification({
-                        endpoint: sub.endpoint,
-                        keys: { p256dh: sub.p256dh, auth: sub.auth }
-                    }, payload);
-                } catch (err) {
-                    if (err.statusCode === 410 || err.statusCode === 404) {
-                        await sub.destroy();
-                    }
-                }
-            }
-        }
+        await sendPushToSubscriptions(user?.pushSubscriptions, { action: 'clear_all' });
     } catch (err) {
         console.error('[clearPushNotifications] Erro:', err);
     }

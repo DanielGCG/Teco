@@ -1,25 +1,18 @@
-const axios = require('axios');
 const crypto = require('crypto');
-
 
 const SERVER_URL = process.env.SERVIDORDEARQUIVOS_URL;
 const API_KEY = process.env.SERVIDORDEARQUIVOS_KEY;
 
-async function deleteFromFileServer(fileUrl) {
-    if (!SERVER_URL || !API_KEY) return;
+function isFileServerUrl(fileUrl, prefix = '') {
+    if (!SERVER_URL || !fileUrl || typeof fileUrl !== 'string') return false;
     try {
-        // Extrai o caminho relativo a partir da URL do File Server
         const urlObj = new URL(fileUrl);
-        let filepath = urlObj.pathname.replace(/^\/files\//, '');
-        
-        const deleteUrl = `${SERVER_URL}/delete`;
-        await axios.delete(deleteUrl, {
-            headers: { 'x-api-key': API_KEY },
-            data: { filepath }
-        });
-        return true;
-    } catch (err) {
-        console.error(`[fileServer] Erro ao deletar: ${err.message}`);
+        if (urlObj.origin !== new URL(SERVER_URL).origin) return false;
+        const decodedPath = decodeURIComponent(urlObj.pathname);
+        if (decodedPath.includes('..') || decodedPath.includes('\\')) return false;
+        const expectedPrefix = `/files/${prefix.replace(/^\/+/, '')}`;
+        return decodedPath.startsWith(expectedPrefix);
+    } catch {
         return false;
     }
 }
@@ -60,5 +53,5 @@ function createUploadTicket({ folder, filename, maxBytes, size, mimePrefixes = [
 module.exports = {
     createUploadTicket,
     getPublicUrl,
-    deleteFromFileServer
+    isFileServerUrl
 };

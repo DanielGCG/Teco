@@ -1,45 +1,46 @@
 const express = require('express');
 const router = express.Router();
 const { Op } = require('sequelize');
-const { User, Cutucada, Notification, PushSubscription } = require('../../models');
-const webpush = require('web-push');
-
-// Configuração do Web Push
-const publicVapidKey = process.env.VAPID_PUBLIC_KEY;
-const privateVapidKey = process.env.VAPID_PRIVATE_KEY;
-const subject = process.env.VAPID_SUBJECT;
-webpush.setVapidDetails(subject, publicVapidKey, privateVapidKey);
+const { User, Cutucada, Notification, PushSubscription, sequelize } = require('../../models');
+const { sendPushToSubscriptions } = require('../../utils/webpush');
 
 // POST /api/cutucadas/poke
 router.post('/poke', async (req, res) => {
     try {
-        const { targetUserId, message } = req.body;
+        const { targetUserId } = req.body;
+        const message = typeof req.body.message === 'string' ? req.body.message.trim().slice(0, 200) : null;
         const senderId = req.user.id;
 
         if (!targetUserId) {
             return res.status(400).json({ success: false, error: 'Usuário alvo não especificado.' });
         }
 
-        // Busca o usuário logado para aplicar o "lazy reset"
-        const currentUser = await User.findByPk(senderId);
-        if (!currentUser) return res.status(404).json({ success: false, error: 'Usuário logado não encontrado.' });
+        // Busca e atualiza o saldo de cutucadas de forma atômica (evita race condition)
+        const txResult = await sequelize.transaction(async (t) => {
+            const currentUser = await User.findByPk(senderId, { lock: t.LOCK.UPDATE, transaction: t });
+            if (!currentUser) return { status: 404, error: 'Usuário logado não encontrado.' };
 
-        const status = currentUser.getCutucadasStatus();
-        let cutucadasRestantes = status.remainingNormalCutucadas;
-        
-        // Se houve recarga no getCutucadasStatus(), a gente salva
-        if (cutucadasRestantes === 20 && currentUser.cutucadasRestantes !== 20) {
-            currentUser.lastCutucadaReset = new Date();
-            currentUser.cutucadasRestantes = 20;
+            const status = currentUser.getCutucadasStatus();
+            let cutucadasRestantes = status.remainingNormalCutucadas;
+
+            if (cutucadasRestantes === 20 && currentUser.cutucadasRestantes !== 20) {
+                currentUser.lastCutucadaReset = new Date();
+                currentUser.cutucadasRestantes = 20;
+            }
+
+            if (cutucadasRestantes <= 0) {
+                return { status: 429, error: 'Você atingiu o limite de 20 cutucadas por hora.' };
+            }
+
+            currentUser.cutucadasRestantes = cutucadasRestantes - 1;
+            await currentUser.save({ transaction: t });
+            return { status: 200, remaining: currentUser.cutucadasRestantes };
+        });
+
+        if (txResult.status !== 200) {
+            return res.status(txResult.status).json({ success: false, error: txResult.error });
         }
-
-        if (cutucadasRestantes <= 0) {
-            return res.status(429).json({ success: false, error: 'Você atingiu o limite de 20 cutucadas por hora.' });
-        }
-
-        // Subtrai 1 e salva
-        currentUser.cutucadasRestantes = cutucadasRestantes - 1;
-        await currentUser.save();
+        const remainingAfterPoke = txResult.remaining;
 
         const targetUser = await User.findOne({
             where: { publicid: targetUserId },
@@ -77,23 +78,9 @@ router.post('/poke', async (req, res) => {
             io.to(`user_${targetUser.id}`).emit('newNotification', { type: 'cutucado' });
         }
 
-        const payload = JSON.stringify({ title, body, icon: '/images/Teco.webp', url: link });
-        if (targetUser.pushSubscriptions && targetUser.pushSubscriptions.length > 0) {
-            for (const sub of targetUser.pushSubscriptions) {
-                try {
-                    await webpush.sendNotification({
-                        endpoint: sub.endpoint,
-                        keys: { p256dh: sub.p256dh, auth: sub.auth }
-                    }, payload);
-                } catch (err) {
-                    if (err.statusCode === 410 || err.statusCode === 404) {
-                        await sub.destroy();
-                    }
-                }
-            }
-        }
+        await sendPushToSubscriptions(targetUser.pushSubscriptions, { title, body, icon: '/images/Teco.webp', url: link });
 
-        res.json({ success: true, message: 'Cutucada enviada com sucesso!', remaining: currentUser.cutucadasRestantes });
+        res.json({ success: true, message: 'Cutucada enviada com sucesso!', remaining: remainingAfterPoke });
     } catch (err) {
         console.error('[Cutucar API]', err);
         res.status(500).json({ success: false, error: 'Erro ao enviar cutucada.' });
@@ -103,23 +90,29 @@ router.post('/poke', async (req, res) => {
 // POST /api/cutucadas/poke-all
 router.post('/poke-all', async (req, res) => {
     try {
-        const { message } = req.body;
+        const message = typeof req.body.message === 'string' ? req.body.message.trim().slice(0, 200) : null;
         const senderId = req.user.id;
 
-        // Busca o usuário logado
-        const currentUser = await User.findByPk(senderId);
-        if (!currentUser) return res.status(404).json({ success: false, error: 'Usuário logado não encontrado.' });
+        // Verificação e atualização atômica para evitar spam concorrente de cutucada geral
+        const txResult = await sequelize.transaction(async (t) => {
+            const currentUser = await User.findByPk(senderId, { lock: t.LOCK.UPDATE, transaction: t });
+            if (!currentUser) return { status: 404, error: 'Usuário logado não encontrado.' };
 
-        const now = new Date();
-        const status = currentUser.getCutucadasStatus();
-        
-        // Verifica limite (1 por hora)
-        if (status.remainingGlobalCutucadas <= 0) {
-            return res.status(429).json({ success: false, error: 'Você já deu sua cutucada geral nesta hora. Tente novamente mais tarde!' });
+            const now = new Date();
+            const status = currentUser.getCutucadasStatus();
+
+            if (status.remainingGlobalCutucadas <= 0) {
+                return { status: 429, error: 'Você já deu sua cutucada geral nesta hora. Tente novamente mais tarde!' };
+            }
+
+            currentUser.lastCutucadaGeral = now;
+            await currentUser.save({ transaction: t });
+            return { status: 200 };
+        });
+
+        if (txResult.status !== 200) {
+            return res.status(txResult.status).json({ success: false, error: txResult.error });
         }
-
-        currentUser.lastCutucadaGeral = now;
-        await currentUser.save();
 
         // Cria o registro da cutucada global
         await Cutucada.create({
@@ -155,23 +148,8 @@ router.post('/poke-all', async (req, res) => {
 
         // Dispara Socket e Push para todos
         for (const u of users) {
-            if (io) {
-                io.to(`user_${u.id}`).emit('newNotification', { type: 'cutucado' });
-            }
-            if (u.pushSubscriptions && u.pushSubscriptions.length > 0) {
-                for (const sub of u.pushSubscriptions) {
-                    try {
-                        await webpush.sendNotification({
-                            endpoint: sub.endpoint,
-                            keys: { p256dh: sub.p256dh, auth: sub.auth }
-                        }, payload);
-                    } catch (err) {
-                        if (err.statusCode === 410 || err.statusCode === 404) {
-                            await sub.destroy();
-                        }
-                    }
-                }
-            }
+            if (io) io.to(`user_${u.id}`).emit('newNotification', { type: 'cutucado' });
+            await sendPushToSubscriptions(u.pushSubscriptions, payload);
         }
 
         res.json({ success: true, message: 'Cutucada geral enviada com sucesso!' });
@@ -184,7 +162,7 @@ router.post('/poke-all', async (req, res) => {
 // GET /api/cutucadas/history
 router.get('/history', async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1;
+        const page = Math.max(1, parseInt(req.query.page) || 1);
         const limit = 20;
         const offset = (page - 1) * limit;
 

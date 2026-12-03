@@ -1,11 +1,8 @@
 const express = require("express");
 const FollowsRouter = express.Router();
-const { Follow, User, DM } = require("../../models");
+const { Follow, User } = require("../../models");
 const { createNotification } = require("../notifications");
-const validate = require("../../middlewares/validate");
-const { publicidSchema } = require("../../validators/follows.validator");
-const { Op } = require("sequelize");
-const socketRouter = require("../../routes/socket.router");
+const socketRouter = require("../../routes/socket");
 
 // Helper para obter status do usuário
 function getUserStatus(userId) {
@@ -18,7 +15,7 @@ function getUserStatus(userId) {
 }
 
 // POST /follow/:publicid - Seguir um usuário
-FollowsRouter.post('/:publicid', validate(publicidSchema, 'params'), async (req, res) => {
+FollowsRouter.post('/:publicid', async (req, res) => {
     try {
         const publicid = req.params.publicid;
         const followerId = req.user.id;
@@ -57,23 +54,6 @@ FollowsRouter.post('/:publicid', validate(publicidSchema, 'params'), async (req,
 
         // Notificação
         if (isMutual) {
-            // Garante que existe uma DM
-            const existingDM = await DM.findOne({
-                where: {
-                    [Op.or]: [
-                        { userId1: followerId, userId2: targetId },
-                        { userId1: targetId, userId2: followerId }
-                    ]
-                }
-            });
-
-            if (!existingDM) {
-                await DM.create({
-                    userId1: followerId,
-                    userId2: targetId
-                });
-            }
-
             await createNotification({
                 userId: targetId,
                 type: 'followaccept',
@@ -103,7 +83,7 @@ FollowsRouter.post('/:publicid', validate(publicidSchema, 'params'), async (req,
 });
 
 // DELETE /unfollow/:publicid - Parar de seguir um usuário
-FollowsRouter.delete('/:publicid', validate(publicidSchema, 'params'), async (req, res) => {
+FollowsRouter.delete('/:publicid', async (req, res) => {
     try {
         const publicid = req.params.publicid;
         const followerId = req.user.id;
@@ -133,7 +113,7 @@ FollowsRouter.delete('/:publicid', validate(publicidSchema, 'params'), async (re
 });
 
 // GET /status/:publicid - Verificar status de seguimento
-FollowsRouter.get('/status/:publicid', validate(publicidSchema, 'params'), async (req, res) => {
+FollowsRouter.get('/status/:publicid', async (req, res) => {
     try {
         const publicid = req.params.publicid;
         const currentUserId = req.user.id;
@@ -164,7 +144,7 @@ FollowsRouter.get('/status/:publicid', validate(publicidSchema, 'params'), async
 });
 
 // GET /followers/:publicid - Listar seguidores
-FollowsRouter.get('/followers/:publicid', validate(publicidSchema, 'params'), async (req, res) => {
+FollowsRouter.get('/followers/:publicid', async (req, res) => {
     try {
         const publicid = req.params.publicid;
         
@@ -189,7 +169,7 @@ FollowsRouter.get('/followers/:publicid', validate(publicidSchema, 'params'), as
 });
 
 // GET /following/:publicid - Listar quem o usuário segue
-FollowsRouter.get('/following/:publicid', validate(publicidSchema, 'params'), async (req, res) => {
+FollowsRouter.get('/following/:publicid', async (req, res) => {
     try {
         const publicid = req.params.publicid;
         
@@ -263,7 +243,7 @@ FollowsRouter.get('/friends', async (req, res) => {
 });
 
 // GET /friends/:publicid - Listar amigos de outro usuário
-FollowsRouter.get('/friends/:publicid', validate(publicidSchema, 'params'), async (req, res) => {
+FollowsRouter.get('/friends/:publicid', async (req, res) => {
     try {
         const publicid = req.params.publicid;
 

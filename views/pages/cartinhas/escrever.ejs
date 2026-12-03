@@ -85,14 +85,7 @@
     let destinatarioSelecionado = null;
 
     document.addEventListener('DOMContentLoaded', async () => {
-        // Carregar o remetente
-        try {
-            const res = await fetch('/api/users/me');
-            if (res.ok) {
-                const me = await res.json();
-                document.getElementById('nomeRemetente').textContent = me.username;
-            }
-        } catch(e) {}
+        document.getElementById('nomeRemetente').textContent = "<%= locals.loggedUser?.username || '' %>";
 
         carregarSelos();
         verificarURL();

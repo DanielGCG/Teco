@@ -1,13 +1,7 @@
 const express = require("express");
 const AdminNotificationsRouter = express.Router();
 const { User, Notification, PushSubscription } = require("../../models");
-const webpush = require("web-push");
-
-// Configuração do Web Push
-const publicVapidKey = process.env.VAPID_PUBLIC_KEY;
-const privateVapidKey = process.env.VAPID_PRIVATE_KEY;
-const subject = process.env.VAPID_SUBJECT;
-webpush.setVapidDetails(subject, publicVapidKey, privateVapidKey);
+const { sendPushToSubscriptions } = require("../../utils/webpush");
 
 // POST /api/admin/notifications/send - Enviar notificação manual
 AdminNotificationsRouter.post('/send', async (req, res) => {
@@ -56,27 +50,8 @@ AdminNotificationsRouter.post('/send', async (req, res) => {
 
         // 3. Disparar via Socket (ao vivo no site) e Push (em segundo plano)
         for (const u of targetUsers) {
-            // Emite aviso em tempo real
-            if (io) {
-                io.to(`user_${u.id}`).emit('newNotification', { type: type || 'system' });
-            }
-            
-            // Emite via Web Push
-            if (u.pushSubscriptions && u.pushSubscriptions.length > 0) {
-                for (const sub of u.pushSubscriptions) {
-                    try {
-                        await webpush.sendNotification({
-                            endpoint: sub.endpoint,
-                            keys: { p256dh: sub.p256dh, auth: sub.auth }
-                        }, payload);
-                    } catch (err) {
-                        // Limpa inscrições inválidas
-                        if (err.statusCode === 410 || err.statusCode === 404) {
-                            await sub.destroy();
-                        }
-                    }
-                }
-            }
+            if (io) io.to(`user_${u.id}`).emit('newNotification', { type: type || 'system' });
+            await sendPushToSubscriptions(u.pushSubscriptions, payload);
         }
 
         res.json({ success: true, message: `Notificação enviada com sucesso para ${targetUsers.length} usuário(s).` });

@@ -4,6 +4,7 @@ const { Cartinha, User, sequelize, Stamp } = require("../../models");
 const { createNotification } = require("../notifications");
 const validate = require("../../middlewares/validate");
 const { Op } = require("sequelize");
+const { isHttpUrl } = require("../../utils/sanitize");
 const { createCartinhaSchema, updateCartinhaSchema, publicidSchema } = require("../../validators/cartinhas.validator");
 
 // GET /cartinhas/enviadas - Carregar cartinhas enviadas pelo usuário
@@ -241,15 +242,11 @@ CartinhasRouter.get('/:publicid', validate(publicidSchema, 'params'), async (req
 
         if (!cartinha) return res.status(404).json({ message: "Cartinha não encontrada" });
 
-        // Acesso ao CONTEÚDO (body e title) só para remetente ou destinatário
+        // Acesso ao CONTEÚDO e metadados só para remetente ou destinatário
         const isParticipant = cartinha.senderUserId === req.user.id || cartinha.recipientUserId === req.user.id;
 
         if (!isParticipant) {
-            // Mascarar título e corpo para qualquer um
-            const cartinhaLimitada = cartinha.toJSON();
-            cartinhaLimitada.title = "[Conteúdo privado]";
-            cartinhaLimitada.body = "Conteúdo privado. Apenas remetente e destinatário podem ler.";
-            return res.json(cartinhaLimitada);
+            return res.status(403).json({ message: "Acesso negado a esta cartinha" });
         }
 
         if (cartinha.isanonymous && cartinha.senderUserId !== req.user.id) {
@@ -299,12 +296,16 @@ CartinhasRouter.post('/', validate(createCartinhaSchema), async (req, res) => {
             return res.status(400).json({ message: "Você não pode enviar uma cartinha para si mesmo" });
         }
 
+        const safeStampUrl = (typeof req.body.stampUrl === 'string' && (req.body.stampUrl.startsWith('/') || isHttpUrl(req.body.stampUrl)))
+            ? req.body.stampUrl
+            : null;
+
         const cartinha = await Cartinha.create({
             senderUserId: isanonymous ? null : req.user.id,
             recipientUserId: destinatario.id,
             title,
             body,
-            stampUrl: req.body.stampUrl || null,
+            stampUrl: safeStampUrl,
             isanonymous: isanonymous || false
         });
 
@@ -315,7 +316,7 @@ CartinhasRouter.post('/', validate(createCartinhaSchema), async (req, res) => {
             type: 'info',
             title: 'Nova cartinha',
             body: notifBody,
-            image: req.body.stampUrl || null,
+            image: safeStampUrl,
             link: `/cartinhas/recebidas`,
             io: req.app.get('io'),
             socketType: 'cartinha'
@@ -354,11 +355,11 @@ CartinhasRouter.put('/:publicid', validate(publicidSchema, 'params'), validate(u
         const cartinha = await Cartinha.findOne({ where: { publicid: req.params.publicid } });
         if (!cartinha) return res.status(404).json({ message: "Cartinha não encontrada" });
 
-        if (cartinha.senderUserId !== req.user.id && req.user.roleId > 11) {
+        if (cartinha.senderUserId !== req.user.id && req.user.roleId > 10) {
             return res.status(403).json({ message: "Permissão negada" });
         }
 
-        if (cartinha.isread && req.user.roleId > 11) {
+        if (cartinha.isread && req.user.roleId > 10) {
             return res.status(403).json({ message: "Não é possível editar cartinhas lidas" });
         }
 
@@ -376,7 +377,7 @@ CartinhasRouter.delete('/:publicid', validate(publicidSchema, 'params'), async (
         const cartinha = await Cartinha.findOne({ where: { publicid: req.params.publicid } });
         if (!cartinha) return res.status(404).json({ message: "Cartinha não encontrada" });
 
-        const hasAccess = req.user.roleId <= 11 || cartinha.senderUserId === req.user.id || cartinha.recipientUserId === req.user.id;
+        const hasAccess = req.user.roleId <= 10 || cartinha.senderUserId === req.user.id || cartinha.recipientUserId === req.user.id;
         if (!hasAccess) return res.status(403).json({ message: "Permissão negada" });
 
         await cartinha.destroy();

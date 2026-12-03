@@ -131,10 +131,12 @@
 
     async function carregarPerfil() {
         try {
-            const response = await fetch(`/api/users/${username}`, { credentials: "include" });
-            if (!response.ok) return;
-
-            const user = await response.json();
+            let user = <%- JSON.stringify(locals.initialProfile || null).replace(/</g, '\\u003c') %>;
+            if (!user) {
+                const response = await fetch(`/api/users/${username}`, { credentials: "include" });
+                if (!response.ok) return;
+                user = await response.json();
+            }
             window.profileUserId = user.publicid;
 
             // Identificador para o SocketUI atualizar o status em tempo real

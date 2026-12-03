@@ -16,7 +16,7 @@ router.get('/fila', async (req, res) => {
         });
         res.json(fila);
     } catch (error) {
-        res.status(500).json({ message: 'Erro ao buscar fila.', error: error.message });
+        res.status(500).json({ message: 'Erro ao buscar fila.' });
     }
 });
 
@@ -25,7 +25,7 @@ router.get('/fila/count', async (req, res) => {
         const count = await ImagemDoDia.count({ where: { position: 0 } });
         res.json({ count });
     } catch (error) {
-        res.status(500).json({ message: 'Erro ao contar fila.', error: error.message });
+        res.status(500).json({ message: 'Erro ao contar fila.' });
     }
 });
 
@@ -39,7 +39,7 @@ router.delete('/:publicid', async (req, res) => {
         await imagem.destroy();
         res.json({ message: 'Removida com sucesso.' });
     } catch (error) {
-        res.status(500).json({ message: 'Erro ao remover.', error: error.message });
+        res.status(500).json({ message: 'Erro ao remover.' });
     }
 });
 
@@ -59,7 +59,7 @@ router.post('/next', async (req, res) => {
 
         res.json({ message: 'Imagem ativada com sucesso!', imagem: proxima });
     } catch (error) {
-        res.status(500).json({ message: 'Erro ao ativar próxima imagem.', error: error.message });
+        res.status(500).json({ message: 'Erro ao ativar próxima imagem.' });
     }
 });
 
@@ -93,7 +93,7 @@ router.delete('/borders/:publicid', async (req, res) => {
         await border.destroy();
         res.json({ message: 'Moldura removida com sucesso.' });
     } catch (error) {
-        res.status(500).json({ message: 'Erro ao remover moldura.', error: error.message });
+        res.status(500).json({ message: 'Erro ao remover moldura.' });
     }
 });
 

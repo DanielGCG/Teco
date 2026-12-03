@@ -1,7 +1,6 @@
 const sequelize = require('../config/database');
 const { User, Role } = require('./Social/User');
 const UserSession = require('./Social/UserSession');
-const { ChatTopic, Chat, ChatMessage, DM, DMMessage } = require('./Social/Chat');
 const Cartinha = require('./Social/Cartinha');
 const Stamp = require('./Social/Stamp');
 const Follow = require('./Social/Follow');
@@ -73,26 +72,6 @@ User.hasMany(Follow, { foreignKey: 'followedUserId', as: 'followers', onDelete: 
 Follow.belongsTo(User, { foreignKey: 'followerUserId', as: 'follower' });
 Follow.belongsTo(User, { foreignKey: 'followedUserId', as: 'followed' });
 
-// Associações de Chat
-Chat.belongsTo(ChatTopic, { foreignKey: 'chatTopicName', as: 'topic' });
-ChatTopic.hasMany(Chat, { foreignKey: 'chatTopicName' });
-Chat.belongsTo(User, { foreignKey: 'createdbyUserId', as: 'creator' });
-User.hasMany(Chat, { foreignKey: 'createdbyUserId' });
-Chat.hasMany(ChatMessage, { foreignKey: 'chatId', as: 'messages' });
-ChatMessage.belongsTo(Chat, { foreignKey: 'chatId' });
-ChatMessage.belongsTo(User, { foreignKey: 'userId', as: 'author' });
-User.hasMany(ChatMessage, { foreignKey: 'userId' });
-Chat.belongsTo(ChatMessage, { foreignKey: 'lastChatMessageId', as: 'lastMessage', constraints: false });
-
-// Associações de DM
-DM.belongsTo(User, { foreignKey: 'userId1', as: 'user1' });
-DM.belongsTo(User, { foreignKey: 'userId2', as: 'user2' });
-DM.hasMany(DMMessage, { foreignKey: 'dmId', as: 'messages' });
-DMMessage.belongsTo(DM, { foreignKey: 'dmId' });
-DMMessage.belongsTo(User, { foreignKey: 'userId', as: 'author' });
-DMMessage.belongsTo(User, { foreignKey: 'userId', as: 'Sender' });
-User.hasMany(DMMessage, { foreignKey: 'userId' });
-
 // Associações de Sessão
 User.hasMany(UserSession, { foreignKey: 'userId', onDelete: 'CASCADE' });
 UserSession.belongsTo(User, { foreignKey: 'userId' });
@@ -154,7 +133,7 @@ User.hasMany(BlogApplause, { foreignKey: 'userId', as: 'blogApplauses' });
 BlogApplause.belongsTo(User, { foreignKey: 'userId' });
 
 module.exports = {
-    sequelize, User, UserSession, ChatTopic, Chat, ChatMessage, DM, DMMessage,
+    sequelize, User, UserSession,
     Cartinha, Follow, Notification, Post, PostMedia, PostLike, PostMention,
     Rodinha, Filme, ImagemDoDia, ImagemDoDiaBorder, Galeria, GaleriaItem, GaleriaContributor,
     Badge, BadgeUser, SystemConfig, Pet, Item, PetInventory, Role, PushSubscription, Stamp, Cutucada, Blog, BlogApplause,

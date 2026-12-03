@@ -1,6 +1,7 @@
 const express = require("express");
 const GotchiRouter = express.Router();
-const { Pet, Item, PetInventory } = require("../models");
+const { Op } = require("sequelize");
+const { Pet, Item, PetInventory, sequelize } = require("../models");
 const {
   getDeathMessage,
   STAT_CONFIG,
@@ -8,7 +9,8 @@ const {
   applyDecay,
   getClaimCycleKey,
   formatDateTimePtBr,
-  getClaimInfo
+  getClaimInfo,
+  clamp
 } = require("../utils/petLogic");
 
 function getStatusText(pet) {
@@ -130,118 +132,136 @@ async function getDeadPets(userId) {
 
 // Rotas
 GotchiRouter.get("/", async (req, res) => {
-  const pet = await getCurrentPet(req.user.id);
-  if (!pet) {
-    const deadCount = await Pet.count({ where: { userId: req.user.id, dead: true } });
-    return res.json({ exists: false, canCreate: true, deadCount });
+  try {
+    const pet = await getCurrentPet(req.user.id);
+    if (!pet) {
+      const deadCount = await Pet.count({ where: { userId: req.user.id, dead: true } });
+      return res.json({ exists: false, canCreate: true, deadCount });
+    }
+    applyDecay(pet, new Date());
+    await pet.save();
+    return sendPet(res, pet, 200, { exists: true, canCreate: false });
+  } catch (err) {
+    console.error('[Pet] Erro ao buscar pet:', err);
+    return res.status(500).json({ error: "Erro interno ao carregar pet." });
   }
-  applyDecay(pet, new Date());
-  await pet.save();
-  return sendPet(res, pet, 200, { exists: true, canCreate: false });
 });
 
 GotchiRouter.post("/", async (req, res) => {
-  const existing = await getCurrentPet(req.user.id);
-  if (existing) {
-    applyDecay(existing, new Date());
-    await existing.save();
-    return sendPet(res, existing, 409, {
-      error: "Voce ja tem um pet vivo. Cuide dele antes de criar outro.",
-      exists: true,
-      canCreate: false
-    });
+  try {
+    const { name } = req.body || {};
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ error: "Nome e obrigatorio" });
+    }
+    const cleanName = name.trim().slice(0, 50);
+
+    const existing = await getCurrentPet(req.user.id);
+    if (existing) {
+      applyDecay(existing, new Date());
+      await existing.save();
+      return sendPet(res, existing, 409, {
+        error: "Voce ja tem um pet vivo. Cuide dele antes de criar outro.",
+        exists: true,
+        canCreate: false
+      });
+    }
+    
+    await Pet.create({ userId: req.user.id, name: cleanName });
+    const reloadedPet = await getCurrentPet(req.user.id);
+    return sendPet(res, reloadedPet, 201, { exists: true, canCreate: false });
+  } catch (err) {
+    console.error('[Pet] Erro ao criar pet:', err);
+    return res.status(500).json({ error: "Erro interno ao criar pet." });
   }
-  const { name } = req.body;
-  if (!name || !name.trim()) return res.status(400).json({ error: "Nome e obrigatorio" });
-  
-  await Pet.create({ userId: req.user.id, name: name.trim() });
-  const reloadedPet = await getCurrentPet(req.user.id);
-  return sendPet(res, reloadedPet, 201, { exists: true, canCreate: false });
 });
 
 GotchiRouter.post("/claim", async (req, res) => {
-  const pet = await getCurrentPet(req.user.id);
-  if (!pet) return res.status(404).json({ error: "Pet nao encontrado" });
-  
-  applyDecay(pet, new Date());
-  if (pet.dead) {
-    await pet.save();
-    return sendPet(res, pet, 409, { error: "Esse pet morreu. Crie um novo pet para continuar." });
-  }
-  const claimInfo = getClaimInfo(pet, new Date());
-  if (!claimInfo.canClaim) {
-    await pet.save();
-    return sendPet(res, pet, 409, { error: "Resgate ja realizado hoje" });
-  }
-  
-  // Agora pega direto do middleware unificado de backend (req.systemConfig)
-  const configValue = req.systemConfig ? req.systemConfig.gotchi_daily_claim : null;
-  const claimItems = configValue ? JSON.parse(configValue) : [];
+  try {
+    const pet = await getCurrentPet(req.user.id);
+    if (!pet) return res.status(404).json({ error: "Pet nao encontrado" });
 
-  for (const reward of claimItems) {
-     const itemRecord = await Item.findOne({ where: { name: reward.name } });
-     
-     if (itemRecord) {
-         const [inv] = await PetInventory.findOrCreate({ 
-            where: { petId: pet.id, itemId: itemRecord.id },
-            defaults: { quantity: 0 }
-         });
-         inv.quantity += reward.quantity;
-         await inv.save();
-     }
-  }
+    const now = new Date();
+    applyDecay(pet, now);
+    if (pet.dead) {
+      await pet.save();
+      return sendPet(res, pet, 409, { error: "Esse pet morreu. Crie um novo pet para continuar." });
+    }
+    if (!getClaimInfo(pet, now).canClaim) {
+      await pet.save();
+      return sendPet(res, pet, 409, { error: "Resgate ja realizado hoje" });
+    }
 
-  pet.lastDailyClaim = getClaimCycleKey(new Date());
-  await pet.save();
-  
-  const updatedPet = await getCurrentPet(req.user.id);
-  return sendPet(res, updatedPet, 200, { message: "Itens resgatados com sucesso" });
+    const cycleKey = getClaimCycleKey(now);
+    const [claimed] = await Pet.update(
+      { lastDailyClaim: cycleKey },
+      { where: { id: pet.id, [Op.or]: [{ lastDailyClaim: null }, { lastDailyClaim: { [Op.ne]: cycleKey } }] } }
+    );
+    if (!claimed) return sendPet(res, pet, 409, { error: "Resgate ja realizado hoje" });
+
+    const claimItems = req.systemConfig?.gotchi_daily_claim ? JSON.parse(req.systemConfig.gotchi_daily_claim) : [];
+    for (const reward of claimItems) {
+      const itemRecord = await Item.findOne({ where: { name: reward.name } });
+      if (itemRecord) {
+        const [inv] = await PetInventory.findOrCreate({
+          where: { petId: pet.id, itemId: itemRecord.id },
+          defaults: { quantity: 0 }
+        });
+        await inv.increment('quantity', { by: reward.quantity });
+      }
+    }
+
+    await pet.save();
+    return sendPet(res, await getCurrentPet(req.user.id), 200, { message: "Itens resgatados com sucesso" });
+  } catch (err) {
+    console.error('[Pet] Erro no claim:', err);
+    return res.status(500).json({ error: "Erro interno ao resgatar itens." });
+  }
 });
 
 // Ação de usar Item
 GotchiRouter.post("/use-item/:publicid", async (req, res) => {
+  try {
     const pet = await getCurrentPet(req.user.id);
     if (!pet) return res.status(404).json({ error: "Pet nao encontrado" });
-    
+
     applyDecay(pet, new Date());
     if (pet.dead) {
-        await pet.save();
-        return sendPet(res, pet, 409, { error: "Esse pet morreu. Crie um novo pet para continuar." });
+      await pet.save();
+      return sendPet(res, pet, 409, { error: "Esse pet morreu. Crie um novo pet para continuar." });
     }
     if (pet.sleeping) {
-        await pet.save();
-        return sendPet(res, pet, 409, { error: "Pet esta dormindo" });
+      await pet.save();
+      return sendPet(res, pet, 409, { error: "Pet esta dormindo" });
     }
 
-    // Procura o item real usando o publicid seguro
     const item = await Item.findOne({ where: { publicid: req.params.publicid } });
     if (!item) return res.status(404).json({ error: "Item não encontrado" });
 
-    // Pega do inventário usando o ID real interno
-    const inv = await PetInventory.findOne({ 
-        where: { petId: pet.id, itemId: item.id } 
-    });
-
-    if (!inv || inv.quantity < 1) {
-        await pet.save();
-        return sendPet(res, pet, 409, { error: "Item insuficiente no estoque" });
+    // Decremento atômico evita uso duplicado em requisições concorrentes
+    const [used] = await PetInventory.update(
+      { quantity: sequelize.literal('quantity - 1') },
+      { where: { petId: pet.id, itemId: item.id, quantity: { [Op.gte]: 1 } } }
+    );
+    if (!used) {
+      await pet.save();
+      return sendPet(res, pet, 409, { error: "Item insuficiente no estoque" });
     }
 
-    const { clamp } = require("../utils/petLogic");
     if (item.type === 'food') pet.fome = clamp(pet.fome + item.value);
     if (item.type === 'water') pet.sede = clamp(pet.sede + item.value);
     if (item.type === 'soap') pet.limpeza = clamp(pet.limpeza + item.value);
     if (item.type === 'toy') pet.diversao = clamp(pet.diversao + item.value);
 
-    inv.quantity -= 1;
-    await inv.save();
     await pet.save();
-
-    const updatedPet = await getCurrentPet(req.user.id);
-    return sendPet(res, updatedPet);
+    return sendPet(res, await getCurrentPet(req.user.id));
+  } catch (err) {
+    console.error('[Pet] Erro ao usar item:', err);
+    return res.status(500).json({ error: "Erro interno ao usar item." });
+  }
 });
 
 GotchiRouter.post("/sleep", async (req, res) => {
+  try {
     const pet = await getCurrentPet(req.user.id);
     if (!pet) return res.status(404).json({ error: "Pet nao encontrado" });
     
@@ -256,23 +276,32 @@ GotchiRouter.post("/sleep", async (req, res) => {
 
     const updatedPet = await getCurrentPet(req.user.id);
     return sendPet(res, updatedPet);
+  } catch (err) {
+    console.error('[Pet] Erro ao alternar sono:', err);
+    return res.status(500).json({ error: "Erro interno ao atualizar pet." });
+  }
 });
 
 GotchiRouter.get("/cemetery", async (req, res) => {
-  const deadPets = await getDeadPets(req.user.id);
-  const pets = deadPets.map((pet) => ({
-    publicid: pet.publicid,
-    name: "  - " + pet.name,
-    deathCause: pet.deathCause,
-    deathText: getDeathMessage(pet),
-    diedAt: pet.diedAt,
-    diedAtLabel: pet.diedAt ? formatDateTimePtBr(pet.diedAt) : "-",
-    createdat: pet.createdat
-  }));
-  return res.json({
-    total: pets.length,
-    pets
-  });
+  try {
+    const deadPets = await getDeadPets(req.user.id);
+    const pets = deadPets.map((pet) => ({
+      publicid: pet.publicid,
+      name: "  - " + pet.name,
+      deathCause: pet.deathCause,
+      deathText: getDeathMessage(pet),
+      diedAt: pet.diedAt,
+      diedAtLabel: pet.diedAt ? formatDateTimePtBr(pet.diedAt) : "-",
+      createdat: pet.createdat
+    }));
+    return res.json({
+      total: pets.length,
+      pets
+    });
+  } catch (err) {
+    console.error('[Pet] Erro no cemiterio:', err);
+    return res.status(500).json({ error: "Erro interno ao carregar cemiterio." });
+  }
 });
 
 module.exports = GotchiRouter;

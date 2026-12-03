@@ -50,19 +50,6 @@ window.UserContext = (() => {
         get: () => currentUser,
         isLoggedIn: () => !!currentUser,
         isAdmin: () => currentUser && currentUser.roleId <= 5,
-        refresh: async () => {
-            try {
-                const res = await fetch('/api/users/me');
-                if (res.ok) {
-                    currentUser = await res.json();
-                    window.currentUser = currentUser;
-                    return currentUser;
-                }
-            } catch (e) {
-                console.error('[UserContext] Erro ao atualizar usuário:', e);
-            }
-            return null;
-        },
         logout: async () => {
             try {
                 if ('serviceWorker' in navigator && 'PushManager' in window) {

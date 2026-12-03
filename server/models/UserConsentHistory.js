@@ -1,7 +1,5 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/database');
-const LegalDocument = require('./LegalDocument');
-const { User } = require('./Social/User');
 
 const UserConsentHistory = sequelize.define('UserConsentHistory', {
     id: {

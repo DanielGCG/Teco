@@ -112,14 +112,11 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
         try {
-            // No layout retro, UserContext ou window.currentUser devem estar disponíveis
-            loggedUser = window.currentUser || (typeof UserContext !== 'undefined' ? await UserContext.refresh() : null);
-
-            if (!loggedUser) {
-                // Tentar buscar direto da API se falhar
-                const res = await fetch('/api/users/me');
-                if (res.ok) loggedUser = await res.json();
-            }
+            loggedUser = {
+                publicid: "<%= locals.loggedUser?.publicid || '' %>",
+                username: "<%= locals.loggedUser?.username || '' %>",
+                roleId: <%= locals.loggedUser?.roleId || 20 %>
+            };
 
             await loadAllData();
 

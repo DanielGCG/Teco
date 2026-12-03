@@ -226,6 +226,9 @@
     <section class="window-content" style="text-align: center; padding: 20px;">
         <h3 style="color: #aa0000; margin-top: 0;">Deletar Conta</h3>
         <p style="font-size: 12px; margin-bottom: 15px;">Atenção! Esta ação é irreversível. Todos os seus dados pessoais serão removidos e seus posts serão anonimizados de forma permanente.</p>
+        <div style="margin-bottom: 10px;">
+            <input type="password" id="delete-account-password" placeholder="Confirme sua senha atual" style="padding: 4px 8px; width: 220px;">
+        </div>
         <button type="button" id="btn-delete-account" class="btn-bold" style="background-color: #aa0000; color: white;">DELETAR MINHA CONTA</button>
     </section>
 </article>
@@ -509,6 +512,9 @@
     });
 
     document.getElementById('btn-delete-account')?.addEventListener('click', async function() {
+        const password = document.getElementById('delete-account-password')?.value || '';
+        if (!password) return await alert('Digite sua senha atual para confirmar a exclusão da conta.');
+
         const conf = typeof window.confirmRetro === 'function' 
             ? await window.confirmRetro('Tem CERTEZA ABSOLUTA que deseja deletar sua conta permanentemente? Esta ação NÃO PODE ser desfeita!', 'Aviso de Segurança')
             : await confirm('Tem CERTEZA ABSOLUTA que deseja deletar sua conta permanentemente? Esta ação NÃO PODE ser desfeita!');
@@ -518,7 +524,8 @@
         try {
             const response = await fetch('/api/users/delete-account', {
                 method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' }
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password })
             });
 
             const data = await response.json();

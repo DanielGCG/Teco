@@ -1,32 +1,12 @@
 const cron = require('node-cron');
-const { Pet, User, PushSubscription, ImagemDoDia } = require('../models');
-const { Op } = require('sequelize');
-const webpush = require('web-push');
+const { Pet, User, PushSubscription } = require('../models');
+const { sendPushToSubscriptions } = require('./webpush');
 const { createNotification } = require('../api/notifications');
 const { applyDecay, getDeathMessage, getClaimInfo } = require('./petLogic');
 const { checkAndRotateImage } = require('./iotdLogic');
 const { runGarbageCollector } = require('./garbageCollector');
-async function sendPushToUser(user, payloadStr) {
-    if (!user || !user.pushSubscriptions || user.pushSubscriptions.length === 0) return;
 
-    for (const sub of user.pushSubscriptions) {
-        const pushSub = {
-            endpoint: sub.endpoint,
-            keys: { p256dh: sub.p256dh, auth: sub.auth }
-        };
-
-        try {
-            await webpush.sendNotification(pushSub, payloadStr);
-        } catch (err) {
-            if (err.statusCode === 410 || err.statusCode === 404) {
-                await sub.destroy();
-                console.log('[Cron Jobs] Inscrição expirada deletada.');
-            } else {
-                console.error('[Cron Jobs] Erro ao enviar notificação push:', err);
-            }
-        }
-    }
-}
+const sendPushToUser = (user, payloadStr) => sendPushToSubscriptions(user?.pushSubscriptions, payloadStr);
 
 function startCronJobs(io) {
     console.log('[Cron Jobs] Iniciando rotinas agendadas (Pet & Rotação de Imagens)...');

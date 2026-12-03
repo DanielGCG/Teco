@@ -2,9 +2,6 @@ const express = require("express");
 const InicialRouter = express.Router();
 const { renderStaticPage, renderPage } = require("../../utils/render");
 const { LegalDocument } = require("../../models");
-const { authMiddleware } = require("../../middlewares/authMiddleware");
-
-const protect = (minRole = 20) => authMiddleware(minRole);
 
 InicialRouter.get('/', async (req, res) => {
     try {
@@ -18,7 +15,6 @@ InicialRouter.get('/', async (req, res) => {
         renderPage(req, res, 'pages/index', {
             title: 'Site do Boteco - Início',
             description: 'Página inicial do Boteco',
-            botecoAnalyticsUrl: process.env.BOTECOANALYTICS_URL,
             locals: {
                 indexCarousel: indexCarousel
             }
@@ -115,7 +111,7 @@ InicialRouter.get('/consentimento', async (req, res) => {
     }
 });
 
-InicialRouter.get('/verificar-email', protect(20), async (req, res) => {
+InicialRouter.get('/verificar-email', async (req, res) => {
     // Se o usuário já verificou ou é dono, manda pra home
     if (req.user.emailVerified || req.user.roleId == 1) {
         return res.redirect('/');

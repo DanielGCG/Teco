@@ -1,13 +1,14 @@
 const express = require('express');
 const { Blog, User, Follow, BlogApplause } = require("../models");
 const { Op } = require('sequelize');
+const { isHttpUrl, isHexColor } = require('../utils/sanitize');
 const router = express.Router();
 
 // GET /api/blog
 router.get('/', async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10;
+        const page = Math.max(1, parseInt(req.query.page) || 1);
+        const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 10));
         const offset = (page - 1) * limit;
         const filter = req.query.filter || 'all'; // 'all' ou 'following'
 
@@ -45,7 +46,7 @@ router.get('/', async (req, res) => {
             currentPage: page
         });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Erro ao buscar blogs', error: error.message });
+        res.status(500).json({ success: false, message: 'Erro ao buscar blogs' });
     }
 });
 
@@ -66,7 +67,7 @@ router.get('/:publicid', async (req, res) => {
 
         res.json({ success: true, blog, hasApplauded });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Erro ao buscar blog', error: error.message });
+        res.status(500).json({ success: false, message: 'Erro ao buscar blog' });
     }
 });
 
@@ -85,23 +86,23 @@ router.post('/', async (req, res) => {
         }
         const title = titleMatch[1].trim();
 
-        let backgroundurl = null;
-        backgroundurl = req.body.backgroundurl || null;
+        const backgroundurl = isHttpUrl(req.body.backgroundurl) ? req.body.backgroundurl : null;
 
         const blog = await Blog.create({
             title,
             content,
             authorUserId: req.user.id,
-            backgroundurl: backgroundurl || null,
-            backgroundcolor: backgroundcolor || '#f4f4f4',
-            backgroundfill: backgroundfill || 'cover',
-            fontcolor: fontcolor || '#000000',
-            fontfamily: fontfamily || 'Inter'
+            backgroundurl,
+            backgroundcolor: isHexColor(backgroundcolor) ? backgroundcolor.trim() : '#f4f4f4',
+            backgroundfill: ['cover', 'repeat', 'contain'].includes(backgroundfill) ? backgroundfill : 'cover',
+            fontcolor: isHexColor(fontcolor) ? fontcolor.trim() : '#000000',
+            fontfamily: typeof fontfamily === 'string' ? fontfamily.slice(0, 60) : 'Inter'
         });
 
         res.status(201).json({ success: true, blog });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Erro ao criar blog', error: error.message });
+        console.error('[Blog] Erro ao criar blog:', error);
+        res.status(500).json({ success: false, message: 'Erro ao criar blog' });
     }
 });
 
@@ -126,16 +127,16 @@ router.put('/:publicid', async (req, res) => {
             blog.content = content;
         }
 
-        if (remove_background === 'true') {
+        if (remove_background === 'true' || remove_background === true) {
             blog.backgroundurl = null;
-        } else if (req.body.backgroundurl) {
+        } else if (isHttpUrl(req.body.backgroundurl)) {
             blog.backgroundurl = req.body.backgroundurl;
         }
 
-        if (backgroundcolor) blog.backgroundcolor = backgroundcolor;
-        if (backgroundfill) blog.backgroundfill = backgroundfill;
-        if (fontcolor) blog.fontcolor = fontcolor;
-        if (fontfamily) blog.fontfamily = fontfamily;
+        if (isHexColor(backgroundcolor)) blog.backgroundcolor = backgroundcolor.trim();
+        if (['cover', 'repeat', 'contain'].includes(backgroundfill)) blog.backgroundfill = backgroundfill;
+        if (isHexColor(fontcolor)) blog.fontcolor = fontcolor.trim();
+        if (fontfamily && typeof fontfamily === 'string') blog.fontfamily = fontfamily.slice(0, 60);
 
         blog.updatedat = new Date();
 
@@ -143,7 +144,8 @@ router.put('/:publicid', async (req, res) => {
 
         res.json({ success: true, blog });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Erro ao atualizar blog', error: error.message });
+        console.error('[Blog] Erro ao atualizar blog:', error);
+        res.status(500).json({ success: false, message: 'Erro ao atualizar blog' });
     }
 });
 
@@ -161,7 +163,7 @@ router.delete('/:publicid', async (req, res) => {
         await blog.destroy();
         res.json({ success: true, message: 'Blog deletado com sucesso.' });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Erro ao deletar blog', error: error.message });
+        res.status(500).json({ success: false, message: 'Erro ao deletar blog' });
     }
 });
 
@@ -185,7 +187,7 @@ router.post('/:publicid/applause', async (req, res) => {
             res.json({ success: true, message: 'Artigo aplaudido.', applauded: true });
         }
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Erro ao processar aplauso', error: error.message });
+        res.status(500).json({ success: false, message: 'Erro ao processar aplauso' });
     }
 });
 

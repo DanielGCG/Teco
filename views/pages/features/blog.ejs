@@ -40,10 +40,10 @@
                 const b = data.blog;
                 document.getElementById('blog-window-title').textContent = b.title.replace(/\[color=[^\]]+\](.*?)\[\/color\]/g, '$1');
                 
-                const currentUserId = <%= locals.loggedUser ? locals.loggedUser.id : 'null' %>;
+                const currentUserPublicId = "<%= locals.loggedUser ? locals.loggedUser.publicid : '' %>";
                 const currentUserRole = parseInt('<%= locals.loggedUser ? locals.loggedUser.roleId : 20 %>');
 
-                if (currentUserId && (currentUserId === b.authorUserId || currentUserRole <= 10)) {
+                if (currentUserPublicId && (currentUserPublicId === b.author?.publicid || currentUserRole <= 10)) {
                     document.getElementById('blog-actions').style.display = 'inline';
                 }
 

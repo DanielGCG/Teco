@@ -42,8 +42,20 @@ function sanitizeFilename(filename) {
     return sanitized || `file_${Date.now()}`;
 }
 
+const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+
+function isHttpUrl(url) {
+    return typeof url === 'string' && /^https?:\/\//i.test(url) && !/['")]/.test(url);
+}
+
+function isHexColor(val) {
+    return typeof val === 'string' && HEX_COLOR_RE.test(val.trim());
+}
+
 module.exports = {
     sanitizeString,
     sanitizeObject,
-    sanitizeFilename
+    sanitizeFilename,
+    isHttpUrl,
+    isHexColor
 };

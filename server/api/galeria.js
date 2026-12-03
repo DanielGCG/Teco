@@ -1,28 +1,35 @@
 const express = require('express');
-const { Galeria, GaleriaItem, GaleriaContributor, User, UserSession } = require("../models");
-const { getPublicUrl } = require('../utils/fileServer');
+const { Galeria, GaleriaItem, GaleriaContributor, User } = require("../models");
+const { isFileServerUrl } = require('../utils/fileServer');
 const { issueMediaTicket } = require('../utils/directUpload');
+const { isHttpUrl } = require('../utils/sanitize');
 const router = express.Router();
+
+async function getGalleryAccess(gallery, userId, userRole) {
+    if (userRole <= 10 || gallery.createdbyUserId === userId) {
+        return { canEditItems: true, canManage: true, isCollaborator: false };
+    }
+    const isCollaborator = Boolean(await GaleriaContributor.findOne({ where: { galleryId: gallery.id, userId } }));
+    return { canEditItems: isCollaborator || Boolean(gallery.ispublic), canManage: false, isCollaborator };
+}
 
 async function checkGalleryPermission(req, res, next) {
     const { publicid } = req.params;
-    const userId = req.user.id;
-    const userRole = req.user.roleId;
-
     try {
         const gallery = await Galeria.findOne({ where: { publicid } });
         if (!gallery) return res.status(404).json({ success: false, message: 'Gallery not found.' });
 
-        if (userRole <= 11) { req.gallery = gallery; return next(); }
-        if (gallery.createdbyUserId === userId) { req.gallery = gallery; return next(); }
-        if (gallery.ispublic) { req.gallery = gallery; return next(); }
+        const access = await getGalleryAccess(gallery, req.user.id, req.user.roleId);
+        if (!access.canEditItems) {
+            return res.status(403).json({ success: false, message: 'You do not have permission to edit this gallery.' });
+        }
 
-        const permission = await GaleriaContributor.findOne({ where: { galleryId: gallery.id, userId: userId } });
-        if (permission) { req.gallery = gallery; return next(); }
-
-        return res.status(403).json({ success: false, message: 'You do not have permission to edit this gallery.' });
+        req.gallery = gallery;
+        req.galleryAccess = access;
+        return next();
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Permission check failed.', error: error.message });
+        console.error('[Galeria] Permission check failed:', error);
+        res.status(500).json({ success: false, message: 'Permission check failed.' });
     }
 }
 
@@ -35,7 +42,8 @@ router.get('/', async (req, res) => {
         
         res.json({ success: true, galleries });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Error fetching galleries.', error: error.message });
+        console.error('[Galeria] Error fetching galleries:', error);
+        res.status(500).json({ success: false, message: 'Error fetching galleries.' });
     }
 });
 
@@ -61,7 +69,7 @@ router.post('/', async (req, res) => {
 
         res.status(201).json({ success: true, gallery });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Error creating gallery.', error: error.message });
+        res.status(500).json({ success: false, message: 'Error creating gallery.' });
     }
 });
 
@@ -92,12 +100,13 @@ router.get('/:publicid', async (req, res) => {
         
         res.json({ success: true, gallery });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Error fetching details.', error: error.message });
+        console.error('[Galeria] Error fetching details:', error);
+        res.status(500).json({ success: false, message: 'Error fetching details.' });
     }
 });
 
 // Upload direto: o navegador envia os bytes ao servidor de arquivos usando este ticket
-router.post('/:publicid/upload-ticket', checkGalleryPermission, express.json(), (req, res) => {
+router.post('/:publicid/upload-ticket', checkGalleryPermission, (req, res) => {
     try {
         const { name, type, size } = req.body || {};
         const { status, body } = issueMediaTicket({
@@ -107,7 +116,7 @@ router.post('/:publicid/upload-ticket', checkGalleryPermission, express.json(), 
         });
         res.status(status).json(body);
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Error issuing upload ticket.', error: error.message });
+        res.status(500).json({ success: false, message: 'Error issuing upload ticket.' });
     }
 });
 
@@ -123,22 +132,7 @@ router.post('/:publicid/upload', checkGalleryPermission, async (req, res) => {
         if (itemType === 'media') {
             const directUrl = req.body.media_url;
             if (!directUrl) return res.status(400).json({ success: false, message: 'No media file provided.' });
-            let parsedUrl;
-            try {
-                parsedUrl = new URL(directUrl);
-            } catch (error) {
-                return res.status(400).json({ success: false, message: 'Invalid media URL.' });
-            }
-
-            const expectedOrigin = new URL(getPublicUrl()).origin;
-            const expectedPath = `/files/galerias/${req.gallery.publicid}/`;
-            if (parsedUrl.origin !== expectedOrigin || !parsedUrl.pathname.startsWith(expectedPath) || parsedUrl.pathname.includes('..')) {
-                console.error('[Galeria] URL de mídia direta rejeitada', {
-                    origin: parsedUrl.origin,
-                    expectedOrigin,
-                    pathname: parsedUrl.pathname,
-                    expectedPath
-                });
+            if (!isFileServerUrl(directUrl, `galerias/${req.gallery.publicid}/`)) {
                 return res.status(400).json({ success: false, message: 'A URL da mídia não pertence a esta galeria.' });
             }
 
@@ -157,6 +151,9 @@ router.post('/:publicid/upload', checkGalleryPermission, async (req, res) => {
         } else if (itemType === 'link') {
             fileUrl = req.body.link_url;
             if (!fileUrl) return res.status(400).json({ success: false, message: 'No link provided.' });
+            if (!isHttpUrl(fileUrl)) {
+                return res.status(400).json({ success: false, message: 'Invalid link URL.' });
+            }
             mediaType = 'link';
             originalName = req.body.title || 'Link';
 
@@ -184,7 +181,7 @@ router.post('/:publicid/upload', checkGalleryPermission, async (req, res) => {
         return res.status(201).json({ success: true, item });
     } catch (error) {
         console.error('[Galeria] Erro ao salvar item:', error);
-        res.status(500).json({ success: false, message: 'Internal processing error.', error: error.message });
+        res.status(500).json({ success: false, message: 'Internal processing error.' });
     }
 });
 
@@ -192,24 +189,35 @@ router.delete('/:publicid/item/:itemPublicId', checkGalleryPermission, async (re
     try {
         const item = await GaleriaItem.findOne({ where: { publicid: req.params.itemPublicId, galleryId: req.gallery.id } });
         if (!item) return res.status(404).json({ success: false, message: 'Item not found.' });
-        
-        
+
+        const canDeleteItem =
+            req.galleryAccess.canManage ||
+            req.galleryAccess.isCollaborator ||
+            item.editedbyUserId === req.user.id;
+
+        if (!canDeleteItem) {
+            return res.status(403).json({ success: false, message: 'Sem permissão para remover este item.' });
+        }
+
         await item.destroy();
         res.json({ success: true, message: 'Item removed successfully.' });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Error removing item.', error: error.message });
+        console.error('[Galeria] Error removing item:', error);
+        res.status(500).json({ success: false, message: 'Error removing item.' });
     }
 });
 
 router.delete('/:publicid', checkGalleryPermission, async (req, res) => {
     try {
-        if (req.gallery.createdbyUserId !== req.user.id && req.user.roleId > 11) return res.status(403).json({ success: false, message: 'Only owner can delete.' });
-        
+        if (!req.galleryAccess.canManage) {
+            return res.status(403).json({ success: false, message: 'Only owner or moderator can delete.' });
+        }
 
         await req.gallery.destroy();
         res.json({ success: true, message: 'Gallery deleted successfully.' });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Error deleting gallery.', error: error.message });
+        console.error('[Galeria] Error deleting gallery:', error);
+        res.status(500).json({ success: false, message: 'Error deleting gallery.' });
     }
 });
 
@@ -256,7 +264,7 @@ router.patch('/:publicid/item/:itemPublicId', checkGalleryPermission, async (req
         await item.save();
         res.json({ success: true, item });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Error updating item.', error: error.message });
+        res.status(500).json({ success: false, message: 'Error updating item.' });
     }
 });
 
@@ -286,30 +294,32 @@ router.patch('/:publicid', checkGalleryPermission, async (req, res) => {
     const remove_cover = getBodyValue('remove_cover');
 
     try {
-        if (name) req.gallery.name = name; 
-        if (description !== undefined) req.gallery.description = description;
-        if (ispublic !== undefined) req.gallery.ispublic = ispublic === 'true' || ispublic === true;
-        if (gridxsize !== undefined) req.gallery.gridxsize = parseInt(gridxsize) || req.gallery.gridxsize;
-        
-        if (backgroundcolor) req.gallery.backgroundcolor = backgroundcolor;
-        if (cardcolor) req.gallery.cardcolor = cardcolor;
-        if (fontfamily) req.gallery.fontfamily = fontfamily; 
-        
-        if (backgroundfill) req.gallery.backgroundfill = backgroundfill;
-        if (fontcolor) req.gallery.fontcolor = fontcolor;
+        if (req.galleryAccess.canManage || req.galleryAccess.isCollaborator) {
+            if (name) req.gallery.name = name; 
+            if (description !== undefined) req.gallery.description = description;
+            if (ispublic !== undefined && req.galleryAccess.canManage) req.gallery.ispublic = ispublic === 'true' || ispublic === true;
+            if (gridxsize !== undefined) req.gallery.gridxsize = parseInt(gridxsize) || req.gallery.gridxsize;
+            
+            if (backgroundcolor) req.gallery.backgroundcolor = backgroundcolor;
+            if (cardcolor) req.gallery.cardcolor = cardcolor;
+            if (fontfamily) req.gallery.fontfamily = fontfamily; 
+            
+            if (backgroundfill) req.gallery.backgroundfill = backgroundfill;
+            if (fontcolor) req.gallery.fontcolor = fontcolor;
 
-        if (remove_background === 'true' || remove_background === true) {
-            req.gallery.backgroundurl = null;
+            if (remove_background === 'true' || remove_background === true) {
+                req.gallery.backgroundurl = null;
+            }
+
+            if (remove_cover === 'true' || remove_cover === true) {
+                req.gallery.coverurl = null;
+            }
+
+            if (isHttpUrl(body.backgroundurl)) req.gallery.backgroundurl = body.backgroundurl;
+            if (isHttpUrl(body.coverurl)) req.gallery.coverurl = body.coverurl;
+
+            await req.gallery.save();
         }
-
-        if (remove_cover === 'true' || remove_cover === true) {
-            req.gallery.coverurl = null;
-        }
-
-        if (body.backgroundurl) req.gallery.backgroundurl = body.backgroundurl;
-        if (body.coverurl) req.gallery.coverurl = body.coverurl;
-
-        await req.gallery.save();
 
         if (layout) {
             let parsed;
@@ -342,7 +352,7 @@ router.patch('/:publicid', checkGalleryPermission, async (req, res) => {
             }
         }
 
-        if (collaborators) {
+        if (collaborators && req.galleryAccess.canManage) {
             const colabsArray = typeof collaborators === 'string' ? JSON.parse(collaborators) : collaborators;
             if (Array.isArray(colabsArray)) {
                 await GaleriaContributor.destroy({ where: { galleryId: req.gallery.id } });
@@ -357,7 +367,8 @@ router.patch('/:publicid', checkGalleryPermission, async (req, res) => {
 
         res.json({ success: true, message: 'Gallery updated successfully.', gallery: req.gallery });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Error updating gallery.', error: error.message });
+        console.error('[Galeria] Error updating gallery:', error);
+        res.status(500).json({ success: false, message: 'Error updating gallery.' });
     }
 });
 
@@ -369,16 +380,15 @@ router.get('/user/:publicid', async (req, res) => {
         const targetUser = await User.findOne({ where: { publicid: publicid } });
         if (!targetUser) return res.status(404).json({ success: false, message: 'User not found.' });
 
-        const whereClause = { createdbyUserId: targetUser.id };
-
         const galleries = await Galeria.findAll({
-            where: whereClause,
+            where: { createdbyUserId: targetUser.id },
             order: [['createdat', 'DESC']],
             include: [{ model: User, as: 'owner', attributes: ['username', 'profileimage', 'publicid'] }]
         });
         res.json({ success: true, galleries });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Error fetching user galleries.', error: error.message });
+        console.error('[Galeria] Error fetching user galleries:', error);
+        res.status(500).json({ success: false, message: 'Error fetching user galleries.' });
     }
 });
 

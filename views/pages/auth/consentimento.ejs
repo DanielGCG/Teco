@@ -71,6 +71,8 @@
 
     btnDecline.addEventListener('click', async () => {
         if(!await confirm("Atenção: Ao não concordar, sua conta será DELETADA de forma irreversível. Você tem certeza disso?")) return;
+        const password = window.prompt("Digite sua senha atual para confirmar a exclusão permanente da conta:");
+        if (!password) return;
         
         messageDiv.textContent = 'Deletando conta...';
         messageDiv.style.color = 'var(--retro-link-hover)';
@@ -79,14 +81,16 @@
             const response = await fetch('/api/users/delete-account', {
                 method: 'DELETE',
                 headers: { 'Content-Type': 'application/json' },
-                credentials: 'include'
+                credentials: 'include',
+                body: JSON.stringify({ password })
             });
 
             if (response.ok) {
                 messageDiv.textContent = 'Conta apagada. Redirecionando...';
                 setTimeout(() => window.location.href = '/', 1500);
             } else {
-                messageDiv.textContent = 'Erro ao deletar conta.';
+                const data = await response.json().catch(() => ({}));
+                messageDiv.textContent = data.message || 'Erro ao deletar conta.';
             }
         } catch (err) {
             console.error(err);

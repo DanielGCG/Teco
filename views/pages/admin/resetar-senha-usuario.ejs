@@ -19,7 +19,7 @@
             <div style="padding-top: 5px; text-align: center;">
                 <button id="resetBtn"
                     style="width: 100%; padding: 8px; font-weight: bold; color: #cc0000; border: 2px outset var(--retro-border-light);">
-                    [ ! ] Resetar senha para 12345
+                    [ ! ] Enviar nova senha por e-mail
                 </button>
             </div>
             
@@ -43,19 +43,11 @@
 
 <script>
     let usuariosLista = [];
-    let currentLoggedUser = null;
-
-    // ==================== Buscar usuário logado ====================
-    async function buscarUsuarioLogado() {
-        try {
-            const res = await fetch('/api/users/me', { credentials: "include" });
-            if (res.ok) {
-                currentLoggedUser = await res.json();
-            }
-        } catch (err) {
-            console.error("Erro ao buscar usuário logado:", err);
-        }
-    }
+    const currentLoggedUser = {
+        publicid: "<%= locals.loggedUser?.publicid || '' %>",
+        username: "<%= locals.loggedUser?.username || '' %>",
+        roleId: <%= locals.loggedUser?.roleId || 20 %>
+    };
 
     // ==================== Carregar usuários ====================
     async function carregarUsuarios() {
@@ -92,12 +84,9 @@
         const select = document.getElementById("selectUser");
         const userId = select.value;
 
-        if (!userId) {
-            return await alert("Selecione um usuário");
-        }
+        if (!userId) return await alert("Selecione um usuário");
 
-        let confirmado = await confirm("Tem certeza que deseja resetar a senha para 12345?");
-
+        const confirmado = await confirm("Tem certeza que deseja gerar uma nova senha e enviá-la diretamente para o e-mail deste usuário?");
         if (!confirmado) return;
 
         try {
@@ -108,7 +97,7 @@
 
             const data = await res.json();
             if (res.ok) {
-                await alert("Senha resetada com sucesso!");
+                await alert(data.message || "Nova senha enviada para o e-mail do usuário!");
                 select.value = "";
             } else {
                 await alert("Erro: " + data.message);
@@ -159,8 +148,7 @@
     });
 
     // ==================== Inicialização ====================
-    window.addEventListener("DOMContentLoaded", async () => {
-        await buscarUsuarioLogado();
+    window.addEventListener("DOMContentLoaded", () => {
         carregarUsuarios();
     });
 </script>

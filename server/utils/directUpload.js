@@ -10,7 +10,7 @@ const MB = 1024 * 1024;
  * Valida os metadados do arquivo e emite um ticket para upload direto ao servidor de arquivos.
  * Retorna { status, body } pronto para responder.
  */
-function issueMediaTicket({ name, type, size, folder, allowAudio = false, videoLimitMB = 500, otherLimitMB = 500 }) {
+function issueMediaTicket({ name, type, size, folder, allowVideo = true, allowAudio = false, videoLimitMB = 500, otherLimitMB = 500 }) {
     const mime = String(type || '');
     const filename = sanitizeFilename(String(name || ''));
     const fileSize = Number(size);
@@ -23,7 +23,7 @@ function issueMediaTicket({ name, type, size, folder, allowAudio = false, videoL
     const isAudio = mime.startsWith('audio/') || AUDIO_EXT.test(filename);
     const isImage = mime.startsWith('image/');
 
-    if (!isVideo && !isImage && !(allowAudio && isAudio)) {
+    if ((!isImage) && !(allowVideo && isVideo) && !(allowAudio && isAudio)) {
         return { status: 400, body: { success: false, error: 'Tipo de arquivo não permitido.' } };
     }
 

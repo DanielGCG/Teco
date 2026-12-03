@@ -71,9 +71,10 @@
             }
         }
 
+        const currentUsername = "<%= locals.loggedUser ? locals.loggedUser.username : '' %>";
+        const currentUserRole = parseInt("<%= locals.loggedUser ? locals.loggedUser.roleId : 20 %>");
+
         function renderPostDetails(post) {  
-            const currentUsername = "<%= locals.loggedUser ? locals.loggedUser.username : '' %>";
-            const currentUserRole = parseInt("<%= locals.loggedUser ? locals.loggedUser.roleId : 20 %>");
             document.getElementById('retro-post-details').innerHTML = RetroPosts.renderPost(post, currentUsername, currentUserRole);
         }
 
@@ -89,8 +90,6 @@
                     return;
                 }
 
-                const currentUsername = "<%= locals.loggedUser ? locals.loggedUser.username : '' %>";
-                const currentUserRole = parseInt("<%= locals.loggedUser ? locals.loggedUser.roleId : 20 %>");
                 replies.forEach(r => {
                     container.insertAdjacentHTML('beforeend', RetroPosts.renderPost(r, currentUsername, currentUserRole));
                 });

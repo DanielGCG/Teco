@@ -1,7 +1,7 @@
 const express = require("express");
 const PerfilRouter = express.Router();
-const { renderStaticPage, renderPage } = require("../../utils/render");
-const { User } = require("../../models");
+const { renderPage } = require("../../utils/render");
+const { User, Role } = require("../../models");
 
 PerfilRouter.get('/editar', async (req, res, next) => {
     let pageBgColor, pageBgImage, pageBgRepeat;
@@ -14,7 +14,6 @@ PerfilRouter.get('/editar', async (req, res, next) => {
         title: 'Editar perfil',
         description: 'Edite seu perfil!',
         locals: {
-            botecoAnalyticsUrl: process.env.BOTECOANALYTICS_URL,
             pageBgColor,
             pageBgImage,
             pageBgRepeat,
@@ -28,7 +27,11 @@ PerfilRouter.get('/:username', async (req, res, next) => {
         return next();
     }
     
-    const targetUser = await User.findOne({ where: { username: req.params.username } });
+    const targetUser = await User.findOne({
+        where: { username: req.params.username },
+        attributes: ['publicid', 'username', 'bannerimage', 'backgroundimage', 'backgroundcolor', 'backgroundfill', 'profileimage', 'bio', 'pronouns', 'postcount', 'createdat', 'lastaccess', 'roleId', 'lastfmusername'],
+        include: [{ model: Role, as: 'role', attributes: ['name'] }]
+    });
     let pageBgColor, pageBgImage, pageBgRepeat;
     if (targetUser) {
         pageBgColor = targetUser.backgroundcolor;
@@ -36,13 +39,12 @@ PerfilRouter.get('/:username', async (req, res, next) => {
         pageBgRepeat = targetUser.backgroundfill;
     }
 
-    renderPage(req, res, 'pages/social/retro-profile', {
+    renderPage(req, res, 'pages/social/profile', {
         title: 'Perfil',
         description: 'Seu perfil',
         locals: {
             username: req.params.username,
-            user: req.user,
-            botecoAnalyticsUrl: process.env.BOTECOANALYTICS_URL,
+            initialProfile: targetUser ? targetUser.toJSON() : null,
             pageBgColor,
             pageBgImage,
             pageBgRepeat,
@@ -60,8 +62,7 @@ PerfilRouter.get('/:username/status/:postId', async (req, res, next) => {
         description: 'Veja o post',
         locals: {
             username: req.params.username,
-            postId: req.params.postId,
-            user: req.user
+            postId: req.params.postId
         }
     });
 });

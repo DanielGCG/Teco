@@ -18,7 +18,6 @@ AdminRouter.get('', adminRender('admin', 'Area de administrador', 'Use com cuida
 AdminRouter.get('/editar-termos', requireDono, adminRender('admin/editar-termos', 'Termos & Privacidade', 'Atualize os termos e exija re-consentimento'));
 
 // Rotas de Admin (5)
-AdminRouter.get('/criar-chat', requireAdmin, adminRender('admin/criar-chat', 'Gerenciar Chats & DMs', 'Crie, edite ou remova chats e DMs'));
 AdminRouter.get('/editar-usuario', requireAdmin, adminRender('admin/editar-usuario', 'Editar usuários', 'Edite usuários existentes'));
 AdminRouter.get('/resetar-senha-usuario', requireAdmin, adminRender('admin/resetar-senha-usuario', 'Resetar senha de usuário', 'Resete a senha de usuários existentes'));
 AdminRouter.get('/gerenciar-stamps', requireAdmin, adminRender('admin/gerenciar-stamps', 'Gerenciar Stamps', 'Adicione ou remova stamps do servidor'));

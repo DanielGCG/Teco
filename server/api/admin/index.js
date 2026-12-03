@@ -6,7 +6,6 @@ const { authMiddleware } = require("../../middlewares/authMiddleware");
 const AdminUsersRouter = require("./users");
 const AdminCartinhasRouter = require("./cartinhas");
 const AdminStampsRouter = require("./stamps");
-const AdminChatsRouter = require("./chats");
 const AdminImagemDoDiaRouter = require("./imagemdodia");
 const AdminBadgesRouter = require("./badges");
 const AdminConfigRouter = require("./config");
@@ -19,9 +18,10 @@ const requireMod = authMiddleware(10);
 // Rotas exclusivas para Administradores (5) ou superior
 AdminRouter.use("/users", requireAdmin, AdminUsersRouter);
 AdminRouter.use("/stamps", requireAdmin, AdminStampsRouter);
-AdminRouter.use("/chats", requireAdmin, AdminChatsRouter);
-AdminRouter.use("/config", requireAdmin, AdminConfigRouter);
 AdminRouter.use("/pet", requireAdmin, AdminPetRouter);
+
+// Config aplica permissões granulares internamente (Dono=1 para legal-document, Mod=10 para marquee/carrossel, Admin=5 para demais)
+AdminRouter.use("/config", requireMod, AdminConfigRouter);
 
 // Rotas permitidas para Moderadores (10)
 AdminRouter.use("/badges", requireMod, AdminBadgesRouter);

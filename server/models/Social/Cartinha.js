@@ -1,6 +1,5 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../../config/database');
-const User = require('./User');
 const { encrypt, decrypt } = require('../../utils/encryption');
 
 const Cartinha = sequelize.define('Cartinha', {

@@ -25,15 +25,12 @@ RodinhaRouter.get('/contacts', async (req, res) => {
         });
         const rodinhaIds = rodinha.map(r => r.targetUserId);
 
-        const contacts = following.map(f => {
-            return {
-                id: f.followed.id,
-                username: f.followed.username,
-                profileimage: f.followed.profileimage,
-                publicid: f.followed.publicid,
-                isRodinha: rodinhaIds.includes(f.followed.id)
-            };
-        });
+        const contacts = following.map(f => ({
+            username: f.followed.username,
+            profileimage: f.followed.profileimage,
+            publicid: f.followed.publicid,
+            isRodinha: rodinhaIds.includes(f.followed.id)
+        }));
 
         res.json({ contacts });
     } catch (err) {
@@ -43,24 +40,28 @@ RodinhaRouter.get('/contacts', async (req, res) => {
 });
 
 // POST /rodinha - Salvar a configuração completa da rodinha
-RodinhaRouter.post('/', express.json(), async (req, res) => {
+RodinhaRouter.post('/', async (req, res) => {
     try {
         const userId = req.user.id;
-        const { selectedIds } = req.body; // array de IDs
+        const selectedPublicIds = req.body.selectedPublicIds;
 
-        if (!Array.isArray(selectedIds)) {
-            return res.status(400).json({ error: 'Lista de IDs inválida.' });
+        if (!Array.isArray(selectedPublicIds)) {
+            return res.status(400).json({ error: 'Lista de usuários inválida.' });
         }
 
+        // Resolve publicids para IDs internos válidos (ignorando o próprio usuário)
+        const targetUsers = selectedPublicIds.length > 0
+            ? await User.findAll({
+                where: { publicid: { [Op.in]: selectedPublicIds }, id: { [Op.ne]: userId } },
+                attributes: ['id']
+            })
+            : [];
+
         // Remover todos os atuais e inserir os novos
-        await Rodinha.destroy({ where: { userId: userId } });
-        
-        if (selectedIds.length > 0) {
-            const rodinhaData = selectedIds.map(targetId => ({
-                userId: userId,
-                targetUserId: targetId
-            }));
-            await Rodinha.bulkCreate(rodinhaData);
+        await Rodinha.destroy({ where: { userId } });
+
+        if (targetUsers.length > 0) {
+            await Rodinha.bulkCreate(targetUsers.map(u => ({ userId, targetUserId: u.id })));
         }
 
         res.json({ message: 'Rodinha salva com sucesso.' });

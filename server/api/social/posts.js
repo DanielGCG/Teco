@@ -3,9 +3,13 @@ const PostsRouter = express.Router();
 const { Post, PostMedia, PostLike, PostMention, User, Follow, Notification, Rodinha } = require("../../models");
 const { createNotification } = require("../notifications");
 const { Op } = require("sequelize");
-const { deleteFromFileServer } = require('../../utils/fileServer');
-const { sanitizeFilename } = require('../../utils/sanitize');
 const { issueMediaTicket } = require('../../utils/directUpload');
+const { isHttpUrl } = require('../../utils/sanitize');
+
+async function canViewPost(post, userId) {
+    if (!post || !post.isrodinha || post.authorUserId === userId) return Boolean(post);
+    return Boolean(await Rodinha.findOne({ where: { userId: post.authorUserId, targetUserId: userId } }));
+}
 
 const POST_INCLUDES = [
     { model: User, as: 'author', attributes: ['username', 'profileimage', 'pronouns', 'publicid'] },
@@ -32,7 +36,7 @@ const POST_INCLUDES = [
 ];
 
 // POST /posts/media/ticket - Emite ticket para upload direto ao servidor de arquivos
-PostsRouter.post('/media/ticket', express.json(), (req, res) => {
+PostsRouter.post('/media/ticket', (req, res) => {
     try {
         const { name, type, size } = req.body || {};
         const { status, body } = issueMediaTicket({ name, type, size, folder: 'posts' });
@@ -43,26 +47,8 @@ PostsRouter.post('/media/ticket', express.json(), (req, res) => {
     }
 });
 
-// DELETE /posts/media/upload - Excluir pré-upload cancelado
-PostsRouter.delete('/media/upload', express.json(), async (req, res) => {
-    try {
-        const { url } = req.body;
-        if (!url) return res.status(400).json({ error: 'URL não fornecida.' });
-        
-        const success = await deleteFromFileServer(url);
-        if (success) {
-            res.json({ message: 'Arquivo deletado com sucesso.' });
-        } else {
-            res.status(500).json({ error: 'Erro ao deletar arquivo do servidor.' });
-        }
-    } catch (err) {
-        console.error('Erro ao deletar pre-upload:', err);
-        res.status(500).json({ error: 'Erro ao deletar arquivo.' });
-    }
-});
-
 // POST /posts - Criar um post (ou reply/repost)
-PostsRouter.post('/', express.json(), async (req, res) => {
+PostsRouter.post('/', async (req, res) => {
     try {
         const { content, type, mediaUrls = [] } = req.body;
         const attachedPostPublicId = req.body.attachedPostPublicId;
@@ -84,6 +70,12 @@ PostsRouter.post('/', express.json(), async (req, res) => {
             if (!parentPost) {
                 return res.status(404).json({ error: 'Post referenciado não encontrado.' });
             }
+
+            const canAccessParent = await canViewPost(parentPost, userId);
+            if (!canAccessParent) {
+                return res.status(403).json({ error: 'Você não tem permissão para interagir com este post.' });
+            }
+
             attachedPostId = parentPost.id;
             
             // Herança obrigatória
@@ -116,13 +108,18 @@ PostsRouter.post('/', express.json(), async (req, res) => {
         }
 
         // Processar mídia (Pre-upload via JSON)
-        if (mediaUrls && mediaUrls.length > 0) {
-            const mediaObjects = mediaUrls.map(media => ({
-                postId: post.id,
-                url: media.url,
-                type: media.type
-            }));
-            await PostMedia.bulkCreate(mediaObjects);
+        if (Array.isArray(mediaUrls) && mediaUrls.length > 0) {
+            const validMedia = mediaUrls
+                .filter(m => m && isHttpUrl(m.url))
+                .slice(0, 10)
+                .map(media => ({
+                    postId: post.id,
+                    url: media.url,
+                    type: typeof media.type === 'string' ? media.type.slice(0, 50) : 'image/gif'
+                }));
+            if (validMedia.length > 0) {
+                await PostMedia.bulkCreate(validMedia);
+            }
         }
 
         // Processar menções
@@ -170,9 +167,9 @@ PostsRouter.post('/', express.json(), async (req, res) => {
                 include: [{ model: User, as: 'author', attributes: ['username'] }]
             });
             if (parentPost) {
-                // Emitir atualização do pai via socket
+                // Emitir atualização do pai via socket (não vazar posts de rodinha em salas públicas)
                 const io = req.app.get('io');
-                if (io) {
+                if (io && !parentPost.isrodinha && !post.isrodinha) {
                     io.to(`profile_${parentPost.author.username}`).emit('postUpdate', { 
                         publicid: parentPost.publicid, 
                         replycount: parentPost.replycount,
@@ -213,10 +210,21 @@ PostsRouter.post('/', express.json(), async (req, res) => {
             }
         }
 
-        // Emitir via socket para a sala do perfil
+        // Emitir via socket para a sala do perfil apenas se NÃO for post de rodinha
         const io = req.app.get('io');
         if (io) {
-            io.to(`profile_${req.user.username}`).emit('newPost', fullPost);
+            if (!post.isrodinha) {
+                io.to(`profile_${req.user.username}`).emit('newPost', fullPost);
+            } else {
+                const rodinhaMembers = await Rodinha.findAll({
+                    where: { userId: req.user.id },
+                    attributes: ['targetUserId']
+                });
+                io.to(`user_${req.user.id}`).emit('newPost', fullPost);
+                for (const m of rodinhaMembers) {
+                    io.to(`user_${m.targetUserId}`).emit('newPost', fullPost);
+                }
+            }
         }
 
         res.status(201).json(fullPost);
@@ -230,8 +238,8 @@ PostsRouter.post('/', express.json(), async (req, res) => {
 PostsRouter.get('/feed', async (req, res) => {
     try {
         const userId = req.user.id;
-        const limit = parseInt(req.query.limit) || 20;
-        const offset = parseInt(req.query.offset) || 0;
+        const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 20));
+        const offset = Math.max(0, parseInt(req.query.offset) || 0);
         const type = req.query.type || 'for-you';
 
         // Buscar quem o usuário já segue
@@ -299,8 +307,8 @@ PostsRouter.get('/feed', async (req, res) => {
 PostsRouter.get('/user/:username', async (req, res) => {
     try {
         let username = req.params.username;
-        const limit = parseInt(req.query.limit) || 20;
-        const offset = parseInt(req.query.offset) || 0;
+        const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 20));
+        const offset = Math.max(0, parseInt(req.query.offset) || 0);
 
         const user = await User.findOne({ where: { username: username } });
         if (!user) return res.status(404).json({ error: 'Usuário não encontrado.' });
@@ -336,7 +344,7 @@ PostsRouter.get('/user/:username', async (req, res) => {
         res.json(posts);
     } catch (error) {
         console.error('[Posts] Erro ao buscar:', error);
-        res.status(500).json({ error: 'Erro interno ao buscar posts.', details: error.message });
+        res.status(500).json({ error: 'Erro interno ao buscar posts.' });
     }
 });
 
@@ -347,10 +355,25 @@ PostsRouter.get('/:publicid/replies', async (req, res) => {
         const parentPost = await Post.findOne({ where: { publicid: publicid } });
         if (!parentPost) return res.status(404).json({ error: 'Post pai não encontrado.' });
 
+        if (!(await canViewPost(parentPost, req.user.id))) {
+            return res.status(403).json({ error: 'Você não tem permissão para visualizar este post.' });
+        }
+
+        const inRodinhas = await Rodinha.findAll({
+            where: { targetUserId: req.user.id },
+            attributes: ['userId']
+        });
+        const inRodinhasIds = inRodinhas.map(r => r.userId);
+        inRodinhasIds.push(req.user.id);
+
         const replies = await Post.findAll({
             where: { 
                 attachedPostId: parentPost.id, 
-                type: { [Op.in]: ['comment', 'reply'] }
+                type: { [Op.in]: ['comment', 'reply'] },
+                [Op.or]: [
+                    { isrodinha: false },
+                    { isrodinha: true, authorUserId: { [Op.in]: inRodinhasIds } }
+                ]
             },
             include: POST_INCLUDES,
             order: [
@@ -376,6 +399,11 @@ PostsRouter.post('/:publicid/like', async (req, res) => {
         });
 
         if (!post) return res.status(404).json({ error: 'Post não encontrado.' });
+
+        if (!(await canViewPost(post, userId))) {
+            return res.status(403).json({ error: 'Você não tem permissão para curtir este post.' });
+        }
+
         const postId = post.id;
 
         const existingLike = await PostLike.findOne({
@@ -456,7 +484,11 @@ PostsRouter.get('/:publicid', async (req, res) => {
         });
         if (!post) return res.status(404).json({ error: 'Post não encontrado.' });
 
-        // Buscar ancestralidade (pais)
+        if (!(await canViewPost(post, req.user.id))) {
+            return res.status(403).json({ error: 'Você não tem permissão para visualizar este post.' });
+        }
+
+        // Buscar ancestralidade (pais) respeitando permissão da rodinha
         const ancestry = [];
         let currentParentId = post.attachedPostId;
         let depth = 0;
@@ -467,6 +499,7 @@ PostsRouter.get('/:publicid', async (req, res) => {
             });
             
             if (!parent) break;
+            if (!(await canViewPost(parent, req.user.id))) break;
             ancestry.unshift(parent);
             currentParentId = parent.attachedPostId;
             depth++;

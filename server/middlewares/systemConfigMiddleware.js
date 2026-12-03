@@ -53,6 +53,7 @@ const systemConfigMiddleware = async (req, res, next) => {
         });
         
         res.locals.systemConfig = publicConfigs;
+        res.locals.globalConfig = publicConfigs;
         
         // Mantém atalhos para variáveis muito utilizadas nas views (Retrocompatibilidade)
         res.locals.marqueeText = publicConfigs.marquee || "Bem-vindo ao Teco!";

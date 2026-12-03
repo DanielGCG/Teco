@@ -2,7 +2,7 @@ const express = require("express");
 const NaoRelacionadoRouter = express.Router();
 const { renderStaticPage } = require("../../utils/render");
 
-NaoRelacionadoRouter.get('/rpg_site', renderStaticPage('pages/naorelacionado/RPG', {
+NaoRelacionadoRouter.get('/rpg_site', renderStaticPage('pages/naorelacionado/rpg', {
     title: 'RPG',
     description: '???',
     layout: 'layouts/empty'

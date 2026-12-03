@@ -26,13 +26,15 @@ async function sendVerificationEmail(user, req) {
     user.verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await user.save();
 
-    const link = `${req.protocol}://${req.get('host')}/api/users/verify-email?token=${user.verificationToken}`;
+    const baseUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+    const link = `${baseUrl}/api/users/verify-email?token=${encodeURIComponent(user.verificationToken)}`;
+    const safeUsername = String(user.username || '').replace(/[<>&"']/g, '');
     try {
         await resend.emails.send({
             from: 'Teco <noreply@sitedoboteco.com.br>',
             to: user.email,
             subject: 'Confirme seu e-mail no Teco',
-            html: `<p>Olá ${user.username},</p><p>Bem-vindo ao Teco! Por favor, confirme seu e-mail clicando no link abaixo:</p><p><a href="${link}">${link}</a></p><p>Válido por 24 horas.</p>`
+            html: `<p>Olá ${safeUsername},</p><p>Bem-vindo ao Teco! Por favor, confirme seu e-mail clicando no link abaixo:</p><p><a href="${link}">${link}</a></p><p>Válido por 24 horas.</p>`
         });
     } catch (err) { console.error("Erro envio e-mail:", err); }
 }
@@ -59,7 +61,7 @@ UsersRouter.post('/validate-session', validate(validateSessionSchema), async (re
             }]
         });
 
-        if (!session) return res.json({ valid: false });
+        if (!session || !session.User) return res.json({ valid: false });
 
         res.json({ 
             valid: true, 
@@ -132,7 +134,9 @@ UsersRouter.get('/me', authMiddleware(20), async (req, res) => {
 // PUT /api/users/me - Atualizar perfil do próprio usuário
 UsersRouter.put('/me', authMiddleware(20), validate(updateProfileSchema), async (req, res) => {
     let { username, bannerimage, backgroundimage, backgroundcolor, backgroundfill, profileimage, bio, pronouns, lastfmusername } = req.body;
-    username = ('@' + username.trim().replace(/^@/, '')).slice(0, 16).toLowerCase();
+    username = username
+        ? ('@' + username.trim().replace(/^@/, '')).slice(0, 16).toLowerCase()
+        : req.user.username;
     
     if (!backgroundcolor || backgroundcolor.trim() === "") backgroundcolor = null;
 
@@ -192,6 +196,15 @@ UsersRouter.put('/me/password', authMiddleware(20), validate(updatePasswordSchem
         const hash = await bcrypt.hash(newPassword, 10);
         await user.update({ passwordhash: hash });
 
+        // Revoga todas as outras sessões ativas (mantém apenas a sessão atual)
+        const currentSessionCookie = req.cookies?.session;
+        await UserSession.destroy({
+            where: {
+                userId: req.user.id,
+                ...(currentSessionCookie ? { cookie: { [Op.ne]: currentSessionCookie } } : {})
+            }
+        });
+
         res.json({ message: "Senha atualizada com sucesso!" });
     } catch(err) {
         console.error("Erro interno ao atualizar a senha:", err);
@@ -215,32 +228,27 @@ UsersRouter.post('/login', validate(loginSchema), async (req, res) => {
         }
 
         const userId = user.id;
-        const expiresAt = new Date(Date.now() + 30*24*60*60*1000); // 30 dias
+        const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 dias
 
-        const existingSession = await UserSession.findOne({
-            where: {
-                userId: userId,
-                expiresat: { [Op.gt]: new Date() }
-            }
+        // Cria uma nova sessão exclusiva por login/dispositivo
+        const cookieValue = crypto.randomBytes(32).toString('hex');
+        await UserSession.create({
+            userId: userId,
+            cookie: cookieValue,
+            expiresat: expiresAt
         });
 
-        let cookieValue;
-        if (existingSession) {
-            cookieValue = existingSession.cookie;
-            await existingSession.update({ expiresat: expiresAt });
-        } else {
-            cookieValue = crypto.randomBytes(32).toString('hex');
-            await UserSession.create({
-                userId: userId,
-                cookie: cookieValue,
-                expiresat: expiresAt
-            });
-        }
-
-        res.cookie('session', cookieValue, { httpOnly: true, maxAge: 7*24*60*60*1000, domain: process.env.COOKIE_DOMAIN || undefined });
+        res.cookie('session', cookieValue, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+            domain: process.env.COOKIE_DOMAIN || undefined,
+            path: '/'
+        });
         setUserCookie(res, user);
 
-        res.json({ message: "Login realizado com sucesso", cookie: cookieValue, expiresAt });
+        res.json({ message: "Login realizado com sucesso", expiresAt });
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: "Erro ao fazer login" });
@@ -360,18 +368,16 @@ UsersRouter.post('/update-email', authMiddleware(20), async (req, res) => {
 // POST /api/users/logout - Para deslogar do site
 UsersRouter.post('/logout', async (req, res) => {
     const cookieValue = req.cookies?.['session'];
-    if (!cookieValue || !req.user || !req.user.id) {
-        res.clearCookie('session', { domain: process.env.COOKIE_DOMAIN || undefined });
-        res.clearCookie('teco_user', { domain: process.env.COOKIE_DOMAIN || undefined });
-        return res.json({ message: "Logout realizado com sucesso" });
+    if (cookieValue) {
+        try {
+            await UserSession.destroy({ where: { cookie: cookieValue } });
+        } catch (err) {
+            console.error(err);
+        }
     }
-    try {
-        await UserSession.destroy({ where: { cookie: cookieValue, userId: req.user.id } });
-    } catch (err) {
-        console.error(err);
-    }
-    res.clearCookie('session', { domain: process.env.COOKIE_DOMAIN || undefined });
-    res.clearCookie('teco_user', { domain: process.env.COOKIE_DOMAIN || undefined });
+    const clearOpts = { domain: process.env.COOKIE_DOMAIN || undefined, path: '/' };
+    res.clearCookie('session', clearOpts);
+    res.clearCookie('teco_user', clearOpts);
     res.json({ message: "Logout realizado com sucesso" });
 });
 
@@ -401,6 +407,16 @@ UsersRouter.post('/consent', authMiddleware(20), async (req, res) => {
 // DELETE /api/users/delete-account
 UsersRouter.delete('/delete-account', authMiddleware(20), async (req, res) => {
     try {
+        const { password } = req.body || {};
+        if (!password || typeof password !== 'string') {
+            return res.status(400).json({ message: "Senha atual é obrigatória para deletar a conta." });
+        }
+
+        const user = await User.findByPk(req.user.id, { attributes: ['id', 'passwordhash'] });
+        if (!user || !(await bcrypt.compare(password, user.passwordhash))) {
+            return res.status(401).json({ message: "Senha incorreta." });
+        }
+
         // Remover todas as sessões para deslogar
         await UserSession.destroy({ where: { userId: req.user.id } });
 

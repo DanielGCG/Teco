@@ -2,6 +2,28 @@ const { User, UserSession, LegalDocument, Role } = require("../models");
 const { Op } = require("sequelize");
 
 const PUBLIC_ROUTES = ['/register', '/login', '/logout', '/validate-session', '/termos', '/privacidade']; // rotas públicas
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const SEVEN_DAYS_MS = 7 * ONE_DAY_MS;
+
+let consentVersionCache = { value: 0, fetchedAt: 0 };
+const getLatestConsentVersion = async () => {
+    const now = Date.now();
+    if (now - consentVersionCache.fetchedAt >= 60000) {
+        const latestDoc = await LegalDocument.findOne({ order: [['version', 'DESC']], attributes: ['version'] });
+        consentVersionCache = { value: latestDoc?.version || 0, fetchedAt: now };
+    }
+    return consentVersionCache.value;
+};
+const clearConsentCache = () => { consentVersionCache.fetchedAt = 0; };
+
+const deny = (req, res, next, status, message, isApi) => {
+    if (!res?.status) return next(new Error(message));
+    if (!isApi && req.accepts('html')) {
+        if (status === 401) return res.redirect('/login');
+        return res.status(status).send(`<!DOCTYPE html><html><head><title>Acesso Negado</title></head><body style="font-family:sans-serif;text-align:center;margin-top:50px;background:#f4f4f4;color:#333;"><h1>Acesso Negado</h1><p>${message}</p><button onclick="window.history.back()" style="padding:10px 20px;cursor:pointer;background:#ddd;border:1px solid #aaa;border-radius:4px;">Voltar</button></body></html>`);
+    }
+    return res.status(status).json({ message });
+};
 
 const setUserCookie = (res, user) => {
     const userData = user.get ? user.get({ plain: true }) : user;
@@ -20,7 +42,7 @@ const setUserCookie = (res, user) => {
     res.cookie('teco_user', Buffer.from(userInfo).toString('base64'), {
         maxAge: 7 * 24 * 60 * 60 * 1000,
         httpOnly: false, // Permitir acesso via JS
-        secure: false, // Desativado para facilitar desenvolvimento local
+        secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
         domain: process.env.COOKIE_DOMAIN || undefined,
         path: '/'
@@ -32,24 +54,14 @@ const setUserCookie = (res, user) => {
 const authMiddleware = (minRole = 20, refresh = true) => {
     return async (req, res, next) => {
         let isPublic = false;
+        const isApi = req.originalUrl.startsWith('/api/');
         try {
             isPublic = PUBLIC_ROUTES.includes(req.path);
 
             // Se a requisição já passou por um authMiddleware anterior
             if (req.user) {
                 if (!isPublic && req.user.roleId > minRole) {
-                    if (res && res.status) {
-                        const message = "Acesso negado: nível de privilégio insuficiente.";
-                        if (req.accepts('html')) {
-                            return res.status(403).send(`
-                                <h1>Acesso Negado</h1>
-                                    <p>${message}</p>
-                                    <button onclick="window.history.back()" style="padding: 10px 20px; cursor: pointer; background: #ddd; border: 1px solid #aaa; border-radius: 4px;">Voltar</button>
-                            `);
-                        }
-                        return res.status(403).json({ message });
-                    }
-                    return next(new Error("Acesso negado"));
+                    return deny(req, res, next, 403, "Acesso negado: nível de privilégio insuficiente.", isApi);
                 }
                 return next();
             }
@@ -57,18 +69,8 @@ const authMiddleware = (minRole = 20, refresh = true) => {
             const cookieValue = req.cookies?.session;
 
             // Se não houver cookie e for rota pública, segue sem usuário
-            if (!cookieValue && isPublic) {
-                return next();
-            }
-
-            // Se não houver cookie e NÃO for rota pública, redireciona/erro
-            if (!cookieValue && !isPublic) {
-                if (res && res.status) {
-                    if (req.accepts('html')) return res.redirect('/login');
-                    return res.status(401).json({ message: "Sessão não encontrada" });
-                }
-                return next(new Error("Sessão não encontrada"));
-            }
+            if (!cookieValue && isPublic) return next();
+            if (!cookieValue && !isPublic) return deny(req, res, next, 401, "Sessão não encontrada", isApi);
 
             // Busca sessão válida
             const session = await UserSession.findOne({
@@ -83,51 +85,25 @@ const authMiddleware = (minRole = 20, refresh = true) => {
                 }]
             });
 
-            // Se sessão for inválida
-            if (!session) {
-                if (isPublic) return next(); // Se for pública, ignora erro de sessão
-
-                if (res && res.status) {
-                    if (req.accepts('html')) return res.redirect('/login');
-                    return res.status(401).json({ message: "Sessão inválida ou expirada" });
-                }
-                return next(new Error("Sessão inválida ou expirada"));
+            // Se sessão for inválida ou o usuário associado não existir mais
+            if (!session || !session.User) {
+                if (session && !session.User) await session.destroy().catch(() => {});
+                if (isPublic) return next();
+                return deny(req, res, next, 401, "Sessão inválida ou expirada", isApi);
             }
 
             const user = session.User;
 
-            // Verifica role mínima
             // Cargos com valor mais baixo têm mais poderes (ex: 1=dono, 5=admin, 20=usuário)
             if (!isPublic && user.roleId > minRole) {
-                if (res && res.status) {
-                    const message = "Acesso negado: nível de privilégio insuficiente.";
-                    if (req.accepts('html')) {
-                        // Poderíamos redirecionar para um erro 403 amigável
-                        return res.status(403).send(`
-                            <!DOCTYPE html>
-                            <html>
-                            <head><title>Acesso Negado</title></head>
-                            <body style="font-family: sans-serif; text-align: center; margin-top: 50px; background: #f4f4f4; color: #333;">
-                                <h1>Acesso Negado</h1>
-                                <p>${message}</p>
-                                <button onclick="window.history.back()" style="padding: 10px 20px; cursor: pointer; background: #ddd; border: 1px solid #aaa; border-radius: 4px;">Voltar</button>
-                            </body>
-                            </html>
-                        `);
-                    }
-                    return res.status(403).json({ message });
-                }
-                return next(new Error("Acesso negado"));
+                return deny(req, res, next, 403, "Acesso negado: nível de privilégio insuficiente.", isApi);
             }
 
             // Verifica consentimento e e-mail para usuários em rotas restritas
             // Isenta apenas o Dono (Dono = 1) dessas exigências
             if (!isPublic && user.roleId > 1) {
-                const isApi = req.originalUrl.startsWith('/api/');
-
-                // 1. Consentimento
-                const latestDoc = await LegalDocument.findOne({ order: [['version', 'DESC']], attributes: ['version'] });
-                const currentConsentVersion = latestDoc?.version || 0;
+                // 1. Consentimento (com cache de 1 min)
+                const currentConsentVersion = await getLatestConsentVersion();
 
                 if (currentConsentVersion > 0 && user.consentVersion < currentConsentVersion) {
                     const consentRoutes = ['/consentimento', '/api/users/consent', '/api/users/delete-account', '/logout', '/api/users/logout'];
@@ -152,10 +128,9 @@ const authMiddleware = (minRole = 20, refresh = true) => {
                 }
             }
 
-            // Atualiza expiresat se refresh ativado
-            if (refresh) {
-                const newExpires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-                await session.update({ expiresat: newExpires });
+            // Renova expiresat no máximo 1x por dia (evita WRITE no banco a cada requisição)
+            if (refresh && (new Date(session.expiresat).getTime() - Date.now() < 6 * ONE_DAY_MS)) {
+                await session.update({ expiresat: new Date(Date.now() + SEVEN_DAYS_MS) });
             }
 
             // Anexa informações do usuário
@@ -179,12 +154,12 @@ const authMiddleware = (minRole = 20, refresh = true) => {
 
             if (res.locals) {
                 res.locals.loggedUser = req.user;
-                // Mantém res.locals.user por compatibilidade, mas loggedUser é a "opção certa"
-                res.locals.user = req.user;
             }
 
-            // Define um cookie não-HttpOnly com informações básicas para o frontend
-            setUserCookie(res, user);
+            // Só atualiza cookie teco_user em páginas ou se estiver ausente (evita Set-Cookie em toda API)
+            if (!isApi || !req.cookies?.teco_user) {
+                setUserCookie(res, user);
+            }
 
             next();
         } catch (err) {
@@ -218,4 +193,4 @@ setInterval(() => {
     limparSessoesExpiradas();
 }, 60 * 60 * 1000); // 60 minutos   
 
-module.exports = { authMiddleware, setUserCookie };
+module.exports = { authMiddleware, setUserCookie, clearConsentCache };

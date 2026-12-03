@@ -5,6 +5,7 @@ const util = require("util");
 const execAsync = util.promisify(exec);
 let cachedCommits = null;
 const { renderStaticPage, renderPage } = require("../../utils/render");
+const { User } = require("../../models");
 
 FeaturesRouter.get('/watchlist', renderStaticPage('pages/features/watchlist', {
     title: 'Watchlist',
@@ -38,7 +39,7 @@ FeaturesRouter.get('/cutucar', async (req, res) => {
     try {
         if (req.user && req.user.id) {
             const senderId = req.user.id;
-            const currentUser = await require('../../models/Social/User').User.findByPk(senderId);
+            const currentUser = await User.findByPk(senderId);
             
             if (currentUser) {
                 const status = currentUser.getCutucadasStatus();
@@ -64,7 +65,7 @@ FeaturesRouter.get('/blogs', renderStaticPage('pages/features/blogs', {
 }));
 
 FeaturesRouter.get('/blog/new', async (req, res) => {
-    renderPage(req, res, 'pages/features/blog_edit', {
+    renderPage(req, res, 'pages/features/blog-edit', {
         title: 'Novo Artigo',
         description: 'Escreva um novo artigo',
         blogId: null
@@ -72,7 +73,7 @@ FeaturesRouter.get('/blog/new', async (req, res) => {
 });
 
 FeaturesRouter.get('/blog/:id/edit', async (req, res) => {
-    renderPage(req, res, 'pages/features/blog_edit', {
+    renderPage(req, res, 'pages/features/blog-edit', {
         title: 'Editar Artigo',
         description: 'Editando artigo',
         blogId: req.params.id

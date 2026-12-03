@@ -14,7 +14,6 @@ router.use("/", require("./social/profile"));
 
 // Features
 router.use("/", require("./features/features"));
-router.use("/", require("./features/watchlist"));
 
 // Messaging
 router.use("/cartinhas", require("./messaging/cartinhas"));
