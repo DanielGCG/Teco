@@ -1,51 +1,49 @@
 <div class="window mt-3">
     <div class="window-header">
-        <span class="window-title">Galerias</span>
-        <button class="window-btn" onclick="abrirModalCriarGaleria()" style="float: right;">+ Nova Galeria</button>
+        <span>Galerias</span>
+        <button type="button" onclick="abrirModalCriarGaleria()">+ Nova Galeria</button>
     </div>
     <div class="window-content">
         <div class="galeria" id="lista-galerias">
-            <!-- Galerias serão carregadas aqui -->
-            <div style="text-align: center; color: gray;">Carregando...</div>
+            <div class="text-center text-muted">Carregando...</div>
         </div>
     </div>
 </div>
 
 <!-- Modal Criar Galeria -->
-<div id="modalCriarGaleria" class="window" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1001; width: 400px; max-width: 90%; box-shadow: 2px 2px 10px rgba(0,0,0,0.5);">
+<div id="modalCriarGaleria" class="window window-modal" style="width: 400px;">
     <div class="window-header">
-        <span class="window-title">Criar nova galeria</span>
-        <button type="button" class="window-btn" onclick="fecharModalCriarGaleria()" style="float: right;">[Fechar]</button>
+        <span>Criar nova galeria</span>
+        <button type="button" onclick="fecharModalCriarGaleria()">[Fechar]</button>
     </div>
     <div class="window-content">
         <form id="formCriarGaleria">
-            <fieldset style="display: flex; flex-direction: column; gap: 10px;">
+            <fieldset class="d-flex flex-column gap-2 mb-0">
                 <legend>Detalhes da Galeria</legend>
                 <div>
-                    <label style="display: block; margin-bottom: 5px;">Nome da Galeria</label>
-                    <input type="text" name="name" required style="width: 100%; box-sizing: border-box;">
+                    <label class="form-label fs-sm mb-1">Nome da Galeria</label>
+                    <input type="text" name="name" class="form-control form-control-sm" required>
                 </div>
                 <div>
-                    <label style="display: block; margin-bottom: 5px;">Descrição</label>
-                    <textarea name="description" rows="2" style="width: 100%; box-sizing: border-box; resize: vertical;"></textarea>
+                    <label class="form-label fs-sm mb-1">Descrição</label>
+                    <textarea name="description" rows="2" class="form-control form-control-sm"></textarea>
                 </div>
                 <div>
-                    <label style="display: block; margin-bottom: 5px;">Capa (opcional)</label>
-                    <input type="file" name="cover" accept="image/*,video/*">
+                    <label class="form-label fs-sm mb-1">Capa (opcional)</label>
+                    <input type="file" name="cover" accept="image/*,video/*" class="form-control form-control-sm">
                 </div>
-                <div style="display: flex; align-items: center; gap: 5px;">
+                <label class="d-flex align-items-center gap-2 fs-sm mb-0" style="cursor: pointer;">
                     <input type="checkbox" name="ispublic" id="isPublicSwitch">
-                    <label for="isPublicSwitch">Público (todos podem modificar)</label>
-                </div>
-                <footer style="margin-top: 10px; text-align: right; padding-bottom: 5px;">
-                    <button type="submit" class="btn-bold" style="padding: 5px 20px;">Criar</button>
+                    Público (todos podem modificar)
+                </label>
+                <footer class="mt-2 text-end">
+                    <button type="submit" class="btn btn-primary btn-sm fw-bold px-3">Criar</button>
                 </footer>
             </fieldset>
         </form>
     </div>
 </div>
-<!-- Fundo do Modal -->
-<div id="modalBackdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.3); z-index: 1000;" onclick="fecharModalCriarGaleria()"></div>
+<div id="modalBackdrop" class="modal-overlay" onclick="fecharModalCriarGaleria()"></div>
 
 <script>
     document.addEventListener('DOMContentLoaded', carregarGalerias);
@@ -54,20 +52,18 @@
         try {
             const res = await fetch('/api/galeria');
             const data = await res.json();
-            
-            // CORREÇÃO: data.galerias -> data.galleries (API retorna em inglês agora)
+
             if (data.success && Array.isArray(data.galleries)) {
                 const container = document.getElementById('lista-galerias');
-                
+
                 if (data.galleries.length === 0) {
-                    container.innerHTML = '<div style="text-align: center; color: gray; padding: 20px;">Nenhuma galeria encontrada. Crie a primeira!</div>';
+                    container.innerHTML = '<div class="text-center text-muted p-4">Nenhuma galeria encontrada. Crie a primeira!</div>';
                     return;
                 }
 
                 container.innerHTML = data.galleries.map(g => `
                     <div class="imagem">
                         <a href="/galeria/${g.publicid}">
-                            <!-- CORREÇÃO: g.capa_url -> g.coverurl e g.nome -> g.name -->
                             <img src="${g.coverurl}" alt="${g.name}" onerror="this.src='/images/placeholder-album.png'">
                             <div class="texto-hover">
                                 <span>${g.name}</span>
@@ -100,7 +96,7 @@
         const formData = Object.fromEntries(new FormData(form));
         formData.ispublic = form.ispublic.checked;
         formData.coverurl = coverurl;
-        
+
         try {
             const res = await fetch('/api/galeria', {
                 method: 'POST',
@@ -108,7 +104,7 @@
                 body: JSON.stringify(formData)
             });
             const data = await res.json();
-            
+
             if (data.success) {
                 fecharModalCriarGaleria();
                 form.reset();
@@ -119,8 +115,7 @@
             }
         } catch (err) {
             console.error('Erro ao criar galeria:', err);
-            if(typeof mostrarConfirmacao === 'function') await mostrarConfirmacao('Erro ao criar galeria.', 'Erro');
-            else await alert('Erro ao criar galeria.');
+            await alert('Erro ao criar galeria.');
         }
     });
 </script>
@@ -130,26 +125,22 @@
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
         gap: 20px;
-        padding: 20px 0;
+        padding: 16px 0;
     }
 
     .imagem {
         position: relative;
         width: 100%;
-        height: 0;
-        padding-top: 100%; /* Aspect Ratio 1:1 */
-        border: 2px solid #000;
+        aspect-ratio: 1;
+        border: 2px solid var(--text-primary);
         overflow: hidden;
-        background: #fff;
+        background: var(--bg-surface);
     }
 
     .imagem a {
         display: block;
         width: 100%;
         height: 100%;
-        position: absolute; /* Fixa o link sobre toda a área do padding-top */
-        top: 0;
-        left: 0;
     }
 
     .imagem img {
@@ -160,31 +151,25 @@
     }
 
     .imagem:hover {
-        border-color: var(--retro-primary, #000080);
+        border-color: var(--color-accent);
     }
 
     .texto-hover {
         position: absolute;
         inset: 0;
-        background: rgba(0,0,0,0.6);
-        color: white;
+        background: rgba(0, 0, 0, 0.6);
+        color: var(--text-inverse);
         display: flex;
         align-items: center;
         justify-content: center;
         padding: 4px;
         opacity: 0;
-        transition: opacity 0.2s ease-in-out;
+        transition: opacity var(--transition);
         text-align: center;
-        font-size: 0.75rem;
+        font-size: var(--fs-md);
     }
 
     .imagem:hover .texto-hover {
         opacity: 1;
-    }
-
-    @media (max-width: 768px) {
-        .galeria {
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        }
     }
 </style>

@@ -9,12 +9,12 @@ const RetroPosts = {
         // Renderizar múltiplas imagens/vídeos
         let mediaHtml = '';
         if (post.media && post.media.length > 0) {
-            mediaHtml = '<div style="margin-top: 8px; display: flex; gap: 5px; flex-wrap: wrap;">';
+            mediaHtml = '<div class="d-flex flex-wrap gap-1 mt-2">';
             post.media.forEach(m => {
                 if (m.type === 'video') {
-                    mediaHtml += `<video src="${m.url}" style="max-width: 250px; border: 1px dashed var(--retro-border-dark); object-fit: cover;" controls></video>`;
+                    mediaHtml += `<video src="${m.url}" class="post-media-thumb" controls></video>`;
                 } else {
-                    mediaHtml += `<img src="${m.url}" style="max-width: 250px; border: 1px dashed var(--retro-border-dark); cursor: pointer; object-fit: cover;" onclick="window.open('${m.url}')">`;
+                    mediaHtml += `<img src="${m.url}" class="post-media-thumb" style="cursor: pointer;" onclick="window.open('${m.url}')">`;
                 }
             });
             mediaHtml += '</div>';
@@ -27,58 +27,57 @@ const RetroPosts = {
             const pDate = new Date(p.createdat).toLocaleString();
             let pMediaHtml = '';
             if (p.media && p.media.length > 0) {
-                pMediaHtml = '<div style="margin-top: 5px; display: flex; gap: 5px; flex-wrap: wrap;">';
+                pMediaHtml = '<div class="d-flex flex-wrap gap-1 mt-1">';
                 p.media.forEach(m => {
                     if (m.type === 'video') {
-                        pMediaHtml += `<video src="${m.url}" style="max-width: 150px; border: 1px dashed var(--retro-border-dark); object-fit: cover;" controls></video>`;
+                        pMediaHtml += `<video src="${m.url}" class="post-media-thumb-sm" controls></video>`;
                     } else {
-                        pMediaHtml += `<img src="${m.url}" style="max-width: 150px; border: 1px dashed var(--retro-border-dark); cursor: pointer; object-fit: cover;" onclick="window.open('${m.url}')">`;
+                        pMediaHtml += `<img src="${m.url}" class="post-media-thumb-sm" style="cursor: pointer;" onclick="window.open('${m.url}')">`;
                     }
                 });
                 pMediaHtml += '</div>';
             }
-            
+
             repostHtml = `
-                <div style="margin: 10px 0; padding: 10px; border: 1px dashed var(--retro-border-dark); background: var(--retro-sidebar-bg); font-size: 11px;">
+                <div class="repost-container my-2 fs-sm">
                     <strong style="cursor: pointer;" onclick="window.location.href='/${p.author.username}'">${p.author.username}</strong> em ${pDate}
-                    <div style="margin-top: 5px;">${p.content || ''}</div>
+                    <div class="mt-1">${p.content || ''}</div>
                     ${pMediaHtml}
-                    <div style="margin-top: 5px;"><a href="/${p.author.username}/status/${p.publicid}">[Ver Original]</a></div>
+                    <div class="mt-1"><a href="/${p.author.username}/status/${p.publicid}">[Ver Original]</a></div>
                 </div>
             `;
         }
-        
+
         const isAuthor = post.author.username === currentUsername;
         const isMod = currentUserRole <= 10;
         const isLiked = post.likes && post.likes.some(l => l.user && l.user.username === currentUsername);
-        const likeColor = isLiked ? 'red' : 'var(--retro-link-hover)';
+        const likeColor = isLiked ? 'var(--color-danger)' : 'var(--color-link-hover)';
         const likeFontWeight = isLiked ? 'bold' : 'normal';
-        const deleteBtn = (isAuthor || isMod) ? `<a href="javascript:void(0)" onclick="handleRetroDelete('${post.publicid}')" style="color: red;">[DELETAR]</a>` : '';
-        const rodinhaBadge = post.isrodinha ? `<span style="color: #2E7D32; padding: 2px 5px; font-size: 12px; margin-left: 5px; font-weight: bold;">[RODINHA]</span>` : '';
-        const repostBtn = post.isrodinha ? '' : `<a href="javascript:void(0)" onclick="handleRetroRepost('${post.publicid}')" style="color: #555;">[REPOST ${post.repostcount || 0}]</a>`;
+        const deleteBtn = (isAuthor || isMod) ? `<a href="javascript:void(0)" onclick="handleRetroDelete('${post.publicid}')" class="text-danger">[DELETAR]</a>` : '';
+        const rodinhaBadge = post.isrodinha ? `<span class="text-success fw-bold fs-md ms-1">[RODINHA]</span>` : '';
+        const repostBtn = post.isrodinha ? '' : `<a href="javascript:void(0)" onclick="handleRetroRepost('${post.publicid}')" class="text-muted">[REPOST ${post.repostcount || 0}]</a>`;
 
         return `
-            <div class="feed-post" id="post-${post.publicid}" style="border-bottom: 1px solid var(--retro-border-light); padding-bottom: 10px; margin-bottom: 15px; ${post.isrodinha ? 'border: 2px dashed #2E7D32; padding-left: 10px;' : ''}">
-                <div style="margin-bottom: 5px; display: flex; align-items: start; gap: 8px;">
-                    <img src="${post.author.profileimage}" style="width: 32px; height: 32px; border: 1px solid var(--retro-border-dark); object-fit: cover; cursor: pointer;" onclick="window.location.href='/${post.author.username}'">
-                    <div style="flex-grow: 1;">
+            <div class="feed-post ${post.isrodinha ? 'is-rodinha' : ''}" id="post-${post.publicid}">
+                <div class="d-flex align-items-start gap-2 mb-1">
+                    <img src="${post.author.profileimage}" width="32" height="32" class="border" style="cursor: pointer;" onclick="window.location.href='/${post.author.username}'">
+                    <div class="flex-grow-1">
                         <strong class="post-author" style="cursor: pointer;" onclick="window.location.href='/${post.author.username}'">${post.author.username}</strong>${rodinhaBadge}
-                        <div style="font-size: 10px; color: var(--retro-border-dark);">${date}</div>
+                        <div class="fs-xs text-muted">${date}</div>
                     </div>
-                    <div style="display: flex; gap: 5px; align-items: center; align-self: flex-start;">
+                    <div class="d-flex gap-1 align-items-center">
                         ${deleteBtn}
                     </div>
                 </div>
-                <div style="word-wrap: break-word; margin: 10px 0; line-height: 1.4;">${post.content || ''}</div>
+                <div class="text-break my-2" style="line-height: 1.4;">${post.content || ''}</div>
                 ${repostHtml}
                 ${mediaHtml}
-                <div style="margin-top: 10px; font-size: 11px; border-top: 1px dashed var(--retro-border-dark); padding-top: 5px; display: flex; gap: 15px; align-items: center;">
-                    <a href="/${post.author.username}/status/${post.publicid}" style="font-weight: bold;">[ABRIR]</a>
+                <div class="post-actions">
+                    <a href="/${post.author.username}/status/${post.publicid}" class="fw-bold">[ABRIR]</a>
                     <a href="javascript:void(0)" onclick="handleRetroLike('${post.publicid}')" style="color: ${likeColor}; font-weight: ${likeFontWeight};" id="retro-like-btn-${post.publicid}">[LIKE ${post.likecount || 0}]</a>
-                    <a href="javascript:void(0)" onclick="handleRetroReply('${post.publicid}', '${post.author.username}')" style="color: var(--retro-header-bg);">[REPLY ${post.replycount || 0}]</a>
+                    <a href="javascript:void(0)" onclick="handleRetroReply('${post.publicid}', '${post.author.username}')" style="color: var(--color-primary);">[REPLY ${post.replycount || 0}]</a>
                     ${repostBtn}
-                    <a href="javascript:void(0)" onclick="handleRetroCopyLink('${post.author.username}', '${post.publicid}')" style="color: var(--retro-link);">[LINK]</a>
-                    <span style="margin-left: auto; color: #888; display: none;">Curtidas: <b>${post.likecount || 0}</b> | Comentários: <b>${post.replycount || 0}</b> | Reposts: <b>${post.repostcount || 0}</b></span>
+                    <a href="javascript:void(0)" onclick="handleRetroCopyLink('${post.author.username}', '${post.publicid}')">[LINK]</a>
                 </div>
             </div>
         `;
@@ -106,7 +105,7 @@ const RetroPosts = {
                     const data = await res.json();
                     const btn = document.getElementById(`retro-like-btn-${postId}`);
                     if (btn) {
-                        btn.style.color = data.liked ? 'red' : 'var(--retro-link-hover)';
+                        btn.style.color = data.liked ? 'var(--color-danger)' : 'var(--color-link-hover)';
                         btn.style.fontWeight = data.liked ? 'bold' : 'normal';
                         btn.textContent = `[LIKE ${data.likecount}]`;
                     }
@@ -156,7 +155,7 @@ const RetroPosts = {
         // Criar o sensor de scroll ao final do container
         const sentinel = document.createElement('div');
         sentinel.id = `sentinel-${containerId}`;
-        sentinel.innerHTML = '<p style="text-align: center; color: #888; font-size: 11px;">Carregando mais posts...</p>';
+        sentinel.innerHTML = '<p class="text-center text-muted fs-sm my-2">Carregando mais posts...</p>';
         container.after(sentinel);
 
         const observer = new IntersectionObserver(async (entries) => {
@@ -182,7 +181,7 @@ const RetroPosts = {
                         
                         if (!posts || posts.length < limit) {
                             hasMore = false;
-                            sentinel.innerHTML = '<hr style="border: 0; border-top: 1px dashed var(--retro-border-dark);"><p style="text-align: center; color: #888; font-size: 11px;">Fim do feed.</p>';
+                            sentinel.innerHTML = '<hr class="my-2" style="border-top-style: dashed;"><p class="text-center text-muted fs-sm mb-1">Fim do feed.</p>';
                         }
 
                         if (posts && posts.length > 0) {
@@ -243,7 +242,7 @@ const RetroPosts = {
                 if (item.file.type.startsWith('video/')) {
                     const video = document.createElement('video');
                     video.src = mediaUrl;
-                    video.style = "width: auto; max-height: 100px; border: 1px solid var(--retro-border-dark); object-fit: cover;";
+                    video.style = "width: auto; max-height: 100px; border: 1px solid var(--border-dark); object-fit: cover;";
                     video.muted = true;
                     video.autoplay = true;
                     video.loop = true;
@@ -251,7 +250,7 @@ const RetroPosts = {
                 } else {
                     const img = document.createElement('img');
                     img.src = mediaUrl;
-                    img.style = "width: auto; max-height: 100px; border: 1px solid var(--retro-border-dark); object-fit: cover;";
+                    img.style = "width: auto; max-height: 100px; border: 1px solid var(--border-dark); object-fit: cover;";
                     container.appendChild(img);
                 }
                 
@@ -444,20 +443,16 @@ const RetroPosts = {
     },
 
     updateRodinhaButton: function() {
-        const btnFeed = document.getElementById('btn-rodinha-toggle');
-        if (btnFeed) {
-            btnFeed.style.color = this.isRodinhaOn ? 'green' : 'red';
-            btnFeed.style.borderColor = this.isRodinhaOn ? 'green' : 'red';
-            btnFeed.style.fontWeight = this.isRodinhaOn ? 'bold' : 'normal';
-        }
-        
-        const btnComment = document.getElementById('btn-rodinha-toggle-comment');
-        if (btnComment) {
-            btnComment.style.color = this.isRodinhaOn ? 'green' : 'red';
-            btnComment.style.borderColor = this.isRodinhaOn ? 'green' : 'red';
-            btnComment.style.fontWeight = this.isRodinhaOn ? 'bold' : 'normal';
-        }
-        
+        const activeColor = this.isRodinhaOn ? 'var(--color-success)' : 'var(--color-danger)';
+        ['btn-rodinha-toggle', 'btn-rodinha-toggle-comment'].forEach(id => {
+            const btn = document.getElementById(id);
+            if (btn) {
+                btn.style.color = activeColor;
+                btn.style.borderColor = activeColor;
+                btn.style.fontWeight = this.isRodinhaOn ? 'bold' : 'normal';
+            }
+        });
+
         const checkbox = document.getElementById('rodinha-post-toggle');
         if (checkbox && checkbox.checked !== this.isRodinhaOn) {
             checkbox.checked = this.isRodinhaOn;
@@ -488,38 +483,39 @@ const RetroPosts = {
         const list = document.getElementById('rodinha-contacts-list');
         if (!list) return;
 
-        list.innerHTML = '<div style="font-size: 11px; color: #888; text-align: center;">Carregando contatos...</div>';
+        list.innerHTML = '<div class="fs-sm text-muted text-center">Carregando contatos...</div>';
         try {
             const res = await fetch('/api/rodinha/contacts');
             if (res.ok) {
                 const data = await res.json();
                 this.renderRodinhaContacts(data.contacts);
             } else {
-                list.innerHTML = '<div style="font-size: 11px; color: red; text-align: center;">Erro ao carregar contatos</div>';
+                list.innerHTML = '<div class="fs-sm text-danger text-center">Erro ao carregar contatos</div>';
             }
         } catch (e) {
             console.error(e);
-            list.innerHTML = '<div style="font-size: 11px; color: red; text-align: center;">Erro de conexão</div>';
+            list.innerHTML = '<div class="fs-sm text-danger text-center">Erro de conexão</div>';
         }
     },
 
     renderRodinhaContacts: function(contacts) {
         const list = document.getElementById('rodinha-contacts-list');
         list.innerHTML = '';
-        
+
         if (contacts.length === 0) {
-            list.innerHTML = '<div style="font-size: 11px; color: #888; text-align: center;">Você ainda não segue ninguém.</div>';
+            list.innerHTML = '<div class="fs-sm text-muted text-center">Você ainda não segue ninguém.</div>';
             return;
         }
 
         contacts.forEach(contact => {
             const div = document.createElement('div');
-            div.style = 'display: flex; align-items: center; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--retro-border-light);';
-            
+            div.className = 'd-flex align-items-center justify-content-between py-1';
+            div.style.borderBottom = '1px dashed var(--border-subtle)';
+
             div.innerHTML = `
-                <div style="display: flex; align-items: center; gap: 5px;">
-                    <img src="${contact.profileimage}" style="width: 24px; height: 24px; border: 1px solid #000; object-fit: cover;">
-                    <span style="font-size: 11px;">${contact.username}</span>
+                <div class="d-flex align-items-center gap-2">
+                    <img src="${contact.profileimage}" width="24" height="24" class="border">
+                    <span class="fs-sm">${contact.username}</span>
                 </div>
                 <input type="checkbox" class="rodinha-checkbox" value="${contact.publicid}" ${contact.isRodinha ? 'checked' : ''}>
             `;

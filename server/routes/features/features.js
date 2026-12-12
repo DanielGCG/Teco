@@ -38,9 +38,7 @@ FeaturesRouter.get('/cutucar', async (req, res) => {
 
     try {
         if (req.user && req.user.id) {
-            const senderId = req.user.id;
-            const currentUser = await User.findByPk(senderId);
-            
+            const currentUser = await User.findByPk(req.user.id);
             if (currentUser) {
                 const status = currentUser.getCutucadasStatus();
                 remainingNormalCutucadas = status.remainingNormalCutucadas;
@@ -66,8 +64,8 @@ FeaturesRouter.get('/blogs', renderStaticPage('pages/features/blogs', {
 
 FeaturesRouter.get('/blog/new', async (req, res) => {
     renderPage(req, res, 'pages/features/blog-edit', {
-        title: 'Novo Artigo',
-        description: 'Escreva um novo artigo',
+        title: 'Nova Publicação',
+        description: 'Escreva uma nova publicação',
         blogId: null
     });
 });

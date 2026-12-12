@@ -9,7 +9,7 @@ const requireDono = authMiddleware(1);
 const requireAdmin = authMiddleware(5);
 
 // Chaves que Moderadores (roleId <= 10) podem visualizar e alterar
-const MOD_ALLOWED_CONFIG_KEYS = new Set(['marquee', 'index_carousel']);
+const MOD_ALLOWED_CONFIG_KEYS = new Set(['marquee', 'index_carousel', 'navbar_banners']);
 
 // @route   GET /api/admin/config
 // @desc    Obtém todas as configurações do sistema (Admin)

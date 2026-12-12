@@ -12,13 +12,9 @@
     <meta name="apple-mobile-web-app-title" content="Teco">
     <link rel="apple-touch-icon" href="/images/icon.png">
     <meta name="theme-color" content="#000000">
+    <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/styles/main.css">
-    <style>
-        .invisible-scrollbar::-webkit-scrollbar { display: none; }
-        .invisible-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-
-    </style>
     <script>
         // Fallback global para imagens quebradas
         document.addEventListener('error', function (e) {
@@ -93,125 +89,106 @@
 
 <body>
 
-    <div class="window" style="width: 100%; margin-bottom: 10px; box-sizing: border-box;">
-        <div class="window-header" style="display: flex; align-items: center; justify-content: space-between;">
-            <span>Site do Boteco</span>
-            <button class="retro-hamburger" id="hamburgerBtn"
-                style="cursor: pointer; padding: 2px 8px; font-size: 11px; color: var(--retro-text); background-color: var(--retro-bg);">☰
-                Menu</button>
-        </div>
-        <div class="window-content"
-            style="background: var(--retro-bg); border-bottom: 1px solid var(--retro-border-dark); display: flex; justify-content: space-between; align-items: center; padding-bottom: 5px;padding-top: 5px">
-            <div>
-                <a href="/"><img src="/images/Teco.webp" alt="Logo" style="height: 40px;"></a>
+    <div class="window w-100 mb-2">
+        <div class="window-content d-flex justify-content-between align-items-center gap-2" style="padding-block: 6px;">
+            <div class="flex-shrink-0">
+                <a href="/"><img src="/images/Boteco.net.br.webp" alt="Logo" style="height: 48px;"></a>
             </div>
-            <div style="display: flex; align-items: center; flex-grow: 1; justify-content: center;">
-                <div class="window"
-                    style="background-color: var(--retro-header-bg); width: 100%; max-width: 400px; margin: 0 10px;">
-                    <marquee
-                        style="background-color: var(--retro-header-bg); color: var(--retro-header-text); padding-bottom: 0px; padding-left: 0px">
+            <div class="d-flex align-items-center flex-grow-1 justify-content-center gap-2" style="min-width: 0;">
+                <% const banners = locals.navbarBanners || {}; const hasAnyBanner = !!(banners.left || banners.right); %>
+                <% if (hasAnyBanner) { %>
+                    <div class="navbar-banner">
+                        <% if (banners.left) { %>
+                            <% if (banners.left.linkUrl) { %><a href="<%= banners.left.linkUrl %>"><img src="<%= banners.left.imageUrl %>" alt="Faixa esquerda"></a><% } else { %><img src="<%= banners.left.imageUrl %>" alt="Faixa esquerda"><% } %>
+                        <% } %>
+                    </div>
+                <% } %>
+                <div class="window w-100 mb-0" style="background-color: var(--color-primary); max-width: 400px; min-width: 0;">
+                    <marquee style="background-color: var(--color-primary); color: var(--text-inverse); padding: 2px 4px;">
                         <%= marqueeText %>
                     </marquee>
                 </div>
-            </div>
-            <div id="retro-notifications-container" style="position: relative;">
-                <a href="javascript:void(0)" id="notificationsDropdownBtn"
-                    style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: var(--retro-bg); border-top: 2px solid var(--retro-border-light); border-left: 2px solid var(--retro-border-light); border-bottom: 2px solid var(--retro-border-dark); border-right: 2px solid var(--retro-border-dark); box-sizing: border-box;">
-                    <span style="font-size: 16px; line-height: 1;">🔔</span>
-                    <span id="notificationsBadge"
-                        style="display: none; background: red; color: white; border-radius: 50%; padding: 2px 5px; font-size: 10px; position: absolute; top: -8px; right: -8px; border: 1px solid white; z-index: 10;">0</span>
-                </a>
-                <div id="retro-notifications-list" class="window"
-                    style="display: none; position: absolute; top: 100%; right: 0; width: 300px; z-index: 100; box-shadow: 2px 2px 10px rgba(0,0,0,0.5);">
-                    <div class="window-header">
-                        <span>Notificações</span>
-                        <button id="closeNotificationsBtn" style="padding: 0 5px; font-size: 11px;">[Fechar]</button>
+                <% if (hasAnyBanner) { %>
+                    <div class="navbar-banner">
+                        <% if (banners.right) { %>
+                            <% if (banners.right.linkUrl) { %><a href="<%= banners.right.linkUrl %>"><img src="<%= banners.right.imageUrl %>" alt="Faixa direita"></a><% } else { %><img src="<%= banners.right.imageUrl %>" alt="Faixa direita"><% } %>
+                        <% } %>
                     </div>
-                    <div class="window-content"
-                        style="background: white; max-height: 400px; overflow-y: auto; padding: 0;">
-                        <div
-                            style="border-bottom: 1px solid var(--retro-border-dark); padding: 5px; text-align: center; background: var(--retro-bg); display: flex; justify-content: space-around;">
-                            <a href="javascript:void(0)" id="markAllReadBtn" style="font-size: 11px;">Marcar todas como
-                                lidas</a>
-                            <a href="javascript:void(0)" id="enablePushBtn" onclick="requestPushNotification()"
-                                style="font-size: 11px; font-weight: bold; color: red; display: none;">Ativar
-                                Notificações Push</a>
+                <% } %>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <div id="retro-notifications-container" class="position-relative">
+                    <a href="javascript:void(0)" id="notificationsDropdownBtn" class="notif-trigger" title="Notificações">
+                        <i class="bi bi-bell-fill fs-md"></i>
+                        <span id="notificationsBadge" class="notif-badge">0</span>
+                    </a>
+                    <div id="retro-notifications-list" class="window notif-dropdown">
+                        <div class="window-header">
+                            <span>Notificações</span>
+                            <button type="button" id="closeNotificationsBtn">[Fechar]</button>
                         </div>
-                        <div id="notificationsList">
-                            <div style="text-align: center; padding: 10px;">Carregando...</div>
+                        <div class="window-content bg-white p-0" style="max-height: 400px; overflow-y: auto;">
+                            <div class="border-bottom p-1 text-center d-flex justify-content-around" style="background: var(--bg-page);">
+                                <a href="javascript:void(0)" id="markAllReadBtn" class="fs-sm">Marcar todas como lidas</a>
+                                <a href="javascript:void(0)" id="enablePushBtn" onclick="requestPushNotification()" class="fs-sm fw-bold text-danger" style="display: none;">Ativar Notificações</a>
+                            </div>
+                            <div id="notificationsList">
+                                <div class="text-center p-2">Carregando...</div>
+                            </div>
                         </div>
                     </div>
                 </div>
+                <button type="button" class="btn btn-sm app-hamburger" id="hamburgerBtn">☰ Menu</button>
             </div>
         </div>
     </div>
     <div id="main-content">
-        <div class="retro-layout">
-            <div class="retro-sidebar" id="sidebarMenu">
+        <div class="app-layout">
+            <div class="app-sidebar" id="sidebarMenu">
                 <div class="invisible-scrollbar" style="position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow-y: auto;">
                     <div class="window">
                         <div class="window-header">Menu</div>
                         <div class="window-content">
                             <% if (locals.loggedUser) { %>
-                                <div style="text-align: center;">
-                                    <a href="<%= `/${locals.loggedUser.username}` %>" style="text-decoration: none;">
-                                        <img src="<%= locals.loggedUser.profileimage %>" border="1"
-                                            style="width: 100px; height: 100px; object-fit: cover; background: var(--retro-window-bg); border: 1px solid var(--retro-border-dark);">
-                                        <div style="color: black; text-decoration: none;">
-                                            <%= locals.loggedUser.username %>
-                                        </div>
+                                <div class="text-center">
+                                    <a href="<%= `/${locals.loggedUser.username}` %>" class="text-decoration-none">
+                                        <img src="<%= locals.loggedUser.profileimage %>" class="border" style="width: 100px; height: 100px; background: var(--bg-surface);">
+                                        <div class="text-dark fw-bold"><%= locals.loggedUser.username %></div>
                                     </a>
-                                    <div class="roles-pronouns-container" style="display: flex; justify-content: space-evenly; align-items: center; margin-top: 3px; font-weight: bold;">
+                                    <div class="roles-pronouns-container d-flex justify-content-evenly align-items-center mt-1 fw-bold">
                                         <%
                                         let roleClass = 'role-default';
                                         let roleName = locals.loggedUser.role ? locals.loggedUser.role.name : '';
-                                        
-                                        if (locals.loggedUser.roleId === 1) { 
-                                            roleClass = 'role-dono'; 
-                                            if (!roleName) roleName = 'Dono';
-                                        }
-                                        else if (locals.loggedUser.roleId <= 5) { 
-                                            roleClass = 'role-admin'; 
-                                            if (!roleName) roleName = 'Admin';
-                                        }
-                                        else if (locals.loggedUser.roleId <= 10) { 
-                                            roleClass = 'role-mod'; 
-                                            if (!roleName) roleName = 'Moderador';
-                                        }
+                                        if (locals.loggedUser.roleId === 1) { roleClass = 'role-dono'; if (!roleName) roleName = 'Dono'; }
+                                        else if (locals.loggedUser.roleId <= 5) { roleClass = 'role-admin'; if (!roleName) roleName = 'Admin'; }
+                                        else if (locals.loggedUser.roleId <= 10) { roleClass = 'role-mod'; if (!roleName) roleName = 'Moderador'; }
                                         %>
-                                        <div class="<%= roleClass %>" style="font-size: 10px; text-transform: uppercase;"><%= roleName %></div>
-                                        <div style="font-size: 11px; color: var(--retro-border-dark);"><%= locals.loggedUser.pronouns || '' %></div>
+                                        <div class="<%= roleClass %> fs-xs text-uppercase"><%= roleName %></div>
+                                        <div class="fs-sm text-muted"><%= locals.loggedUser.pronouns || '' %></div>
                                     </div>
-                                    <div class="buttons-container" style="margin-top: 8px; text-align: center;">
-                                        <button class="btn-block btn-sm" style="margin: 0 auto; padding: 2px 5px;" onclick="window.location.href='/editar'">EDITAR</button>
+                                    <div class="buttons-container mt-2 text-center">
+                                        <button type="button" class="btn btn-sm w-100" onclick="window.location.href='/editar'">EDITAR</button>
                                     </div>
                                 </div>
+                            <% } %>
+                            <ul class="list-unstyled ps-0 mb-0">
+                                <li><hr></li>
+                                <li><a href="/feed">- Feed de Posts</a></li>
+                                <li><a href="/cartinhas">- Cartinhas</a></li>
+                                <li><a href="/amigos">- Amigos</a></li>
+                                <li><a href="/cutucar">- Cutucar</a></li>
+                                <li><hr></li>
+                                <li><a href="/blogs">- Blogs</a></li>
+                                <li><a href="/musica">- Músicas</a></li>
+                                <li><a href="/galerias">- Galerias</a></li>
+                                <li><a href="/watchlist">- Watchlist</a></li>
+                                <li><a href="/pet">- BoteGotchi</a></li>
+                                <li><hr></li>
+                                <% if (locals.loggedUser && locals.loggedUser.roleId <= 10) { %>
+                                    <li><a href="/admin">- Admin</a></li>
                                 <% } %>
-                                    <ul style="list-style-type: none; padding-left: 0;">
-                                        <li>
-                                            <hr>
-                                        </li>
-                                        <li><a href="/feed">- Feed de Posts</a></li>
-                                        <li><a href="/cartinhas">- Cartinhas</a></li>
-                                        <li><a href="/amigos">- Amigos</a></li>
-                                        <li><a href="/cutucar">- Cutucar</a></li>
-                                        <li>
-                                            <hr>
-                                        </li>
-                                        <li><a href="/blogs">- Blogs</a></li>
-                                        <li><a href="/musica">- Músicas</a></li>
-                                        <li><a href="/galerias">- Galerias</a></li>
-                                        <li><a href="/watchlist">- Watchlist</a></li>
-                                        <li><a href="/pet">- BoteGotchi</a></li>
-                                        <li>
-                                            <hr>
-                                        </li>
-                                        <% if (locals.loggedUser && locals.loggedUser.roleId <=10) { %>
-                                            <li><a href="/admin">- Admin</a></li>
-                                            <% } %>
-                                                <li><a href="javascript:void(0)" onclick="handleLogout()" style="color: red">-
-                                                        Sair</a></li>
-                                    </ul>
+                                <li><a href="javascript:void(0)" onclick="handleLogout()" class="text-danger">- Sair</a></li>
+                            </ul>
                         </div>
                     </div>
 
@@ -227,23 +204,20 @@
 
                     <div class="window">
                         <div class="window-header">Imagem do Dia</div>
-                        <div id="imagem-do-dia-retro" class="window-content" style="text-align: center;">
+                        <div id="imagem-do-dia-retro" class="window-content text-center">
                             <% if (locals.imagemDoDia) { %>
-                                <a href="/imagemdodia"
-                                    style="text-decoration: none; display: block; position: relative; width: 150px; height: 150px; margin: 0 auto 5px; overflow: hidden;">
-                                    <img id="retro-img-dia" src="<%= locals.imagemDoDia.url %>" border="1"
-                                        style="width: 100%; height: 100%; object-fit: cover; display: block; padding: 8px; box-sizing: border-box;">
+                                <a href="/imagemdodia" class="text-decoration-none d-block position-relative mx-auto mb-1 overflow-hidden" style="width: 150px; height: 150px;">
+                                    <img id="retro-img-dia" src="<%= locals.imagemDoDia.url %>" class="w-100 h-100 d-block p-2 border">
                                     <% if (locals.imagemDoDia.border && locals.imagemDoDia.border.url) { %>
-                                        <img id="retro-img-border" src="<%= locals.imagemDoDia.border.url %>"
-                                            style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; object-fit: cover; display: block;">
+                                        <img id="retro-img-border" src="<%= locals.imagemDoDia.border.url %>" class="position-absolute top-0 start-0 w-100 h-100 d-block" style="pointer-events: none;">
                                     <% } %>
                                 </a>
-                                <div id="retro-img-txt" style="font-weight: bold; margin-bottom: 5px;"><%= locals.imagemDoDia.text %></div>
+                                <div id="retro-img-txt" class="fw-bold mb-1"><%= locals.imagemDoDia.text %></div>
                             <% } else { %>
-                                <div style="font-style: italic; font-size: 11px; margin-bottom: 5px;">Nenhuma imagem hoje.</div>
+                                <div class="fst-italic fs-sm mb-1">Nenhuma imagem hoje.</div>
                             <% } %>
                             <div>
-                                <a href="/imagemdodia/sugerir" style="font-size: 11px;">[ Sugerir próxima Imagem do Dia ]</a>
+                                <a href="/imagemdodia/sugerir" class="fs-sm">[ Sugerir próxima Imagem do Dia ]</a>
                             </div>
                         </div>
                     </div>
@@ -251,26 +225,20 @@
                     <% if (locals.loggedUser) { %>
                     <article class="window" id="sidebar-amigos-window" style="display: none;">
                         <header class="window-header">Amigos</header>
-                        <section id="sidebar-amigos" class="window-content">
-                            <!-- Lista carregada via JS -->
-                        </section>
+                        <section id="sidebar-amigos" class="window-content"></section>
                     </article>
                     <% } %>
 
                     <div class="window">
-                        <div id="botecoanalytics" class="window-content" style="text-align: center;">
-                            <div style="position: relative; margin: 0 auto 5px; overflow: hidden;">
-                                <a href="https://altteco.sitedoboteco.com.br" target="_blank">
-                                    <img id="botecoanalytics-img" src="/images/AltTeco.webp" border="0"
-                                        style="width: 100%; object-fit: fit; display: block; align-content:center; box-sizing: border-box;">
-                                </a>
-                            </div>
-                            <div id="retro-img-txt"></div>
+                        <div id="botecoanalytics" class="window-content text-center">
+                            <a href="https://altteco.sitedoboteco.com.br" target="_blank" class="d-block mb-1">
+                                <img id="botecoanalytics-img" src="/images/AltTeco.webp" class="w-100 d-block">
+                            </a>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="retro-main-content" id="retro-body-td">
+            <div class="app-main" id="retro-body-td">
                 <%- body %>
             </div>
         </div>
@@ -288,17 +256,16 @@
         });
     </script>
 
-    <div class="window" style="margin-top: 20px;">
-        <div class="window-content" style="text-align: center;">
-            <p>
-                <a href="/credits" style="text-decoration: none; color: inherit;">Teco - Site do Boteco</a> | <a href="/changelog" style="text-decoration: none; color: inherit;"><%=locals.version %></a>
+    <div class="window my-0">
+        <div class="window-content text-center fs-md">
+            <p class="mb-1">
+                <a href="/credits" class="text-decoration-none text-reset">Teco - Site do Boteco</a> | <a href="/changelog" class="text-decoration-none text-reset"><%= locals.version %></a>
             </p>
-            <p><a href="/termos" style="text-decoration: none; color: inherit;">Termos de Uso</a> | 2024-2026 | <a href="/privacidade" style="text-decoration: none; color: inherit;">Política de Privacidade</a></p>
+            <p class="mb-0"><a href="/termos" class="text-decoration-none text-reset">Termos de Uso</a> | 2024-2026 | <a href="/privacidade" class="text-decoration-none text-reset">Política de Privacidade</a></p>
         </div>
     </div>
 
-
-
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="/js/commons/modal-aviso.js"></script>
     <script src="/js/commons/follow-common.js"></script>
 
@@ -394,23 +361,19 @@
                                 const timeAgo = getTimeAgo(notification.createdat);
 
                                 const itemDiv = document.createElement('div');
-                                itemDiv.style.borderBottom = '1px solid #ccc';
-                                itemDiv.style.padding = '8px';
-                                itemDiv.style.cursor = 'pointer';
-                                itemDiv.style.fontSize = '12px';
-                                itemDiv.style.background = isUnread ? '#eef' : 'white';
+                                itemDiv.className = `notif-item${isUnread ? ' unread' : ''}`;
 
                                 itemDiv.innerHTML = `
-                            <div style="font-weight: bold; color: #000080;">${notification.title}</div>
-                            <div style="color: #333; margin: 2px 0;">${notification.body}</div>
-                            <div style="font-size: 10px; color: #666;">${timeAgo}</div>
+                            <div class="fw-bold" style="color: var(--color-accent);">${notification.title}</div>
+                            <div class="my-1 text-muted">${notification.body}</div>
+                            <div class="fs-xs text-muted">${timeAgo}</div>
                         `;
 
                                 itemDiv.addEventListener('click', async () => {
                                     if (isUnread) {
                                         await fetch(`/api/notifications/${notification.publicid}/read`, { method: 'PUT' });
                                         notificationsSocket.emit('getNotificationsCount');
-                                        itemDiv.style.background = 'white';
+                                        itemDiv.classList.remove('unread');
                                     }
                                     if (notification.link && notification.link !== '#') {
                                         window.location.href = notification.link;
@@ -450,19 +413,11 @@
                 // Listen for new notifications
                 notificationsSocket.on('newNotification', async (data) => {
                     notificationsSocket.emit('getNotificationsCount');
-                    tryPlaySound(data?.type);
+                    window.UIUtils?.playSound(data?.type || 'notify');
                     if (notificationsListContainer.style.display === 'block') {
                         await loadNotifications();
                     }
                 });
-
-                function tryPlaySound(type) {
-                    try {
-                        const audio = new Audio('/sounds/notify.mp3');
-                        audio.volume = 0.3;
-                        audio.play().catch(() => { });
-                    } catch (e) { }
-                }
 
                 function getTimeAgo(dateString) {
                     const date = new Date(dateString);
@@ -476,19 +431,6 @@
 
                 // Emit Initial Count
                 onSocketConnect();
-
-                // Setup global timer (Client-side tracking)
-                let activeSeconds = 0;
-                const timerInterval = setInterval(() => {
-                    activeSeconds++;
-                }, 1000);
-
-                function formatTime(seconds) {
-                    if (seconds < 60) return `${seconds}s`;
-                    if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
-                    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`;
-                    return date.toLocaleDateString('pt-BR');
-                }
             </script>
             <script src="/js/global/user-context.js"></script>
             <script src="/js/global/direct-upload.js"></script>

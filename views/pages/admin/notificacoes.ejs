@@ -1,71 +1,59 @@
-<title>Enviar Notificações - Administração</title>
-<div class="window" style="max-width: 600px; margin: 20px auto;">
+<div class="window mx-auto my-3" style="max-width: 600px;">
     <div class="window-header">
         <span>Criar Notificação (In-App e Push)</span>
-        <a href="/admin" style="text-decoration: none; color: var(--retro-header-text); font-size: 11px;">[ Voltar ao Painel ]</a>
+        <a href="/admin">[ Voltar ao Painel ]</a>
     </div>
-    
-    <div class="window-content">
-        <form id="formNotificacao">
-            <table width="100%" cellpadding="5" cellspacing="0">
-                <tr>
-                    <td width="30%"><strong>Destinatário:</strong></td>
-                    <td>
-                        <select id="targetUser" style="width: 100%; box-sizing: border-box;" required>
-                            <option value="everyone">TODOS OS USUÁRIOS</option>
-                            <optgroup label="Ou selecione um específico:" id="userList">
-                                <option disabled>Carregando usuários...</option>
-                            </optgroup>
-                        </select>
-                    </td>
-                </tr>
-                <tr>
-                    <td><strong>Tipo:</strong></td>
-                    <td>
-                        <select id="notifType" style="width: 100%; box-sizing: border-box;">
-                            <option value="system">Sistema (Geral)</option>
-                            <option value="info">Informação</option>
-                            <option value="everyone">Alerta Global</option>
-                        </select>
-                    </td>
-                </tr>
-                <tr>
-                    <td><strong>Título:</strong></td>
-                    <td>
-                        <input type="text" id="notifTitle" placeholder="Ex: Nova funcionalidade!" maxlength="100" style="width: 100%; box-sizing: border-box;" required>
-                    </td>
-                </tr>
-                <tr>
-                    <td valign="top"><strong>Mensagem (Corpo):</strong></td>
-                    <td>
-                        <textarea id="notifBody" rows="4" placeholder="Detalhes da sua notificação..." style="width: 100%; box-sizing: border-box; resize: vertical;"></textarea>
-                    </td>
-                </tr>
-                <tr>
-                    <td><strong>Link (Opcional):</strong></td>
-                    <td>
-                        <input type="text" id="notifLink" placeholder="Ex: /galerias" style="width: 100%; box-sizing: border-box;">
-                    </td>
-                </tr>
-                <tr>
-                    <td colspan="2" align="right" style="padding-top: 15px;">
-                        <button type="submit" id="btnEnviar" style="font-weight: bold; padding: 5px 20px;">
-                            <span id="btnText">Disparar Notificação</span>
-                            <span id="loadingText" style="display: none;">Processando...</span>
-                        </button>
-                    </td>
-                </tr>
-            </table>
-        </form>
 
+    <div class="window-content">
+        <form id="formNotificacao" class="d-flex flex-column gap-2">
+            <div>
+                <label for="targetUser" class="form-label fs-md fw-bold mb-1">Destinatário:</label>
+                <select id="targetUser" class="form-select form-select-sm" required>
+                    <option value="everyone">TODOS OS USUÁRIOS</option>
+                    <optgroup label="Ou selecione um específico:" id="userList">
+                        <option disabled>Carregando usuários...</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div>
+                <label for="notifType" class="form-label fs-md fw-bold mb-1">Tipo:</label>
+                <select id="notifType" class="form-select form-select-sm">
+                    <option value="system">Sistema (Geral)</option>
+                    <option value="info">Informação</option>
+                    <option value="everyone">Alerta Global</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="notifTitle" class="form-label fs-md fw-bold mb-1">Título:</label>
+                <input type="text" id="notifTitle" placeholder="Ex: Nova funcionalidade!" maxlength="100" class="form-control form-control-sm" required>
+            </div>
+
+            <div>
+                <label for="notifBody" class="form-label fs-md fw-bold mb-1">Mensagem (Corpo):</label>
+                <textarea id="notifBody" rows="4" placeholder="Detalhes da sua notificação..." class="form-control form-control-sm"></textarea>
+            </div>
+
+            <div>
+                <label for="notifLink" class="form-label fs-md fw-bold mb-1">Link (Opcional):</label>
+                <input type="text" id="notifLink" placeholder="Ex: /galerias" class="form-control form-control-sm">
+            </div>
+
+            <div class="text-end mt-2">
+                <button type="submit" id="btnEnviar" class="btn btn-primary fw-bold px-4">
+                    <span id="btnText">Disparar Notificação</span>
+                    <span id="loadingText" style="display: none;">Processando...</span>
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 
 <script>
 document.addEventListener("DOMContentLoaded", async () => {
     const userList = document.getElementById("userList");
-    
-    // Carregar usuários para o Select
+
     try {
         const res = await fetch('/api/admin/users', { credentials: "include" });
         if (res.ok) {
@@ -74,26 +62,20 @@ document.addEventListener("DOMContentLoaded", async () => {
             users.forEach(u => {
                 const opt = document.createElement("option");
                 opt.value = u.publicid;
-                opt.textContent = `${u.username}`;
+                opt.textContent = u.username;
                 userList.appendChild(opt);
             });
         }
-    } catch (err) {
+    } catch {
         userList.innerHTML = '<option disabled>Erro ao carregar usuários</option>';
     }
 
-    // Submeter formulário
     document.getElementById("formNotificacao").addEventListener("submit", async function(e) {
         e.preventDefault();
-
         const btn = document.getElementById("btnEnviar");
-        const feedback = document.getElementById("feedbackMsg");
         const isEveryone = document.getElementById("targetUser").value === "everyone";
 
-        if (isEveryone) {
-            let conf = await confirm("CUIDADO: Isso vai enviar um alerta sonoro e vibrar o dispositivo de TODOS os usuários logados. Deseja continuar?");
-            if (!conf) return;
-        }
+        if (isEveryone && !(await confirm("CUIDADO: Isso vai enviar um alerta para TODOS os usuários logados. Deseja continuar?"))) return;
 
         btn.disabled = true;
         document.getElementById("btnText").style.display = "none";
@@ -113,18 +95,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
-
             const data = await response.json();
-
             if (response.ok) {
                 alert(data.message || "Enviado com sucesso!");
                 this.reset();
             } else {
                 alert(data.error || "Erro ao disparar notificação.");
             }
-        } catch (error) {
-            alert("Erro de conexão com a API.");
-        } finally {
+        } catch { alert("Erro de conexão com a API."); }
+        finally {
             btn.disabled = false;
             document.getElementById("btnText").style.display = "inline";
             document.getElementById("loadingText").style.display = "none";

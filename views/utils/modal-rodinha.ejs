@@ -1,0 +1,22 @@
+<!-- Modal da Rodinha (Reutilizável) -->
+<article class="window window-modal" id="modal-rodinha" style="width: 350px;">
+    <header class="window-header">
+        <span>Configurar Rodinha</span>
+        <button type="button" onclick="RetroPosts.closeRodinhaModal()" aria-label="Fechar">[Fechar]</button>
+    </header>
+    <section class="window-content">
+        <label class="d-flex align-items-center gap-2 mb-3 fw-bold fs-sm">
+            <input type="checkbox" id="rodinha-post-toggle" onchange="RetroPosts.toggleRodinhaState()">
+            Ligar modo Rodinha para este post
+        </label>
+
+        <p class="fs-sm mb-2">Selecione usuários que você segue para a Rodinha:</p>
+        <div id="rodinha-contacts-list" class="bevel-in bg-white p-2 mb-3 overflow-auto" style="max-height: 200px;">
+            Carregando...
+        </div>
+        <div class="text-end">
+            <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="RetroPosts.saveRodinha()">SALVAR</button>
+        </div>
+    </section>
+</article>
+<div id="modal-rodinha-overlay" class="modal-overlay" onclick="RetroPosts.closeRodinhaModal()"></div>

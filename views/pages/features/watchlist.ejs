@@ -1,17 +1,15 @@
 <style>
-    /* Grid de Filmes e Séries */
-    .retro-grid {
+    .watchlist-grid {
         display: flex;
         flex-wrap: wrap;
         gap: 10px;
         margin-bottom: 20px;
     }
 
-    /* Cartões */
     .watchlist-card {
         width: 140px;
-        background: var(--retro-window-bg);
-        border: 2px outset var(--retro-border-light);
+        background: var(--bg-surface);
+        border: 2px outset var(--border-light);
         text-align: center;
         cursor: pointer;
         display: flex;
@@ -26,33 +24,31 @@
         width: 100%;
         height: 190px;
         object-fit: cover;
-        border-bottom: 2px groove var(--retro-border-light);
+        border-bottom: 2px groove var(--border-light);
     }
 
     .watchlist-title {
-        font-size: 11px;
+        font-size: var(--fs-sm);
         font-weight: bold;
         padding: 4px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        background: var(--retro-bg);
-        color: var(--retro-text);
+        background: var(--bg-page);
+        color: var(--text-primary);
     }
 
-    /* Utilidades */
     .badge-boteco-container {
         padding-bottom: 4px;
-        background: var(--retro-bg);
+        background: var(--bg-page);
     }
 
     .section-header {
         margin-top: 0;
-        border-bottom: 2px solid var(--retro-border-dark);
+        border-bottom: 2px solid var(--border-dark);
         padding-bottom: 5px;
     }
 
-    /* Botão Adicionar Especial */
     .btn-adicionar-obra {
         width: 140px;
         min-height: 220px;
@@ -60,42 +56,17 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        border: 2px dashed var(--retro-border-dark);
-        background: var(--retro-sidebar-bg);
+        border: 2px dashed var(--border-dark);
+        background: var(--bg-muted);
         cursor: pointer;
         font-weight: bold;
         text-align: center;
     }
 
     .btn-adicionar-obra:hover {
-        background: var(--retro-bg);
+        background: var(--bg-page);
     }
 
-    /* Modais Base */
-    .retro-modal-overlay {
-        display: none;
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0, 0, 0, 0.5);
-        z-index: 1000;
-    }
-
-    .retro-modal {
-        display: none;
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        z-index: 1001;
-        width: 90%;
-        max-width: 600px;
-        box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.5);
-    }
-
-    /* Layout Interno do Modal de Detalhes */
     .modal-main-layout {
         display: flex;
         gap: 15px;
@@ -111,38 +82,26 @@
 
     .modal-sidebar img {
         width: 150px;
-        border: 2px solid var(--retro-border-dark);
+        border: 2px solid var(--border-dark);
         margin-bottom: 10px;
     }
 
-    .modal-content-area {
-        flex-grow: 1;
-    }
-
-    .retro-fieldset {
-        margin-bottom: 15px;
-        border: 2px groove var(--retro-border-light);
-        padding: 10px;
-    }
-
-
     .stars-display-box {
-        background: var(--retro-sidebar-bg);
+        background: var(--bg-muted);
         padding: 5px;
-        border: 1px inset var(--retro-border-light);
+        border: 1px inset var(--border-light);
         display: inline-block;
         margin-top: 5px;
     }
 
-    /* Modal de Busca */
     .search-results-area {
         display: flex;
         flex-wrap: wrap;
         gap: 5px;
         max-height: 60vh;
         overflow-y: auto;
-        background: var(--retro-window-bg);
-        border: 2px inset var(--retro-border-light);
+        background: var(--bg-surface);
+        border: 2px inset var(--border-light);
         padding: 5px;
     }
 
@@ -155,46 +114,36 @@
     }
 
     .search-result-item:hover {
-        background: var(--retro-sidebar-bg);
-        border: 1px dotted var(--retro-border-dark);
+        background: var(--bg-muted);
+        border: 1px dotted var(--border-dark);
     }
 
     .search-result-item img {
         width: 100px;
         height: 140px;
         object-fit: cover;
-        border: 1px solid var(--retro-border-dark);
+        border: 1px solid var(--border-dark);
     }
 </style>
 
 <div class="window">
     <div class="window-header">Watchlist - Filmes e Séries</div>
     <div class="window-content">
+        <h3 class="section-header">Para Assistir (<span id="count-pendentes">0</span>)</h3>
 
-        <h3 class="section-header">
-            Para Assistir (<span id="count-pendentes">0</span>)
-        </h3>
-
-        <div class="retro-grid" id="tabela-pendentes">
+        <div class="watchlist-grid" id="tabela-pendentes">
             <div class="btn-adicionar-obra" onclick="abrirModalBusca()">
-                <div style="font-size: 32px; margin-bottom: 10px;">+</div>
+                <div class="fs-xl mb-2">+</div>
                 Adicionar<br>Obra
             </div>
-            <!-- Inserido via JS -->
         </div>
 
-        <h3 class="section-header">
-            Já Vistos (<span id="count-vistos">0</span>)
-        </h3>
+        <h3 class="section-header">Já Vistos (<span id="count-vistos">0</span>)</h3>
 
-        <div class="retro-grid" id="tabela-vistos">
-            <!-- Inserido via JS -->
-        </div>
-
+        <div class="watchlist-grid" id="tabela-vistos"></div>
     </div>
 </div>
 
-<!-- Template reutilizável (Aumenta performance) -->
 <template id="template-card">
     <div class="watchlist-card">
         <img class="watchlist-capa" src="">
@@ -203,96 +152,87 @@
     </div>
 </template>
 
-<!-- Overlay global para modais -->
-<div class="retro-modal-overlay" id="modal-overlay" onclick="fecharTodosModais()"></div>
+<div class="modal-overlay" id="modal-overlay" onclick="fecharTodosModais()"></div>
 
 <!-- Modal Detalhes -->
-<div class="window retro-modal" id="modalObra">
+<div class="window window-modal watchlist-modal" id="modalObra" style="width: 90%; max-width: 600px;">
     <div class="window-header">
         <span id="modal-header-title">Detalhes da Obra</span>
-        <button onclick="fecharTodosModais()" style="padding: 0 5px;">[Fechar]</button>
+        <button type="button" onclick="fecharTodosModais()">[Fechar]</button>
     </div>
 
     <div class="window-content modal-main-layout">
-        <!-- Barra Lateral do Pôster -->
         <div class="modal-sidebar">
             <img id="modal-poster" src="" alt="Pôster selecionado">
 
-            <div style="font-size: 11px; margin-bottom: 5px;">
+            <div class="fs-sm mb-1">
                 <strong id="modal-type"></strong> | <span id="modal-date"></span><br>
-                TMDb: <span id="modal-tmdb-vote"></span>/10 <br>
-                Áudio: <span id="modal-lang" style="text-transform: uppercase;"></span>
+                TMDb: <span id="modal-tmdb-vote"></span>/10<br>
+                Áudio: <span id="modal-lang" class="text-uppercase"></span>
             </div>
 
-            <div style="font-size: 10px; margin-bottom: 15px; color: var(--retro-border-dark);">
+            <div class="fs-xs mb-3 text-muted">
                 Por: <span id="modal-requester"></span>
             </div>
 
-            <button id="btn-remover-obra" style="width: 100%; color: red;">Remover</button>
+            <button id="btn-remover-obra" class="btn btn-danger btn-sm w-100">Remover</button>
         </div>
 
-        <!-- Conteúdo Principal do Modal -->
-        <div class="modal-content-area">
-            <h2 id="modal-title" style="margin-top: 0;"></h2>
+        <div class="flex-grow-1">
+            <h2 id="modal-title" class="mt-0"></h2>
 
-            <fieldset class="retro-fieldset">
+            <fieldset>
                 <legend>Status</legend>
-                <label>
+                <label class="d-flex align-items-center gap-1">
                     <input type="checkbox" id="sw-watched"> Já assistimos
                 </label>
-                <div id="watched-date" style="font-size: 11px; color: var(--retro-border-dark); margin-left: 20px; display: none;"></div>
+                <div id="watched-date" class="fs-sm text-muted ms-3" style="display: none;"></div>
 
-                <div style="margin-top: 10px;">
+                <div class="mt-2">
                     <strong>Nota coletiva:</strong><br>
                     <div id="modal-stars-display" class="stars-display-box"></div>
                 </div>
             </fieldset>
 
-            <fieldset class="retro-fieldset" style="margin-bottom: 0;">
+            <fieldset class="mb-0">
                 <legend>Sinopse</legend>
-                <div id="modal-overview" style="font-size: 12px; line-height: 1.4; text-align: justify;"></div>
+                <div id="modal-overview" class="fs-md" style="line-height: 1.4; text-align: justify;"></div>
             </fieldset>
         </div>
     </div>
 </div>
 
 <!-- Modal Busca -->
-<div class="window retro-modal" id="modalBusca">
+<div class="window window-modal watchlist-modal" id="modalBusca" style="width: 90%; max-width: 600px;">
     <div class="window-header">
         <span>Adicionar nova obra</span>
-        <button onclick="fecharTodosModais()" style="padding: 0 5px;">[Fechar]</button>
+        <button type="button" onclick="fecharTodosModais()">[Fechar]</button>
     </div>
     <div class="window-content">
-        <div style="margin-bottom: 10px;">
-            <label style="font-weight: bold;">Buscar Filme/Série (TMDb):</label>
-            <input type="text" id="search-input" style="width: 100%; margin-top: 5px; box-sizing: border-box;"
-                placeholder="Digite o nome...">
+        <div class="mb-2">
+            <label for="search-input" class="form-label fw-bold mb-1">Buscar Filme/Série (TMDb):</label>
+            <input type="text" id="search-input" class="form-control form-control-sm" placeholder="Digite o nome...">
         </div>
-        <div id="results" class="search-results-area">
-            <!-- Resultados -->
-        </div>
+        <div id="results" class="search-results-area"></div>
     </div>
 </div>
 
 <!-- Modal Confirmação Exclusão -->
-<div class="window retro-modal" id="modalConfirmacao" style="width: 300px;">
-    <div class="window-header">
+<div class="window window-modal watchlist-modal" id="modalConfirmacao" style="width: 300px;">
+    <div class="window-header window-header-danger">
         <span>Atenção</span>
-        <button onclick="fecharModalConfirmacao()" style="padding: 0 5px;">[Fechar]</button>
+        <button type="button" onclick="fecharModalConfirmacao()">[Fechar]</button>
     </div>
-    <div class="window-content" style="text-align: center;">
-        <h3 style="color: red; margin-top: 0;">Remover Título?</h3>
-        <p style="font-size: 11px;">Para confirmar a exclusão, digite o nome do título abaixo:</p>
+    <div class="window-content text-center">
+        <h3 class="text-danger mt-0">Remover Título?</h3>
+        <p class="fs-sm">Para confirmar a exclusão, digite o nome do título abaixo:</p>
 
-        <div id="confirmacao-nome-exibicao" class="stars-display-box"
-            style="font-weight: bold; margin-bottom: 10px; width: 100%; box-sizing: border-box;"></div>
-        <input type="text" id="input-confirmacao-nome"
-            style="width: 100%; margin-bottom: 15px; text-align: center; box-sizing: border-box;"
-            placeholder="Digite o nome aqui">
+        <div id="confirmacao-nome-exibicao" class="stars-display-box fw-bold mb-2 w-100"></div>
+        <input type="text" id="input-confirmacao-nome" class="form-control form-control-sm text-center mb-3" placeholder="Digite o nome aqui">
 
-        <div style="display: flex; gap: 10px; justify-content: center;">
-            <button id="btnConfirmarDelecao" style="color: red; font-weight: bold;">Excluir</button>
-            <button onclick="fecharModalConfirmacao()">Cancelar</button>
+        <div class="d-flex gap-2 justify-content-center">
+            <button id="btnConfirmarDelecao" class="btn btn-danger btn-sm fw-bold">Excluir</button>
+            <button type="button" class="btn btn-sm" onclick="fecharModalConfirmacao()">Cancelar</button>
         </div>
     </div>
 </div>
@@ -300,16 +240,13 @@
 <script>
     let obrasWatchlist = [];
 
-    // ==========================================
-    // 1. UTILIDADES VISUAIS
-    // ==========================================
     function renderStars(nota, interactive = false, publicid = null) {
         const rating = (nota !== null && nota !== undefined && nota !== '') ? parseFloat(nota) : 0;
-        let html = `<div style="display: inline-flex; gap: 2px; margin-top: 5px; font-size: 14px; flex-wrap: wrap;">`;
+        let html = `<div class="d-inline-flex gap-1 mt-1 fs-base flex-wrap">`;
 
         for (let i = 1; i <= 10; i++) {
             const starChar = (rating >= i) ? '★' : '☆';
-            const colorStyle = (rating >= i) ? 'color: #ffcc00; text-shadow: 1px 1px 0 #000; cursor: pointer;' : 'color: var(--retro-border-dark); cursor: pointer;';
+            const colorStyle = (rating >= i) ? 'color: var(--color-warning); text-shadow: 1px 1px 0 #000; cursor: pointer;' : 'color: var(--border-dark); cursor: pointer;';
 
             if (interactive) {
                 html += `<span style="${colorStyle}" onclick="atualizarStatusObra('${publicid}', null, ${i}); updateModalStars('${publicid}', ${i})">${starChar}</span>`;
@@ -325,9 +262,6 @@
         document.getElementById('modal-stars-display').innerHTML = renderStars(nota, true, publicid);
     }
 
-    // ==========================================
-    // 2. CICLO DE VIDA E RENDERIZAÇÃO
-    // ==========================================
     document.addEventListener('DOMContentLoaded', carregarWatchlist);
 
     async function carregarWatchlist() {
@@ -348,7 +282,6 @@
         const vistosList = document.getElementById('tabela-vistos');
         const template = document.getElementById('template-card');
 
-        // Preserva apenas o botão "+"
         const adicBtn = pendentesList.firstElementChild;
         pendentesList.innerHTML = '';
         pendentesList.appendChild(adicBtn);
@@ -385,12 +318,9 @@
         document.getElementById('count-vistos').textContent = vistosCount;
     }
 
-    // ==========================================
-    // 3. GERENCIAMENTO DE MODAIS
-    // ==========================================
     function fecharTodosModais() {
         document.getElementById('modal-overlay').style.display = 'none';
-        document.querySelectorAll('.retro-modal').forEach(m => m.style.display = 'none');
+        document.querySelectorAll('.watchlist-modal').forEach(m => m.style.display = 'none');
     }
 
     function abrirModalBusca() {
@@ -408,7 +338,6 @@
         const obra = obrasWatchlist.find(o => o.publicid === publicid);
         if (!obra) return;
 
-        // Popula campos
         document.getElementById('modal-poster').src = obra.posterurl || obra.poster_path ? `https://image.tmdb.org/t/p/w500${obra.posterurl || obra.poster_path}` : 'https://via.placeholder.com/200x300?text=Sem+Capa';
         document.getElementById('modal-title').textContent = obra.title || obra.name;
         document.getElementById('modal-type').textContent = obra.type === 'tv' ? 'Série' : 'Filme';
@@ -418,13 +347,13 @@
         document.getElementById('modal-lang').textContent = obra.originallang || obra.original_language || '??';
 
         document.getElementById('modal-requester').innerHTML = obra.requester ?
-            `<a href="/${obra.requester.username}" target="_blank" style="color: blue; text-decoration: underline;">${obra.requester.username}</a>` : 'Sistema';
+            `<a href="/${obra.requester.username}" target="_blank" class="text-decoration-underline">${obra.requester.username}</a>` : 'Sistema';
 
         const swWatched = document.getElementById('sw-watched');
         const watchedDateLabel = document.getElementById('watched-date');
-        
+
         swWatched.checked = !!obra.iswatched;
-        
+
         if (obra.iswatched && obra.watchedat) {
             const date = new Date(obra.watchedat);
             watchedDateLabel.textContent = `Assistido em ${date.toLocaleDateString('pt-BR')}`;
@@ -436,17 +365,12 @@
         swWatched.onchange = (e) => atualizarStatusObra(obra.publicid, e.target.checked, null);
 
         updateModalStars(obra.publicid, obra.voteboteco);
-
-        // Ações
         document.getElementById('btn-remover-obra').onclick = () => iniciarDelecao(obra.publicid);
 
         document.getElementById('modal-overlay').style.display = 'block';
         document.getElementById('modalObra').style.display = 'block';
     }
 
-    // ==========================================
-    // 4. AÇÕES DA API
-    // ==========================================
     async function atualizarStatusObra(publicid, watched, custom_rating) {
         const body = { publicid };
         if (watched !== null) body.watched = watched;
@@ -465,8 +389,8 @@
                 if (index !== -1) {
                     if (watched !== null) {
                         obrasWatchlist[index].iswatched = watched;
-                        obrasWatchlist[index].watchedat = data.movie.watchedat; // Atualiza data cacheada
-                        
+                        obrasWatchlist[index].watchedat = data.movie.watchedat;
+
                         const watchedDateLabel = document.getElementById('watched-date');
                         if (watched && data.movie.watchedat) {
                             const date = new Date(data.movie.watchedat);
@@ -502,7 +426,7 @@
         const input = document.getElementById('input-confirmacao-nome');
 
         if (!obra || input.value.trim().toLowerCase() !== (obra.title || obra.name).toLowerCase()) {
-            input.style.border = '2px solid red';
+            input.style.border = '2px solid var(--color-danger)';
             return;
         }
 
@@ -517,9 +441,6 @@
         } catch (e) { console.error('Erro ao deletar:', e); }
     }
 
-    // ==========================================
-    // 5. BUSCA E UPLOAD (TMDb)
-    // ==========================================
     let searchTimer;
     document.getElementById('search-input').addEventListener('input', (e) => {
         clearTimeout(searchTimer);
@@ -538,11 +459,8 @@
                 const col = document.createElement('div');
                 col.className = 'search-result-item';
                 col.innerHTML = `
-                <img src="${item.poster_path ? `https://image.tmdb.org/t/p/w200${item.poster_path}` : 'https://via.placeholder.com/200x300'}" title="${item.title || item.name}">
-                <br>
-                <span style="font-size: 10px; display: block; max-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                    ${item.title || item.name}
-                </span>`;
+                    <img src="${item.poster_path ? `https://image.tmdb.org/t/p/w200${item.poster_path}` : 'https://via.placeholder.com/200x300'}" title="${item.title || item.name}">
+                    <span class="fs-xs d-block text-truncate mx-auto" style="max-width: 100px;">${item.title || item.name}</span>`;
                 col.onclick = () => adicionarObra(item);
                 resultsEl.appendChild(col);
             });
@@ -551,14 +469,8 @@
 
     async function adicionarObra(tmdbItem) {
         const nome = tmdbItem.title || tmdbItem.name;
-        const confirmMsg = `Adicionar "${nome}"?`;
-
-        if (confirm) {
-            const ans = await confirm(confirmMsg, 'Confirmação');
-            if (!ans) return;
-        } else {
-            if (!(await confirm(confirmMsg))) return;
-        }
+        const ans = await confirm(`Adicionar "${nome}"?`, 'Confirmação');
+        if (!ans) return;
 
         fecharTodosModais();
         try {

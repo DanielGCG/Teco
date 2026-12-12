@@ -1,65 +1,58 @@
-<link rel="stylesheet" href="/styles/commons/cartinhas-modals.css">
 <script src="/js/commons/cartinhas-common.js"></script>
 
-<article class="window" style="max-width: 600px; margin: 0 auto; background-image: url('/images/cartinhas/papel.png'); background-repeat: repeat;">
+<article class="window cartinha-paper mx-auto" style="max-width: 600px;">
     <header class="window-header">
         <span>Escrever Cartinha</span>
-        <nav style="float: right;">
-            <a href="/cartinhas" style="color: white; text-decoration: none; font-size: 10px;">[Voltar]</a>
-        </nav>
+        <a href="/cartinhas">[Voltar]</a>
     </header>
-    <section class="window-content" style="background: transparent;">
-        <header style="margin-bottom: 10px; display: flex; justify-content: space-between;">
-            <span style="font-size: 11px;">De: <b id="nomeRemetente">...</b></span>
-            <button type="button" id="btnGerenciarRascunhos" style="font-size: 10px;">Meus Rascunhos</button>
+    <section class="window-content bg-transparent">
+        <header class="mb-2 d-flex justify-content-between align-items-center">
+            <span class="fs-sm">De: <b id="nomeRemetente">...</b></span>
+            <button type="button" id="btnGerenciarRascunhos" class="btn btn-xs">Meus Rascunhos</button>
         </header>
 
         <form id="formCartinha">
-            <fieldset style="position: relative;">
+            <fieldset class="position-relative">
                 <legend>Para:</legend>
-                <input type="text" id="destinatario" placeholder="Digite o nome do usuário..." autocomplete="off"
-                    style="width: 100%; box-sizing: border-box;">
-                <input type="hidden" id="destinatarioId">
-                <div id="sugestoesUsuarios" class="window"
-                    style="display: none; position: absolute; width: calc(100% - 20px); z-index: 100; max-height: 150px; overflow-y: auto; background: white;">
+                <div class="position-relative">
+                    <input type="text" id="destinatario" class="form-control form-control-sm" placeholder="Digite o nome do usuário..." autocomplete="off">
+                    <input type="hidden" id="destinatarioId">
+                    <div id="sugestoesUsuarios" class="window user-search-dropdown"></div>
                 </div>
             </fieldset>
 
             <fieldset>
-                <legend style="display: flex; justify-content: space-between; width: 100%;">
+                <legend class="d-flex justify-content-between w-100">
                     <span>Assunto:</span>
-                    <span id="cnt-t" style="font-size: 10px; color: #666; font-weight: normal;">0/160</span>
+                    <span id="cnt-t" class="fs-xs text-muted fw-normal">0/160</span>
                 </legend>
-                <input type="text" id="titulo" maxlength="160" style="width: 100%; box-sizing: border-box;">
+                <input type="text" id="titulo" maxlength="160" class="form-control form-control-sm">
             </fieldset>
 
             <fieldset>
-                <legend style="display: flex; justify-content: space-between; width: 100%;">
+                <legend class="d-flex justify-content-between w-100">
                     <span>Mensagem:</span>
-                    <span id="cnt-c" style="font-size: 10px; color: #666; font-weight: normal;">0/2000</span>
+                    <span id="cnt-c" class="fs-xs text-muted fw-normal">0/2000</span>
                 </legend>
-                <textarea id="conteudo" rows="8" maxlength="2000"
-                    style="width: 100%; box-sizing: border-box; resize: vertical;"></textarea>
+                <textarea id="conteudo" rows="8" maxlength="2000" class="form-control form-control-sm"></textarea>
             </fieldset>
 
             <fieldset>
                 <legend>Selo (Opcional):</legend>
-                <div id="stampsSelector" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 5px; padding: 5px; border: 1px inset var(--retro-border-dark); background: white; min-height: 40px; align-items: center;">
-                    <span style="font-size: 10px; color: gray;">Carregando selos...</span>
+                <div id="stampsSelector" class="d-flex gap-2 flex-wrap mt-1 p-2 bevel-in bg-white align-items-center" style="min-height: 40px;">
+                    <span class="fs-xs text-muted">Carregando selos...</span>
                 </div>
                 <input type="hidden" id="stampUrl">
             </fieldset>
 
-            <footer style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                <div>
-                    <label style="font-size: 11px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
-                        <input type="checkbox" id="anonimo"> Enviar anonimamente
-                    </label>
-                </div>
-                <div style="display: flex; gap: 5px;">
-                    <button type="button" id="btnLimpar">Limpar</button>
-                    <button type="button" id="btnSalvarRascunho">Salvar Rascunho</button>
-                    <button type="button" id="btnEnviar" style="font-weight: bold;">ENVIAR</button>
+            <footer class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <label class="fs-sm d-flex align-items-center gap-1 mb-0" style="cursor: pointer;">
+                    <input type="checkbox" id="anonimo"> Enviar anonimamente
+                </label>
+                <div class="d-flex gap-1">
+                    <button type="button" id="btnLimpar" class="btn btn-sm">Limpar</button>
+                    <button type="button" id="btnSalvarRascunho" class="btn btn-sm">Salvar Rascunho</button>
+                    <button type="button" id="btnEnviar" class="btn btn-primary btn-sm fw-bold">ENVIAR</button>
                 </div>
             </footer>
         </form>
@@ -67,22 +60,24 @@
 </article>
 
 <!-- Modal Rascunhos -->
-<dialog id="modalRascunhosRetro" class="window"
-    style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1001; min-width: 300px; box-shadow: 2px 2px 10px rgba(0,0,0,0.5); padding: 0;">
+<article id="modalRascunhos" class="window window-modal" style="width: 340px;">
     <header class="window-header">
         <span>Rascunhos</span>
-        <button type="button" class="window-btn"
-            onclick="document.getElementById('modalRascunhosRetro').style.display='none'; document.getElementById('overlayRetroMsg').style.display='none';"
-            style="float: right;">[Fechar]</button>
+        <button type="button" onclick="fecharRascunhos()">[Fechar]</button>
     </header>
-    <section class="window-content" style="max-height: 300px; overflow-y: auto; padding: 10px; margin: 0;">
-        <div id="gradeRascunhos"></div>
+    <section class="window-content overflow-auto" style="max-height: 300px;">
+        <div id="gradeRascunhos" class="d-flex flex-column gap-1"></div>
     </section>
-</dialog>
-<div id="overlayRascunhosRetro" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: transparent; z-index: 1000;" onclick="fecharRascunhos()"></div>
+</article>
+<div id="overlayRascunhos" class="modal-overlay" onclick="fecharRascunhos()"></div>
 
 <script>
     let destinatarioSelecionado = null;
+
+    function fecharRascunhos() {
+        document.getElementById('modalRascunhos').style.display = 'none';
+        document.getElementById('overlayRascunhos').style.display = 'none';
+    }
 
     document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('nomeRemetente').textContent = "<%= locals.loggedUser?.username || '' %>";
@@ -90,32 +85,20 @@
         carregarSelos();
         verificarURL();
         carregarRascunhoTmp();
-        
-        // Eventos
-        const inputDest = document.getElementById('destinatario');
-        inputDest.oninput = UIUtils.debounce(() => buscarUsuarios(inputDest.value), 300);
-        
+
+        UIUtils.attachUserSearch(
+            document.getElementById('destinatario'),
+            document.getElementById('sugestoesUsuarios'),
+            (u) => window.selecionarUsuario({ publicid: u.publicid, username: u.username })
+        );
+
         document.getElementById('titulo').oninput = salvarTmp;
         document.getElementById('conteudo').oninput = salvarTmp;
-        
+
         document.getElementById('btnGerenciarRascunhos').onclick = abrirRascunhos;
         document.getElementById('btnSalvarRascunho').onclick = salvarRascunhoList;
         document.getElementById('btnLimpar').onclick = limparCampos;
         document.getElementById('btnEnviar').onclick = enviarCartinha;
-        
-        // Fechar dropdown de sugestões ao clicar fora
-        document.onclick = (e) => {
-            if (!e.target.closest('.position-relative')) {
-                const sug = document.getElementById('sugestoesUsuarios');
-                if(sug) sug.style.display = 'none';
-            }
-        };
-
-        // Fechar modal de rascunhos
-        document.getElementById('overlayRetroMsg').onclick = () => {
-            document.getElementById('modalRascunhosRetro').style.display = 'none';
-            document.getElementById('overlayRetroMsg').style.display = 'none';
-        };
     });
 
     async function carregarSelos() {
@@ -124,24 +107,23 @@
             const stamps = await res.json();
             const container = document.getElementById('stampsSelector');
             if (!stamps || stamps.length === 0) {
-                container.innerHTML = '<span style="font-size: 10px; color: gray;">Nenhum selo disponível</span>';
+                container.innerHTML = '<span class="fs-xs text-muted">Nenhum selo disponível</span>';
                 return;
             }
-            
+
             container.innerHTML = `
-                <div class="stamp-option" style="cursor: pointer; padding: 2px; border: 2px solid transparent;" onclick="selecionarSelo(null, this)">
-                    <div style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: #eee; font-size: 10px; color: #666; border: 1px dashed #ccc;">Nenhum</div>
+                <div class="stamp-option p-1" style="cursor: pointer; border: 2px solid transparent;" onclick="selecionarSelo(null, this)">
+                    <div class="d-flex align-items-center justify-content-center fs-xs text-muted" style="width: 40px; height: 40px; background: var(--bg-muted); border: 1px dashed var(--border-subtle);">Nenhum</div>
                 </div>
             ` + stamps.map(s => `
-                <div class="stamp-option" style="cursor: pointer; padding: 2px; border: 2px solid transparent; transition: 0.2s; display: flex; align-items: center; justify-content: center; width: 50px; height: 50px;" onclick="selecionarSelo('${s.image_url}', this)" title="${s.name}">
-                    <img src="${s.image_url}" style="max-width: 46px; max-height: 46px; width: auto; height: auto; display: block;">
+                <div class="stamp-option p-1 d-flex align-items-center justify-content-center" style="cursor: pointer; border: 2px solid transparent; width: 50px; height: 50px;" onclick="selecionarSelo('${s.image_url}', this)" title="${s.name}">
+                    <img src="${s.image_url}" style="max-width: 46px; max-height: 46px; width: auto; height: auto;">
                 </div>
             `).join('');
-            
-            // Selecionar "Nenhum" por padrão
+
             selecionarSelo(null, container.firstElementChild);
         } catch (e) {
-            document.getElementById('stampsSelector').innerHTML = '<span style="font-size: 10px; color: red;">Erro ao carregar selos</span>';
+            document.getElementById('stampsSelector').innerHTML = '<span class="fs-xs text-danger">Erro ao carregar selos</span>';
         }
     }
 
@@ -151,38 +133,14 @@
             node.style.border = '2px solid transparent';
             node.style.background = 'transparent';
         });
-        el.style.border = '2px solid #000080';
-        el.style.background = 'rgba(0,0,128,0.1)';
+        el.style.border = '2px solid var(--color-accent)';
+        el.style.background = 'var(--bg-unread)';
     }
 
     function verificarURL() {
         const p = new URLSearchParams(location.search);
         if (p.get('para')) {
             selecionarUsuario({ publicid: p.get('para'), username: decodeURIComponent(p.get('nome')) });
-        }
-    }
-
-    async function buscarUsuarios(q) {
-        const divSug = document.getElementById('sugestoesUsuarios');
-        if (!q) {
-            divSug.style.display = 'none';
-            return;
-        }
-        
-        try {
-            const res = await fetch(`/api/users/buscar?limit=20&q=${encodeURIComponent(q)}`);
-            const data = await res.json();
-            const users = data.users || [];
-            
-            divSug.innerHTML = users.map(u => `
-                <div style="padding: 5px; border-bottom: 1px solid #eee; cursor: pointer; font-size: 11px;" onclick="selecionarUsuario({publicid:'${u.publicid}',username:'${u.username}'})">
-                    <img src="${u.profileimage}" style="vertical-align: middle; width: 20px; height: 20px; margin-right: 5px; border: 1px solid #ccc;">
-                    <b>${u.username}</b>
-                </div>
-            `).join('') || '<div style="padding: 10px; font-size: 11px; color: #666;">Nenhum usuário...</div>';
-            divSug.style.display = 'block';
-        } catch(e) {
-            console.error("Erro na busca de usuários", e);
         }
     }
 
@@ -197,10 +155,10 @@
     function salvarTmp() {
         const tit = document.getElementById('titulo').value;
         const con = document.getElementById('conteudo').value;
-        
+
         document.getElementById('cnt-t').textContent = tit.length + '/160';
         document.getElementById('cnt-c').textContent = con.length + '/2000';
-        
+
         localStorage.setItem('cartinha_tmp', JSON.stringify({ t: tit, c: con, d: destinatarioSelecionado }));
     }
 
@@ -216,7 +174,7 @@
         const tit = document.getElementById('titulo').value;
         const con = document.getElementById('conteudo').value;
         if (!tit && !con) return;
-        
+
         const rList = JSON.parse(localStorage.getItem('cartinha_rascunhos') || '[]');
         rList.push({ id: Date.now(), t: tit, c: con, d: destinatarioSelecionado, ts: Date.now() });
         localStorage.setItem('cartinha_rascunhos', JSON.stringify(rList));
@@ -226,33 +184,29 @@
     function abrirRascunhos() {
         const rList = JSON.parse(localStorage.getItem('cartinha_rascunhos') || '[]');
         const container = document.getElementById('gradeRascunhos');
-        container.style.display = 'flex';
-        container.style.flexDirection = 'column';
-        container.style.gap = '5px';
         container.innerHTML = rList.map(x => `
-            <div style="background: white; border: 2px inset var(--retro-border-dark); padding: 10px; display: flex; justify-content: space-between; align-items: center;">
-                <div style="cursor:pointer; flex-grow: 1;" onclick="aplicarRascunho(${x.id})">
-                    <div style="font-size: 12px; font-weight: bold; color: #000080;">${x.t || '(Sem assunto)'}</div>
-                    <div style="font-size: 11px; color: #666; margin-top: 2px;">Para: <span style="font-weight: bold;">${x.d ? x.d.username : '??'}</span></div>
+            <div class="bg-white bevel-in p-2 d-flex justify-content-between align-items-center gap-2">
+                <div class="flex-grow-1" style="cursor: pointer;" onclick="aplicarRascunho(${x.id})">
+                    <div class="fs-md fw-bold" style="color: var(--color-accent);">${x.t || '(Sem assunto)'}</div>
+                    <div class="fs-sm text-muted">Para: <b>${x.d ? x.d.username : '??'}</b></div>
                 </div>
-                <button type="button" class="window-btn" style="padding: 0 4px; color: red; font-size: 10px;" onclick="excluirRascunho(${x.id})">Excluir</button>
+                <button type="button" class="btn btn-xs text-danger" onclick="excluirRascunho(${x.id})">Excluir</button>
             </div>
-        `).join('') || '<p style="text-align: center; padding: 10px; font-size: 11px;">Nenhum rascunho</p>';
+        `).join('') || '<p class="text-center p-2 fs-sm text-muted mb-0">Nenhum rascunho</p>';
 
-        document.getElementById('modalRascunhosRetro').style.display = 'block';
-        document.getElementById('overlayRetroMsg').style.display = 'block';
+        document.getElementById('modalRascunhos').style.display = 'block';
+        document.getElementById('overlayRascunhos').style.display = 'block';
     }
 
     window.aplicarRascunho = function(id) {
         const r = JSON.parse(localStorage.getItem('cartinha_rascunhos') || '[]').find(x => x.id === id);
-        if (r) { 
-            document.getElementById('titulo').value = r.t || ''; 
-            document.getElementById('conteudo').value = r.c || ''; 
-            if (r.d) { window.selecionarUsuario(r.d); }
-            salvarTmp(); 
+        if (r) {
+            document.getElementById('titulo').value = r.t || '';
+            document.getElementById('conteudo').value = r.c || '';
+            if (r.d) window.selecionarUsuario(r.d);
+            salvarTmp();
         }
-        document.getElementById('modalRascunhosRetro').style.display = 'none';
-        document.getElementById('overlayRetroMsg').style.display = 'none';
+        fecharRascunhos();
     }
 
     window.excluirRascunho = function(id) {
@@ -275,11 +229,11 @@
     async function enviarCartinha() {
         const tit = document.getElementById('titulo').value;
         const con = document.getElementById('conteudo').value;
-        
+
         if (!destinatarioSelecionado || !tit) {
             return await alert('Selecione um destinatário e preencha o título!');
         }
-        
+
         const btn = document.getElementById('btnEnviar');
         btn.disabled = true;
         try {
@@ -288,10 +242,10 @@
             const res = await fetch('/api/cartinhas', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    recipientusername: destinatarioSelecionado.username, 
-                    title: tit, 
-                    body: con, 
+                body: JSON.stringify({
+                    recipientusername: destinatarioSelecionado.username,
+                    title: tit,
+                    body: con,
                     isanonymous: isAnonymous,
                     stampUrl: stampUrl || null
                 })
@@ -299,8 +253,9 @@
             if (res.ok) {
                 localStorage.removeItem('cartinha_tmp');
                 const overlay = document.createElement('div');
-                overlay.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; display: flex; align-items: center; justify-content: center; flex-direction: column;';
-                overlay.innerHTML = '<img src="/images/cartinhas/cartinha-enviada.gif" style="width: 200px; border-radius: 10px;">';
+                overlay.className = 'modal-overlay d-flex flex-column align-items-center justify-content-center';
+                overlay.style.background = 'rgba(0,0,0,0.8)';
+                overlay.innerHTML = '<img src="/images/cartinhas/cartinha-enviada.gif" style="width: 200px;">';
                 document.body.appendChild(overlay);
                 setTimeout(() => location.href = '/cartinhas', 4000);
             } else {

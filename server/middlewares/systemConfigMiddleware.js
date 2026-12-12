@@ -10,6 +10,7 @@ const CACHE_TTL = 60000; // 1 minuto (60.000 ms)
 // Chaves que são estritamente visuais e podem ir para as views com segurança
 const PUBLIC_KEYS = [
     'marquee',
+    'navbar_banners',
     'global_bg_color',
     'global_bg_repeat',
     'global_bg_image'
@@ -57,6 +58,27 @@ const systemConfigMiddleware = async (req, res, next) => {
         
         // Mantém atalhos para variáveis muito utilizadas nas views (Retrocompatibilidade)
         res.locals.marqueeText = publicConfigs.marquee || "Bem-vindo ao Teco!";
+
+        // Faixas decorativas da navbar (esquerda e direita do marquee)
+        const sanitizeBanner = (b) => {
+            if (!b || typeof b.imageUrl !== 'string' || !b.imageUrl.trim()) return null;
+            const rawLink = typeof b.linkUrl === 'string' ? b.linkUrl.trim() : '';
+            const linkUrl = /^(https?:\/\/|\/(?!\/))/.test(rawLink) ? rawLink : '';
+            return { imageUrl: b.imageUrl.trim(), linkUrl };
+        };
+        let navbarBanners = { left: null, right: null };
+        if (publicConfigs.navbar_banners) {
+            try {
+                const parsed = JSON.parse(publicConfigs.navbar_banners);
+                if (parsed && typeof parsed === 'object') {
+                    navbarBanners = {
+                        left: sanitizeBanner(parsed.left),
+                        right: sanitizeBanner(parsed.right)
+                    };
+                }
+            } catch {}
+        }
+        res.locals.navbarBanners = navbarBanners;
         
         // Injeta a Imagem do Dia para o EJS renderizar sem precisar de fetch() no frontend
         res.locals.imagemDoDia = imagemDoDiaCache;
@@ -67,6 +89,7 @@ const systemConfigMiddleware = async (req, res, next) => {
         req.systemConfig = {};
         res.locals.systemConfig = {};
         res.locals.marqueeText = "Bem-vindo ao Teco!";
+        res.locals.navbarBanners = { left: null, right: null };
     }
 
     next();

@@ -1,35 +1,32 @@
 <style>
     .inline-input {
         background: transparent;
-        border: 1px dashed var(--retro-border-dark);
+        border: 1px dashed var(--border-dark);
         color: inherit;
         font-family: inherit;
         width: 100%;
-        box-sizing: border-box;
-        padding: 2px;
+        padding: 2px 4px;
     }
 
     .inline-input:focus {
-        border: 1px solid var(--retro-border-light);
+        border: 1px solid var(--border-light);
         outline: none;
-        background: var(--retro-bg);
+        background: var(--bg-page);
     }
 
     .img-overlay {
         position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
+        inset: 0;
         background: rgba(0, 0, 0, 0.5);
-        color: white;
+        color: var(--text-inverse);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 10px;
+        font-size: var(--fs-xs);
+        font-weight: bold;
         cursor: pointer;
         opacity: 0;
-        transition: opacity 0.2s;
+        transition: opacity var(--transition);
     }
 
     .img-container:hover .img-overlay {
@@ -37,118 +34,107 @@
     }
 </style>
 
-<article class="window" style="max-width: 800px; margin: 10px auto;">
+<article class="window mx-auto my-2" style="max-width: 800px;">
     <header class="window-header">
         <span>Editar Perfil</span>
     </header>
     <section class="window-content">
         <form id="edit-profile-form">
-            <div style="display: flex; gap: 15px; align-items: flex-start; flex-wrap: wrap;">
-                
-                <div style="width: 160px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px;">
-                    <fieldset style="text-align: center;">
+            <div class="d-flex gap-3 align-items-start flex-wrap">
+                <div class="d-flex flex-column gap-2 flex-shrink-0" style="width: 165px;">
+                    <fieldset class="text-center mb-0">
                         <legend>Avatar</legend>
-                        <div class="img-container" style="position: relative; display: inline-block; cursor: pointer;"
+                        <div class="img-container position-relative d-inline-block" style="cursor: pointer;"
                             onclick="document.getElementById('profile_file').click()">
-                            <img id="preview-pf" src="" border="1"
-                                style="width: 100px; height: 100px; object-fit: cover; background: var(--retro-window-bg); border: 1px solid var(--retro-border-dark);">
+                            <img id="preview-pf" src="" class="bg-white" alt="Avatar"
+                                style="width: 100px; height: 100px; object-fit: cover; border: 1px solid var(--border-dark);">
                             <div class="img-overlay">TROCAR AVATAR</div>
-                            <input type="file" id="profile_file" accept="image/*" style="display: none;">
+                            <input type="file" id="profile_file" accept="image/*" class="d-none">
                             <input type="hidden" id="profileimage">
-                            <span class="status-dot"
-                                style="position: absolute; bottom: 5px; right: 5px; width: 15px; height: 15px; border-radius: 50%; border: 2px solid white; background: #4caf50;"></span>
+                            <span class="status-dot online position-absolute"
+                                style="bottom: 5px; right: 5px; width: 15px; height: 15px; border: 2px solid var(--border-light);"></span>
                         </div>
                     </fieldset>
 
-                    <fieldset style="text-align: left;">
+                    <fieldset class="text-start mb-0">
                         <legend>Dados Básicos</legend>
-                        <div style="margin-bottom: 5px;">
-                            <label style="font-size: 10px; color: var(--retro-border-dark);">Usuário:</label>
-                            <div style="display: flex; align-items: center;">
-                                <span style="font-size: 11px;">@</span>
-                                <input type="text" id="username" class="inline-input"
-                                    style="font-weight: bold; font-size: 12px; border-bottom: 1px solid var(--retro-border-dark); border-top: none; border-left: none; border-right: none;"
-                                    required>
+                        <div class="mb-2">
+                            <label class="fs-xs text-muted d-block">Usuário:</label>
+                            <div class="d-flex align-items-center">
+                                <span class="fs-sm">@</span>
+                                <input type="text" id="username" class="inline-input fw-bold fs-md border-0 border-bottom" required>
                             </div>
                         </div>
 
-                        <div style="margin-bottom: 5px;">
-                            <label style="font-size: 10px; color: var(--retro-border-dark);">Pronomes:</label>
-                            <input type="text" id="pronouns" class="inline-input"
-                                style="font-size: 11px; color: var(--retro-border-dark);" placeholder="ele/ela">
+                        <div class="mb-2">
+                            <label class="fs-xs text-muted d-block">Pronomes:</label>
+                            <input type="text" id="pronouns" class="inline-input fs-sm text-muted" placeholder="ele/ela">
                         </div>
 
                         <div>
-                            <label style="font-size: 10px; color: var(--retro-border-dark);">Last.fm:</label>
-                            <input type="text" id="lastfmusername" class="inline-input" style="font-size: 11px;">
+                            <label class="fs-xs text-muted d-block">Last.fm:</label>
+                            <input type="text" id="lastfmusername" class="inline-input fs-sm">
                         </div>
                     </fieldset>
                 </div>
 
-                <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 10px; min-width: 300px;">
-                    <div style="display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap;">
-                        <fieldset style="flex-grow: 1; display: flex; flex-direction: column; min-width: 150px;">
+                <div class="flex-grow-1 d-flex flex-column gap-2" style="min-width: 280px;">
+                    <div class="d-flex gap-2 align-items-stretch flex-wrap">
+                        <fieldset class="flex-grow-1 d-flex flex-column mb-0" style="min-width: 150px;">
                             <legend>Sua Bio</legend>
-                            <textarea id="bio" class="inline-input"
-                                style="flex-grow: 1; resize: none; font-size: 12px; min-height: 80px;" maxlength="160"
-                                oninput="atualizarContadorBio()"></textarea>
-                            <div style="text-align: right; font-size: 9px; color: gray;" id="bio-contador">0 / 160</div>
+                            <textarea id="bio" class="inline-input flex-grow-1 fs-md" style="resize: none; min-height: 80px;"
+                                maxlength="160" oninput="atualizarContadorBio()"></textarea>
+                            <div class="text-end fs-xs text-muted" id="bio-contador">0 / 160</div>
                         </fieldset>
-                        <fieldset style="min-width: 120px;">
+                        <fieldset class="mb-0" style="min-width: 120px;">
                             <legend>Estatísticas</legend>
-                            <div style="font-size: 11px; display: flex; flex-direction: column; gap: 10px; padding: 5px 0;">
+                            <div class="fs-sm d-flex flex-column gap-2 py-1">
                                 <span>Posts: <b id="preview-post-count">0</b></span>
-                                <span id="preview-joined-date" style="color: var(--retro-border-dark);"></span>
+                                <span id="preview-joined-date" class="text-muted"></span>
                             </div>
                         </fieldset>
                     </div>
 
-                    <fieldset style="padding: 0; position: relative; cursor: pointer; overflow: hidden;"
+                    <fieldset class="p-0 position-relative overflow-hidden mb-0" style="cursor: pointer;"
                         onclick="document.getElementById('banner_file').click()">
-                        <legend style="margin-left: 10px;">Capa do Perfil</legend>
-                        <div class="img-container" style="height: 125px; background: #000; position: relative;">
-                            <img id="preview-banner-img" src="/images/placeholder.webp"
-                                style="width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated;">
+                        <legend class="ms-2">Capa do Perfil</legend>
+                        <div class="img-container bg-black position-relative" style="height: 125px;">
+                            <img id="preview-banner-img" src="/images/placeholder.webp" class="w-100 h-100 d-block"
+                                style="object-fit: cover; image-rendering: pixelated;" alt="Capa">
                             <div class="img-overlay">TROCAR CAPA</div>
-                            <input type="file" id="banner_file" accept="image/*" style="display: none;">
+                            <input type="file" id="banner_file" accept="image/*" class="d-none">
                             <input type="hidden" id="bannerimage">
                         </div>
                     </fieldset>
                 </div>
-
             </div>
 
-            <fieldset style="margin-top: 15px;">
+            <fieldset class="mt-3 mb-0">
                 <legend>Fundo da Página</legend>
-                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-                    <div style="display: flex; flex-direction: column;">
-                        <label style="font-size: 10px; color: var(--retro-border-dark);">Cor de Fundo:</label>
-                        <div style="display: flex; gap: 5px; align-items: center;">
-                            <input type="color" id="backgroundcolor" value="#d9d7bf"
-                                style="cursor: pointer; height: 25px; width: 40px;">
-                            <button type="button" id="btn-reset-color" class="btn-micro"
-                                title="Remover cor personalizada">X</button>
+                <div class="d-flex gap-3 flex-wrap align-items-end">
+                    <div>
+                        <label class="fs-xs text-muted d-block">Cor de Fundo:</label>
+                        <div class="d-flex gap-1 align-items-center">
+                            <input type="color" id="backgroundcolor" value="#d9d7bf" style="cursor: pointer; height: 25px; width: 40px;">
+                            <button type="button" id="btn-reset-color" class="btn btn-xs" title="Remover cor personalizada">X</button>
                         </div>
                         <input type="hidden" id="clear_backgroundcolor" value="false">
                     </div>
-                    <div style="display: flex; flex-direction: column;">
-                        <label style="font-size: 10px; color: var(--retro-border-dark);">Modo da Imagem:</label>
-                        <select id="backgroundfill" class="inline-input" style="font-size: 11px; height: 25px;">
+                    <div>
+                        <label class="fs-xs text-muted d-block">Modo da Imagem:</label>
+                        <select id="backgroundfill" class="form-select form-select-sm fs-sm py-0" style="height: 25px;">
                             <option value="cover">Cobrir Tela</option>
                             <option value="repeat">Repetir Padrão</option>
                         </select>
                     </div>
-                    <div style="display: flex; flex-direction: column; flex-grow: 1;">
-                        <label style="font-size: 10px; color: var(--retro-border-dark);">Imagem de Fundo:</label>
-                        <div style="display: flex; gap: 5px; align-items: center;">
-                            <button type="button" onclick="document.getElementById('background_file').click()" class="btn-sm">Selecionar...</button>
-                            <input type="file" id="background_file" accept="image/*" style="display: none;">
-                            <div id="new_bg_indicator" style="display: none; font-size: 10px; color: blue; font-weight: bold;">(Nova)</div>
-                            <div id="current_bg_indicator"
-                                style="display: none; font-size: 10px; color: green; font-weight: bold;">(Salva)</div>
-                            <button type="button" id="btn-reset-bg"
-                                class="btn-micro" style="display: none;"
-                                title="Remover imagem atual">X</button>
+                    <div class="flex-grow-1">
+                        <label class="fs-xs text-muted d-block">Imagem de Fundo:</label>
+                        <div class="d-flex gap-1 align-items-center">
+                            <button type="button" onclick="document.getElementById('background_file').click()" class="btn btn-sm">Selecionar...</button>
+                            <input type="file" id="background_file" accept="image/*" class="d-none">
+                            <div id="new_bg_indicator" class="fs-xs fw-bold text-primary" style="display: none;">(Nova)</div>
+                            <div id="current_bg_indicator" class="fs-xs fw-bold text-success" style="display: none;">(Salva)</div>
+                            <button type="button" id="btn-reset-bg" class="btn btn-xs" style="display: none;" title="Remover imagem atual">X</button>
                         </div>
                         <input type="hidden" id="backgroundimage">
                         <input type="hidden" id="clear_backgroundimage" value="false">
@@ -156,80 +142,62 @@
                 </div>
             </fieldset>
 
-            <footer style="margin-top: 15px; text-align: right;">
-                <div id="profile-upload-progress-container" style="display: none; margin-bottom: 10px; width: 100%; height: 10px; border: 1px solid var(--retro-border-dark); background: #eee; text-align: left;">
-                    <div id="profile-upload-progress-bar" style="width: 0%; height: 100%; background: var(--retro-header-bg); transition: width 0.1s;"></div>
+            <footer class="mt-3 text-end">
+                <div id="profile-upload-progress-container" class="upload-progress mb-2">
+                    <div id="profile-upload-progress-bar" class="upload-progress-bar"></div>
                 </div>
-                <button type="submit" class="btn-bold" style="padding: 5px 20px;">SALVAR ALTERAÇÕES</button>
+                <button type="submit" class="btn btn-primary fw-bold px-3">SALVAR ALTERAÇÕES</button>
             </footer>
         </form>
     </section>
 </article>
 
-<article class="window" style="max-width: 800px; margin: 10px auto;">
+<article class="window mx-auto my-2" style="max-width: 800px;">
     <header class="window-header">
         <span>Segurança</span>
     </header>
     <section class="window-content">
-        <form id="change-email-form" style="margin-bottom: 20px;">
-            <fieldset>
+        <form id="change-email-form" class="mb-3">
+            <fieldset class="mb-0">
                 <legend>Alterar E-mail</legend>
-                <table border="0" cellpadding="2" cellspacing="0" style="font-size: 11px;">
-                    <tr>
-                        <td width="120"><b>E-mail Atual:</b></td>
-                        <td id="display_current_email" style="color: var(--retro-border-dark);">Carregando...</td>
-                    </tr>
-                    <tr>
-                        <td><b>Novo E-mail:</b></td>
-                        <td><input type="email" id="new_email" required class="inline-input"
-                                style="border: 1px solid var(--retro-border-dark); background: white;"></td>
-                    </tr>
-                </table>
-                <footer style="margin-top: 10px;">
-                    <button type="submit" class="btn-sm">ALTERAR E-MAIL</button>
-                </footer>
+                <div class="row g-2 align-items-center fs-sm mb-2">
+                    <div class="col-sm-3 fw-bold">E-mail Atual:</div>
+                    <div class="col-sm-9 text-muted" id="display_current_email">Carregando...</div>
+                    <div class="col-sm-3 fw-bold"><label for="new_email">Novo E-mail:</label></div>
+                    <div class="col-sm-9"><input type="email" id="new_email" required class="form-control form-control-sm" style="max-width: 300px;"></div>
+                </div>
+                <button type="submit" class="btn btn-sm">ALTERAR E-MAIL</button>
             </fieldset>
         </form>
 
         <form id="change-password-form">
-            <fieldset>
+            <fieldset class="mb-0">
                 <legend>Alterar Senha</legend>
-                <table border="0" cellpadding="2" cellspacing="0" style="font-size: 11px;">
-                    <tr>
-                        <td width="120"><b>Senha Atual:</b></td>
-                        <td><input type="password" id="current_password" required class="inline-input"
-                                style="border: 1px solid var(--retro-border-dark); background: white;"></td>
-                    </tr>
-                    <tr>
-                        <td><b>Nova Senha:</b></td>
-                        <td><input type="password" id="new_password" required class="inline-input"
-                                style="border: 1px solid var(--retro-border-dark); background: white;"></td>
-                    </tr>
-                    <tr>
-                        <td><b>Confirmar Senha:</b></td>
-                        <td><input type="password" id="confirm_password" required class="inline-input"
-                                style="border: 1px solid var(--retro-border-dark); background: white;"></td>
-                    </tr>
-                </table>
-                <footer style="margin-top: 10px;">
-                    <button type="submit" class="btn-sm">ALTERAR SENHA</button>
-                </footer>
+                <div class="row g-2 align-items-center fs-sm mb-2">
+                    <div class="col-sm-3 fw-bold"><label for="current_password">Senha Atual:</label></div>
+                    <div class="col-sm-9"><input type="password" id="current_password" required class="form-control form-control-sm" style="max-width: 300px;"></div>
+                    <div class="col-sm-3 fw-bold"><label for="new_password">Nova Senha:</label></div>
+                    <div class="col-sm-9"><input type="password" id="new_password" required class="form-control form-control-sm" style="max-width: 300px;"></div>
+                    <div class="col-sm-3 fw-bold"><label for="confirm_password">Confirmar Senha:</label></div>
+                    <div class="col-sm-9"><input type="password" id="confirm_password" required class="form-control form-control-sm" style="max-width: 300px;"></div>
+                </div>
+                <button type="submit" class="btn btn-sm">ALTERAR SENHA</button>
             </fieldset>
         </form>
     </section>
 </article>
 
-<article class="window" style="max-width: 800px; margin: 10px auto;">
-    <header class="window-header" style="background-color: #aa0000; color: white;">
+<article class="window mx-auto my-2" style="max-width: 800px;">
+    <header class="window-header window-header-danger">
         <span>Zona de Perigo</span>
     </header>
-    <section class="window-content" style="text-align: center; padding: 20px;">
-        <h3 style="color: #aa0000; margin-top: 0;">Deletar Conta</h3>
-        <p style="font-size: 12px; margin-bottom: 15px;">Atenção! Esta ação é irreversível. Todos os seus dados pessoais serão removidos e seus posts serão anonimizados de forma permanente.</p>
-        <div style="margin-bottom: 10px;">
-            <input type="password" id="delete-account-password" placeholder="Confirme sua senha atual" style="padding: 4px 8px; width: 220px;">
+    <section class="window-content text-center p-4">
+        <h3 class="text-danger mt-0">Deletar Conta</h3>
+        <p class="fs-md mb-3">Atenção! Esta ação é irreversível. Todos os seus dados pessoais serão removidos e seus posts serão anonimizados de forma permanente.</p>
+        <div class="mb-2 d-flex justify-content-center">
+            <input type="password" id="delete-account-password" class="form-control form-control-sm" placeholder="Confirme sua senha atual" style="max-width: 240px;">
         </div>
-        <button type="button" id="btn-delete-account" class="btn-bold" style="background-color: #aa0000; color: white;">DELETAR MINHA CONTA</button>
+        <button type="button" id="btn-delete-account" class="btn btn-danger fw-bold">DELETAR MINHA CONTA</button>
     </section>
 </article>
 
@@ -287,15 +255,15 @@
             const date = new Date(user.createdat).toLocaleDateString();
             previewJoinedDate.textContent = `Membro desde: ${date}`;
         }
-        
+
         const displayEmail = document.getElementById('display_current_email');
         if (displayEmail) {
             displayEmail.textContent = user.email || 'Nenhum e-mail cadastrado';
             if (user.email && !user.emailVerified) {
-                displayEmail.innerHTML += ' <span style="color: #aa0000;">(Não verificado)</span>';
+                displayEmail.innerHTML += ' <span class="text-danger">(Não verificado)</span>';
             }
         }
-        
+
         atualizarContadorBio();
     }
 
@@ -338,8 +306,7 @@
         if (file) {
             const reader = new FileReader();
             reader.onload = function (e) {
-                const img = document.getElementById('preview-banner-img');
-                img.src = e.target.result;
+                document.getElementById('preview-banner-img').src = e.target.result;
             }
             reader.readAsDataURL(file);
         }
@@ -348,7 +315,7 @@
     document.getElementById('btn-reset-color').addEventListener('click', function () {
         document.getElementById('backgroundcolor').value = '#d9d7bf';
         document.getElementById('clear_backgroundcolor').value = 'true';
-        document.body.style.backgroundColor = 'var(--retro-bg)';
+        document.body.style.backgroundColor = 'var(--bg-page)';
     });
     document.getElementById('backgroundcolor').addEventListener('input', function () {
         document.getElementById('clear_backgroundcolor').value = 'false';
@@ -415,7 +382,7 @@
 
         const progressContainer = document.getElementById('profile-upload-progress-container');
         const progressBar = document.getElementById('profile-upload-progress-bar');
-        
+
         const hasFiles = bannerFile || bgFile || pfFile;
         if (hasFiles) {
             progressContainer.style.display = 'block';
@@ -434,7 +401,7 @@
             }
             btnSave.disabled = false;
             btnSave.textContent = 'SALVAR ALTERAÇÕES';
-            
+
             if (response.ok) {
                 const data = await response.json();
                 window.location.href = '/' + data.username;
@@ -498,7 +465,7 @@
             if (res.ok) {
                 await alert(data.message || "E-mail atualizado. Verifique sua caixa de entrada.");
                 this.reset();
-                carregarPerfil(); // Recarrega para mostrar o novo email
+                carregarPerfil();
             } else {
                 let msg = data.message;
                 if (data.errors && Array.isArray(data.errors)) {
@@ -515,10 +482,8 @@
         const password = document.getElementById('delete-account-password')?.value || '';
         if (!password) return await alert('Digite sua senha atual para confirmar a exclusão da conta.');
 
-        const conf = typeof window.confirmRetro === 'function' 
-            ? await window.confirmRetro('Tem CERTEZA ABSOLUTA que deseja deletar sua conta permanentemente? Esta ação NÃO PODE ser desfeita!', 'Aviso de Segurança')
-            : await confirm('Tem CERTEZA ABSOLUTA que deseja deletar sua conta permanentemente? Esta ação NÃO PODE ser desfeita!');
-            
+        const conf = await confirm('Tem CERTEZA ABSOLUTA que deseja deletar sua conta permanentemente? Esta ação NÃO PODE ser desfeita!');
+
         if (!conf) return;
 
         try {

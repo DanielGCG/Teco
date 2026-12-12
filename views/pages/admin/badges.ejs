@@ -1,78 +1,61 @@
 <div class="window">
     <div class="window-header">
         <span>Gerenciar Badges</span>
-        <a href="/admin" style="text-decoration: none; color: var(--retro-header-text); font-size: 11px;">[ Voltar ao
-            Painel ]</a>
+        <a href="/admin">[ Voltar ao Painel ]</a>
     </div>
-    <div class="window-content">
+    <div class="window-content fs-md text-muted">
         Administração de badges do sistema e atribuições para usuários.
     </div>
 </div>
 
-<div style="display: flex; gap: 20px; align-items: flex-start;">
-    <!-- Badges Existentes -->
-    <div style="flex: 1;">
+<div class="row g-3 align-items-start">
+    <div class="col-md-5">
         <div class="window">
             <div class="window-header">
                 <span>Dicionário de Badges</span>
-                <button onclick="abrirModalBadge()" style="height: 16px; line-height: 12px; font-size: 10px;">[ Nova Badge ]</button>
+                <button type="button" onclick="abrirModalBadge()" class="btn btn-xs">[ Nova Badge ]</button>
             </div>
-            <div class="window-content"
-                style="padding: 0; background: var(--retro-bg); height: 350px; overflow-y: auto;">
-                <div id="badgesLista">
-                    <!-- Carregado via JS -->
-                </div>
+            <div class="window-content p-0 overflow-auto" style="height: 350px;">
+                <div id="badgesLista"></div>
             </div>
         </div>
     </div>
 
-    <!-- Atribuir Badge -->
-    <div style="flex: 1.5;">
+    <div class="col-md-7">
         <div class="window">
             <div class="window-header">Distribuição de Badges</div>
             <div class="window-content">
-                <div style="position: relative; margin-bottom: 10px;">
-                    <div
-                        style="display: flex; gap: 5px; align-items: center; background: var(--retro-bg); padding: 5px; border: 2px outset var(--retro-border-light);">
-                        <input type="text" id="userSearch" placeholder="Buscar @username..." style="flex-grow: 1;"
-                            autocomplete="off">
-                        <button onclick="carregarAtribuicoes()">Buscar</button>
+                <div class="position-relative mb-2">
+                    <div class="d-flex gap-2 align-items-center bevel-out p-2">
+                        <input type="text" id="userSearch" placeholder="Buscar @username..." class="form-control form-control-sm" autocomplete="off">
+                        <button type="button" onclick="carregarAtribuicoes()" class="btn btn-sm fw-bold">Buscar</button>
                     </div>
-                    <div id="searchResults"
-                        style="display: none; position: absolute; z-index: 100; background: var(--retro-bg); border: 2px outset var(--retro-border-light); width: 100%; max-height: 150px; overflow-y: auto; box-shadow: 2px 2px 5px rgba(0,0,0,0.5);">
-                    </div>
+                    <div id="searchResults" class="position-absolute w-100 bevel-out overflow-auto" style="display: none; z-index: 100; background: var(--bg-page); max-height: 150px; box-shadow: var(--shadow-modal);"></div>
                 </div>
 
-                <div id="userNotFound" style="display: none; margin-top: 10px; color: red; text-align: center;">
+                <div id="userNotFound" class="text-danger text-center mt-2" style="display: none;">
                     Usuário não encontrado.
                 </div>
 
-                <div id="userResult"
-                    style="display: none; margin-top: 15px; padding-top: 15px; border-top: 1px dashed var(--retro-border-dark);">
-                    <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
-                        <div id="userAvatarPlaceholder"
-                            style="width: 50px; height: 50px; flex-shrink: 0; border: 2px inset var(--retro-border-dark);">
-                        </div>
-                        <div style="line-height: 1.2;">
-                            <h3 id="userName" style="margin: 0; font-family: 'MS Sans Serif', sans-serif;">-</h3>
-                            <small id="userInternalId" style="color: gray;">-</small>
+                <div id="userResult" class="mt-3 pt-3" style="display: none; border-top: 1px dashed var(--border-dark);">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div id="userAvatarPlaceholder" class="bevel-in flex-shrink-0" style="width: 50px; height: 50px;"></div>
+                        <div>
+                            <h3 id="userName" class="m-0">-</h3>
+                            <small id="userInternalId" class="text-muted">-</small>
                         </div>
                     </div>
 
-                    <p style="margin-bottom: 5px;"><strong>Badges Atuais:</strong></p>
-                    <div id="userBadges"
-                        style="min-height: 50px; border: 2px inset var(--retro-border-dark); background: var(--retro-bg); padding: 8px; display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start;">
-                        <!-- Carregado via JS -->
-                    </div>
+                    <p class="mb-1 fw-bold fs-md">Badges Atuais:</p>
+                    <div id="userBadges" class="bevel-in p-2 d-flex flex-wrap gap-1 align-content-start" style="min-height: 50px;"></div>
 
-                    <div
-                        style="margin-top: 15px; background: #eee; padding: 10px; border: 2px outset var(--retro-border-light);">
-                        <strong>Atribuir Nova:</strong>
-                        <div style="display: flex; gap: 5px; margin-top: 5px;">
-                            <select id="badgeSelect" style="flex-grow: 1;">
+                    <div class="bevel-out p-2 mt-3" style="background: var(--bg-muted);">
+                        <strong class="fs-md">Atribuir Nova:</strong>
+                        <div class="d-flex gap-2 mt-1">
+                            <select id="badgeSelect" class="form-select form-select-sm">
                                 <option value="">Selecione...</option>
                             </select>
-                            <button onclick="atribuirBadge()" style="font-weight: bold;">Atribuir</button>
+                            <button type="button" onclick="atribuirBadge()" class="btn btn-primary btn-sm fw-bold">Atribuir</button>
                         </div>
                     </div>
                 </div>
@@ -81,56 +64,42 @@
     </div>
 </div>
 
-<!-- Modal nativo -->
-<dialog id="badgeModal" class="window"
-    style="padding: 0; border: 2px outset var(--retro-border-light, #ddd); width: 400px; background: var(--retro-window-bg, #c0c0c0);">
+<dialog id="badgeModal" class="window" style="width: 400px; max-width: 95vw;">
     <div class="window-header">
         <span id="badgeModalTitle">Nova Badge</span>
-        <button onclick="fecharModalBadge()">[Fechar]</button>
+        <button type="button" onclick="fecharModalBadge()">[Fechar]</button>
     </div>
     <div class="window-content">
         <input type="hidden" id="badgePublicId">
-        <table width="100%" cellpadding="5">
-            <tr>
-                <td>Nome:</td>
-                <td><input type="text" id="badgeName" style="width: 100%; box-sizing: border-box;" required></td>
-            </tr>
-            <tr>
-                <td>Descrição:</td>
-                <td><textarea id="badgeDescription" style="width: 100%; box-sizing: border-box;" rows="2"></textarea>
-                </td>
-            </tr>
-            <tr>
-                <td colspan="2">Ícone da Badge:</td>
-            </tr>
-            <tr>
-                <td colspan="2">
-                    <div
-                        style="margin-bottom: 5px; border-bottom: 1px solid var(--retro-border-dark); padding-bottom: 5px;">
-                        <label><input type="radio" name="iconType" value="file" checked
-                                onchange="document.getElementById('badgeFile').style.display='block'; document.getElementById('badgeUrl').style.display='none';">
-                            Arquivo</label>
-                        <label><input type="radio" name="iconType" value="url" style="margin-left: 10px;"
-                                onchange="document.getElementById('badgeFile').style.display='none'; document.getElementById('badgeUrl').style.display='block';">
-                            URL</label>
-                    </div>
-                    <input type="file" id="badgeFile" accept="image/*" style="width: 100%;">
-                    <input type="text" id="badgeUrl" placeholder="https://..."
-                        style="width: 100%; display: none; box-sizing: border-box;">
-                    <div style="text-align: center; margin-top: 10px;">
-                        <img id="badgePreview" src="" alt="Preview"
-                            style="max-width: 64px; max-height: 64px; display: none;">
-                    </div>
-                </td>
-            </tr>
-        </table>
+        <div class="d-flex flex-column gap-2">
+            <div>
+                <label for="badgeName" class="form-label fs-sm fw-bold mb-1">Nome:</label>
+                <input type="text" id="badgeName" class="form-control form-control-sm" required>
+            </div>
+            <div>
+                <label for="badgeDescription" class="form-label fs-sm fw-bold mb-1">Descrição:</label>
+                <textarea id="badgeDescription" class="form-control form-control-sm" rows="2"></textarea>
+            </div>
+            <div>
+                <label class="form-label fs-sm fw-bold mb-1">Ícone da Badge:</label>
+                <div class="border-bottom pb-1 mb-2 d-flex gap-3 fs-sm">
+                    <label><input type="radio" name="iconType" value="file" checked onchange="document.getElementById('badgeFile').style.display='block'; document.getElementById('badgeUrl').style.display='none';"> Arquivo</label>
+                    <label><input type="radio" name="iconType" value="url" onchange="document.getElementById('badgeFile').style.display='none'; document.getElementById('badgeUrl').style.display='block';"> URL</label>
+                </div>
+                <input type="file" id="badgeFile" accept="image/*" class="form-control form-control-sm">
+                <input type="text" id="badgeUrl" placeholder="https://..." class="form-control form-control-sm" style="display: none;">
+                <div class="text-center mt-2">
+                    <img id="badgePreview" src="" alt="Preview" style="max-width: 64px; max-height: 64px; display: none;">
+                </div>
+            </div>
+        </div>
 
-        <div
-            style="margin-top: 15px; border-top: 1px solid var(--retro-border-dark); padding-top: 10px; text-align: right;">
-            <button id="btnExcluirBadge" onclick="deletarBadge()"
-                style="display: none; float: left; color: red;">Excluir</button>
-            <button onclick="fecharModalBadge()">Cancelar</button>
-            <button onclick="salvarBadge()" style="font-weight: bold;">Salvar</button>
+        <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
+            <button type="button" id="btnExcluirBadge" onclick="deletarBadge()" class="btn btn-danger btn-sm" style="display: none;">Excluir</button>
+            <div class="d-flex gap-2 ms-auto">
+                <button type="button" onclick="fecharModalBadge()" class="btn btn-sm">Cancelar</button>
+                <button type="button" onclick="salvarBadge()" class="btn btn-primary btn-sm fw-bold">Salvar</button>
+            </div>
         </div>
     </div>
 </dialog>
@@ -172,33 +141,29 @@
         }
     });
 
-    function fecharModalBadge() {
-        badgeModal.close();
-    }
+    function fecharModalBadge() { badgeModal.close(); }
 
     async function carregarBadges() {
         try {
             const response = await fetch('/api/admin/badges');
             tutteLeBadges = await response.json();
 
-            // Renderizar Lista e Select usando map/join para eficiência
             badgesLista.innerHTML = tutteLeBadges.length
                 ? tutteLeBadges.map(badge => `
-                <div style="border-bottom: 1px dashed var(--retro-border-dark); padding: 5px; cursor: pointer; display: flex; align-items: center; background: var(--retro-bg); transition: background 0.2s;" onclick="abrirModalBadge('${badge.publicid}')">
-                    <div style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: #eee; border: 1px inset var(--retro-border-light); margin-right: 10px;">
+                <div class="p-2 d-flex align-items-center gap-2" style="border-bottom: 1px dashed var(--border-dark); cursor: pointer;" onclick="abrirModalBadge('${badge.publicid}')">
+                    <div class="bevel-in d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background: var(--bg-muted);">
                         <img src="${badge.url || '/images/default-badge.png'}" style="max-width: 32px; max-height: 32px; object-fit: contain;">
                     </div>
-                    <div style="flex-grow: 1;">
-                        <strong style="font-size: 13px;">${badge.name}</strong><br>
-                        <small style="color: #666;">${badge.description || ''}</small>
+                    <div class="flex-grow-1 min-w-0">
+                        <strong class="fs-md d-block text-truncate">${badge.name}</strong>
+                        <small class="text-muted">${badge.description || ''}</small>
                     </div>
-                    <div style="color: var(--retro-border-dark); font-size: 18px; padding-right: 5px;">&rsaquo;</div>
+                    <span class="text-muted fs-lg">&rsaquo;</span>
                 </div>`).join('')
-                : '<div style="text-align:center; padding:10px;">Nenhuma badge encontrada.</div>';
+                : '<div class="text-center text-muted p-3">Nenhuma badge encontrada.</div>';
 
             badgeSelect.innerHTML = '<option value="">Selecione uma badge...</option>' +
                 tutteLeBadges.map(b => `<option value="${b.publicid}">${b.name}</option>`).join('');
-
         } catch (error) {
             console.error(error);
             alert('Erro ao carregar badges');
@@ -211,13 +176,12 @@
         badgeFile.value = '';
 
         const badge = publicid ? tutteLeBadges.find(b => b.publicid === publicid) : null;
-
         document.getElementById('badgePublicId').value = badge ? badge.publicid : '';
         document.getElementById('badgeName').value = badge ? badge.name : '';
         document.getElementById('badgeDescription').value = badge?.description || '';
         badgeUrl.value = badge?.url || '';
 
-        document.getElementById('btnExcluirBadge').style.display = badge ? 'block' : 'none';
+        document.getElementById('btnExcluirBadge').style.display = badge ? 'inline-block' : 'none';
         badgePreview.style.display = badge?.url ? 'inline-block' : 'none';
         if (badge?.url) badgePreview.src = badge.url;
 
@@ -227,14 +191,9 @@
     async function salvarBadge() {
         const publicid = document.getElementById('badgePublicId').value;
         const name = document.getElementById('badgeName').value;
-
         if (!name) return alert('Nome é obrigatório');
 
-        const payload = {
-            name,
-            description: document.getElementById('badgeDescription').value
-        };
-
+        const payload = { name, description: document.getElementById('badgeDescription').value };
         if (document.querySelector('input[name="iconType"]:checked').value === 'file') {
             if (badgeFile.files[0]) payload.url = await directUpload(badgeFile.files[0], { folder: 'badges' });
         } else {
@@ -247,33 +206,17 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
-
-            if (response.ok) {
-                fecharModalBadge();
-                carregarBadges();
-            } else {
-                alert('Erro ao salvar');
-            }
-        } catch (error) {
-            alert('Erro ao conectar com o servidor');
-        }
+            if (response.ok) { fecharModalBadge(); carregarBadges(); }
+            else alert('Erro ao salvar');
+        } catch { alert('Erro ao conectar com o servidor'); }
     }
 
     async function deletarBadge() {
         const publicid = document.getElementById('badgePublicId').value;
         if (!publicid) return;
-
-        const confirmado = typeof mostrarConfirmacao !== 'undefined'
-            ? await mostrarConfirmacao('Tem certeza que deseja excluir esta badge?', 'Excluir')
-            : await confirm('Tem certeza que deseja excluir esta badge?');
-
-        if (!confirmado) return;
-
+        if (!(await confirm('Tem certeza que deseja excluir esta badge?'))) return;
         const response = await fetch(`/api/admin/badges/${publicid}`, { method: 'DELETE' });
-        if (response.ok) {
-            fecharModalBadge();
-            carregarBadges();
-        }
+        if (response.ok) { fecharModalBadge(); carregarBadges(); }
     }
 
     async function carregarAtribuicoes(userPublicId = null) {
@@ -290,18 +233,12 @@
                 const exact = users.find(u => u.username.toLowerCase() === searchParam.toLowerCase());
 
                 if (!exact && users.length > 0) {
-                    searchResults.innerHTML = users.map(u => {
-                        const avatarHTML = (typeof UIUtils !== 'undefined' && UIUtils.createAvatarWithStatus)
-                            ? UIUtils.createAvatarWithStatus(u, 24)
-                            : `<img src="${u.profileimage || '/images/default-avatar.webp'}" width="24" height="24" style="object-fit: cover;">`;
-
-                        return `<div style="padding: 5px; border-bottom: 1px dashed var(--retro-border-dark); cursor: pointer; display: flex; align-items: center; gap: 8px; background: var(--retro-bg);" onclick="document.getElementById('userSearch').value='${u.username}'; document.getElementById('searchResults').style.display='none'; carregarAtribuicoes('${u.publicid}')">
-                            <div style="width: 24px; height: 24px; flex-shrink: 0; overflow: hidden; border: 1px solid var(--retro-border-dark); background: #eee;">
-                                ${avatarHTML}
-                            </div>
-                            <span style="font-size: 13px; color: black;">${u.username}</span>
-                        </div>`;
-                    }).join('');
+                    searchResults.innerHTML = users.map(u => `
+                        <div class="p-2 d-flex align-items-center gap-2" style="border-bottom: 1px dashed var(--border-dark); cursor: pointer;" onclick="document.getElementById('userSearch').value='${u.username}'; document.getElementById('searchResults').style.display='none'; carregarAtribuicoes('${u.publicid}')">
+                            <img src="${u.profileimage || '/images/default-avatar.webp'}" width="24" height="24" class="border">
+                            <span class="fs-md">${u.username}</span>
+                        </div>
+                    `).join('');
                     searchResults.style.display = 'block';
                     userResult.style.display = 'none';
                     userNotFound.style.display = 'none';
@@ -318,28 +255,25 @@
             }
 
             if (user && !user.message) exibirUsuario(user);
-        } catch (error) {
-            alert('Erro ao buscar usuário');
-        }
+        } catch { alert('Erro ao buscar usuário'); }
     }
 
     async function exibirUsuario(user) {
         selectedUserPublicId = user.publicid;
         userName.textContent = user.username;
-        document.getElementById('userInternalId').textContent = `ID: ${user.id || '-'}`;
+        document.getElementById('userInternalId').textContent = `ID: ${user.publicid}`;
 
         userAvatarPlaceholder.innerHTML = typeof UIUtils !== 'undefined'
-            ? UIUtils.createAvatarWithStatus(user, 48)
-            : `<img src="${user.profileimage || '/images/default-avatar.webp'}" style="width: 48px; border: 1px solid var(--retro-border-dark);">`;
+            ? UIUtils.createAvatarWithStatus(user, 46)
+            : `<img src="${user.profileimage || '/images/default-avatar.webp'}" class="w-100 h-100">`;
 
         currentUserBadges = await (await fetch(`/api/admin/badges/user/${user.publicid}`)).json();
-
-        userBadges.innerHTML = currentUserBadges.length ? currentUserBadges.map(b =>
-            `<div style="display: inline-block; margin: 2px; padding: 2px; border: 1px solid var(--retro-border-dark); background: var(--retro-bg);">
-                <img src="${b.url || '/images/default-badge.png'}" width="24" height="24" title="${b.name}" style="vertical-align: middle;">
-                <button onclick="removerAtribuicao('${b.publicid}')" style="margin-left: 5px; font-size: 10px;">[Excluir]</button>
-            </div>`
-        ).join('') : '<span style="color:gray;">Nenhuma badge.</span>';
+        userBadges.innerHTML = currentUserBadges.length ? currentUserBadges.map(b => `
+            <div class="d-inline-flex align-items-center gap-1 border p-1" style="background: var(--bg-page);">
+                <img src="${b.url || '/images/default-badge.png'}" width="24" height="24" title="${b.name}">
+                <button type="button" onclick="removerAtribuicao('${b.publicid}')" class="btn btn-danger btn-xs">X</button>
+            </div>
+        `).join('') : '<span class="text-muted fs-sm">Nenhuma badge.</span>';
 
         userResult.style.display = 'block';
         userNotFound.style.display = 'none';
@@ -353,24 +287,19 @@
         const response = await fetch('/api/admin/badges/assign', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userPublicId: selectedUserPublicId, badgePublicId: badgePublicId })
+            body: JSON.stringify({ userPublicId: selectedUserPublicId, badgePublicId })
         });
         if (response.ok) carregarAtribuicoes(selectedUserPublicId);
     }
 
     async function removerAtribuicao(badgePublicId) {
         if (!selectedUserPublicId || !badgePublicId) return;
-
-        const confirmado = typeof mostrarConfirmacao !== 'undefined'
-            ? await mostrarConfirmacao('Remover badge da lista de exibição?', 'Remover')
-            : await confirm('Remover badge?');
-
-        if (!confirmado) return;
+        if (!(await confirm('Remover badge da lista de exibição?'))) return;
 
         const response = await fetch('/api/admin/badges/unassign', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userPublicId: selectedUserPublicId, badgePublicId: badgePublicId })
+            body: JSON.stringify({ userPublicId: selectedUserPublicId, badgePublicId })
         });
         if (response.ok) carregarAtribuicoes(selectedUserPublicId);
     }
@@ -378,8 +307,6 @@
     carregarBadges();
     userSearch.addEventListener('keypress', (e) => { if (e.key === 'Enter') carregarAtribuicoes(); });
     document.addEventListener('click', (e) => {
-        if (!searchResults.contains(e.target) && e.target !== userSearch) {
-            searchResults.style.display = 'none';
-        }
+        if (!searchResults.contains(e.target) && e.target !== userSearch) searchResults.style.display = 'none';
     });
 </script>

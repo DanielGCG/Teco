@@ -1,37 +1,37 @@
 <div class="window">
     <div class="window-header">
         <span>Editar Termos e Privacidade</span>
-        <a href="/admin" style="text-decoration: none; color: var(--retro-header-text); font-size: 11px;">[ Voltar ao Painel ]</a>
+        <a href="/admin">[ Voltar ao Painel ]</a>
     </div>
     <div class="window-content">
-        <p>
-            Aqui você pode editar os Termos de Uso e a Política de Privacidade do Teco. <br>
-            <strong>Ao clicar em "Salvar e Exigir Re-consentimento", todos os usuários logados serão deslogados ou bloqueados até aceitarem a nova versão.</strong>
-        </p>
+        <div class="alert alert-info mb-3">
+            Aqui você pode editar os Termos de Uso e a Política de Privacidade do Teco.<br>
+            <strong>Ao clicar em "Salvar e Exigir Re-consentimento", todos os usuários logados precisarão aceitar a nova versão.</strong>
+        </div>
 
         <form id="termos-form">
-            <fieldset style="margin-bottom: 15px;">
+            <fieldset>
                 <legend>Termos de Uso:</legend>
-                <textarea id="terms_text" rows="10" style="width: 100%; box-sizing: border-box; resize: vertical;"></textarea>
+                <textarea id="terms_text" rows="10" class="form-control"></textarea>
             </fieldset>
 
-            <fieldset style="margin-bottom: 15px;">
+            <fieldset>
                 <legend>Política de Privacidade:</legend>
-                <textarea id="privacy_text" rows="10" style="width: 100%; box-sizing: border-box; resize: vertical;"></textarea>
+                <textarea id="privacy_text" rows="10" class="form-control"></textarea>
             </fieldset>
 
-            <p>
+            <p class="mb-2">
                 <strong>Versão Atual de Consentimento:</strong> <span id="current_version_display">Carregando...</span><br>
-                <span style="font-size: 11px; color: gray;">Aumentar esta versão fará com que todos precisem aceitar novamente.</span>
+                <span class="fs-sm text-muted">Aumentar esta versão fará com que todos precisem aceitar novamente.</span>
             </p>
 
-            <div id="message" style="margin-bottom: 15px; font-weight: bold;"></div>
+            <div id="message" class="mb-3 fw-bold fs-md"></div>
 
-            <div style="display: flex; gap: 10px;">
-                <button type="button" id="btn-save-only" class="window-btn" style="flex: 1; padding: 10px; font-weight: bold;">
+            <div class="d-flex gap-2">
+                <button type="button" id="btn-save-only" class="btn btn-primary flex-fill py-2 fw-bold">
                     Apenas Salvar Textos (Sem exigir)
                 </button>
-                <button type="button" id="btn-save-require" class="window-btn" style="flex: 1; padding: 10px; font-weight: bold; color: red;">
+                <button type="button" id="btn-save-require" class="btn btn-danger flex-fill py-2 fw-bold">
                     Salvar e Exigir Re-consentimento
                 </button>
             </div>
@@ -54,9 +54,7 @@
             } else {
                 document.getElementById('current_version_display').textContent = 'Erro ao carregar';
             }
-        } catch (err) {
-            console.error('Erro ao carregar dados:', err);
-        }
+        } catch (err) { console.error('Erro ao carregar dados:', err); }
     }
 
     async function handleSave(incrementVersion) {
@@ -65,7 +63,7 @@
         const msgDiv = document.getElementById('message');
 
         msgDiv.textContent = 'Salvando...';
-        msgDiv.style.color = 'var(--retro-link)';
+        msgDiv.style.color = 'var(--color-link)';
 
         try {
             const res = await fetch('/api/admin/config/legal-document', {
@@ -73,26 +71,24 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ termsText, privacyText, incrementVersion })
             });
-
             if (res.ok) {
                 const data = await res.json();
                 currentVersion = data.version;
                 document.getElementById('current_version_display').textContent = currentVersion;
                 msgDiv.textContent = 'Salvo com sucesso!';
-                msgDiv.style.color = 'var(--retro-header-bg)';
+                msgDiv.style.color = 'var(--color-success)';
             } else {
                 msgDiv.textContent = 'Erro ao salvar.';
-                msgDiv.style.color = 'var(--retro-link-hover)';
+                msgDiv.style.color = 'var(--color-danger)';
             }
         } catch (err) {
             console.error(err);
             msgDiv.textContent = 'Erro de rede ao salvar.';
-            msgDiv.style.color = 'var(--retro-link-hover)';
+            msgDiv.style.color = 'var(--color-danger)';
         }
     }
 
     document.getElementById('btn-save-only').addEventListener('click', () => handleSave(false));
-    
     document.getElementById('btn-save-require').addEventListener('click', async () => {
         if (await confirm("Tem certeza que deseja exigir o re-consentimento? Isso afetará todos os usuários ativos.")) {
             handleSave(true);

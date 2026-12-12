@@ -59,32 +59,20 @@ const SocketUI = (() => {
      * Atualiza visualmente um elemento de status de usuário
      */
     function updateUserStatus(publicid, status) {
-        // Encontra todos os elementos que representam este usuário
         const elements = document.querySelectorAll(`[data-user-id="${publicid}"]`);
-        
-        const colors = { online: '#4caf50', ausente: '#ffc107', offline: '#808080' };
+        const colors = { online: 'var(--status-online)', ausente: 'var(--status-ausente)', offline: 'var(--status-offline)' };
         const labels = { online: 'Online', ausente: 'Ausente', offline: 'Offline' };
 
         elements.forEach(el => {
-            // 1. Atualiza a bolinha de status (classe .status-dot)
             const dot = el.querySelector('.status-dot') || (el.classList.contains('status-dot') ? el : null);
             if (dot) {
                 dot.style.background = colors[status] || colors.offline;
-                // Também atualiza classes se necessário (para o perfil retrô)
                 dot.classList.remove('online', 'ausente', 'offline');
                 dot.classList.add(status);
             }
 
-            // 2. Atualiza o texto de status (classe .status-text)
             const text = el.querySelector('.status-text');
-            if (text) {
-                text.textContent = labels[status] || labels.offline;
-            }
-            
-            // 3. Caso o elemento seja uma imagem de perfil que deva ter borda de status
-            if (el.classList.contains('profile-image-status')) {
-                el.style.borderColor = colors[status] || colors.offline;
-            }
+            if (text) text.textContent = labels[status] || labels.offline;
         });
     }
 

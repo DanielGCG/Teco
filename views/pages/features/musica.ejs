@@ -1,49 +1,51 @@
 <div class="window">
     <div class="window-header">Top Músicas e Artistas do Teco</div>
     <div class="window-content">
-        <aside style="padding: 5px; border: 1px dashed #808080; background: #ffffcc; font-size: 11px;">
+        <aside class="alert alert-info">
             <b>Dica:</b> Para participar, adicione sua conta do Last.fm no perfil!
         </aside>
-        
-        <div id="musica-content" style="display: flex; gap: 15px; flex-direction: column; margin-top: 10px;">
-            
-            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-                <!-- Top Tracks Hoje -->
-                <div class="window" style="flex: 1; min-width: 300px;">
-                    <div class="window-header">Top 5 Músicas (Hoje)</div>
-                    <div class="window-content" id="list-daily-tracks" style="padding: 5px; background: white;">
-                        <div style="padding: 10px; text-align: center; color: #666;">Carregando...</div>
-                    </div>
-                </div>
 
-                <!-- Top Tracks Semana -->
-                <div class="window" style="flex: 1; min-width: 300px;">
-                    <div class="window-header">Top 5 Músicas (Semana)</div>
-                    <div class="window-content" id="list-weekly-tracks" style="padding: 5px; background: white;">
-                        <div style="padding: 10px; text-align: center; color: #666;">Carregando...</div>
+        <div id="musica-content" class="row g-3 mt-1">
+            <div class="col-md-6">
+                <div class="window mb-0">
+                    <div class="window-header">Top 5 Músicas (Hoje)</div>
+                    <div class="window-content p-1 bg-white" id="list-daily-tracks">
+                        <div class="p-2 text-center text-muted">Carregando...</div>
                     </div>
                 </div>
             </div>
 
-            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-                <!-- Top Artists Hoje -->
-                <div class="window" style="flex: 1; min-width: 300px;">
-                    <div class="window-header">Top 5 Artistas (Hoje)</div>
-                    <div class="window-content" id="list-daily-artists" style="padding: 5px; background: white;">
-                        <div style="padding: 10px; text-align: center; color: #666;">Carregando...</div>
+            <div class="col-md-6">
+                <div class="window mb-0">
+                    <div class="window-header">Top 5 Músicas (Semana)</div>
+                    <div class="window-content p-1 bg-white" id="list-weekly-tracks">
+                        <div class="p-2 text-center text-muted">Carregando...</div>
                     </div>
                 </div>
+            </div>
 
-                <!-- Top Artists Semana -->
-                <div class="window" style="flex: 1; min-width: 300px;">
+            <div class="col-md-6">
+                <div class="window mb-0">
+                    <div class="window-header">Top 5 Artistas (Hoje)</div>
+                    <div class="window-content p-1 bg-white" id="list-daily-artists">
+                        <div class="p-2 text-center text-muted">Carregando...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="window mb-0">
                     <div class="window-header">Top 5 Artistas (Semana)</div>
-                    <div class="window-content" id="list-weekly-artists" style="padding: 5px; background: white;">
-                        <div style="padding: 10px; text-align: center; color: #666;">Carregando...</div>
+                    <div class="window-content p-1 bg-white" id="list-weekly-artists">
+                        <div class="p-2 text-center text-muted">Carregando...</div>
                     </div>
                 </div>
             </div>
         </div>
-        <a href="https://tecoscrobble.sitedoboteco.com.br/" style="text-align: center; font-size: 11px;"><p>[ Quer ver mais detalhes? ]</p></a>
+
+        <p class="text-center fs-sm mt-3 mb-0">
+            <a href="https://tecoscrobble.sitedoboteco.com.br/">[ Quer ver mais detalhes? ]</a>
+        </p>
     </div>
 </div>
 
@@ -53,40 +55,38 @@ document.addEventListener('DOMContentLoaded', async () => {
         const res = await fetch('/api/users/music-top5/data', { credentials: 'include' });
         if (!res.ok) throw new Error('Falha ao carregar');
         const data = await res.json();
-        
+
         const renderTrack = (t, index) => `
-            <div style="display: flex; align-items: center; gap: 10px; padding: 5px; border-bottom: 1px dotted var(--retro-border-dark);">
-                <div style="font-weight: bold; font-size: 14px; width: 20px; text-align: center;">${index+1}</div>
-                <img src="${t.image || '/images/placeholder.webp'}" style="width: 40px; height: 40px; object-fit: cover; border: 1px solid var(--retro-border-dark);" alt="Capa">
-                <div style="flex: 1; overflow: hidden;">
-                    <div style="font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #000080;">${t.track}</div>
-                    <div style="font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333;">${t.artist}</div>
+            <div class="d-flex align-items-center gap-2 p-1" style="border-bottom: 1px dotted var(--border-dark);">
+                <div class="fw-bold fs-base text-center" style="width: 20px;">${index + 1}</div>
+                <img src="${t.image || '/images/placeholder.webp'}" width="40" height="40" class="border flex-shrink-0" alt="Capa">
+                <div class="flex-grow-1 overflow-hidden">
+                    <div class="fw-bold text-truncate" style="color: var(--color-accent);">${t.track}</div>
+                    <div class="fs-sm text-truncate text-muted">${t.artist}</div>
                 </div>
-                <div style="font-size: 11px; background: var(--retro-bg); padding: 2px 4px; border: 1px solid var(--retro-border-dark); white-space: nowrap;">${t.playcount} plays</div>
+                <span class="badge border text-dark fs-xs text-nowrap" style="background: var(--bg-page);">${t.playcount} plays</span>
             </div>
         `;
 
         const renderArtist = (a, index) => `
-            <div style="display: flex; align-items: center; gap: 10px; padding: 5px; border-bottom: 1px dotted var(--retro-border-dark);">
-                <div style="font-weight: bold; font-size: 14px; width: 20px; text-align: center;">${index+1}</div>
-                <img src="${a.image || '/images/placeholder.webp'}" style="width: 40px; height: 40px; object-fit: cover; border: 1px solid var(--retro-border-dark);" alt="Foto">
-                <div style="flex: 1; overflow: hidden;">
-                    <div style="font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #000080;">${a.artist}</div>
+            <div class="d-flex align-items-center gap-2 p-1" style="border-bottom: 1px dotted var(--border-dark);">
+                <div class="fw-bold fs-base text-center" style="width: 20px;">${index + 1}</div>
+                <img src="${a.image || '/images/placeholder.webp'}" width="40" height="40" class="border flex-shrink-0" alt="Foto">
+                <div class="flex-grow-1 overflow-hidden">
+                    <div class="fw-bold text-truncate" style="color: var(--color-accent);">${a.artist}</div>
                 </div>
-                <div style="font-size: 11px; background: var(--retro-bg); padding: 2px 4px; border: 1px solid var(--retro-border-dark); white-space: nowrap;">${a.playcount} plays</div>
+                <span class="badge border text-dark fs-xs text-nowrap" style="background: var(--bg-page);">${a.playcount} plays</span>
             </div>
         `;
 
         const renderList = (id, items, renderFn) => {
             const container = document.getElementById(id);
             if (!items || items.length === 0) {
-                container.innerHTML = '<div style="padding: 10px; text-align: center; color: #666;">Nenhum dado encontrado</div>';
+                container.innerHTML = '<div class="p-2 text-center text-muted">Nenhum dado encontrado</div>';
                 return;
             }
             container.innerHTML = items.map((item, i) => renderFn(item, i)).join('');
-            if(container.lastElementChild) {
-                container.lastElementChild.style.borderBottom = 'none';
-            }
+            if (container.lastElementChild) container.lastElementChild.style.borderBottom = 'none';
         };
 
         renderList('list-daily-tracks', data.daily.tracks, renderTrack);
@@ -96,14 +96,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (data.updatedAt) {
             const date = new Date(data.updatedAt);
-            const timeStr = date.toLocaleTimeString('pt-BR');
-            const dateStr = date.toLocaleDateString('pt-BR');
-            document.getElementById('musica-content').insertAdjacentHTML('beforeend', `<div style="text-align: center; font-size: 10px; color: #666;">Última atualização do cache: ${dateStr} às ${timeStr}</div>`);
+            document.getElementById('musica-content').insertAdjacentHTML(
+                'afterend',
+                `<div class="text-center fs-xs text-muted mt-2">Última atualização do cache: ${date.toLocaleDateString('pt-BR')} às ${date.toLocaleTimeString('pt-BR')}</div>`
+            );
         }
-
-    } catch(err) {
+    } catch (err) {
         console.error(err);
-        document.getElementById('musica-content').insertAdjacentHTML('beforebegin', '<div style="color: red; border: 1px solid red; background: #fee; padding: 10px; margin: 10px; text-align: center;">Erro ao carregar dados do BotecoAnalytics. Tente novamente mais tarde.</div>');
+        document.getElementById('musica-content').insertAdjacentHTML(
+            'beforebegin',
+            '<div class="alert alert-danger text-center">Erro ao carregar dados do BotecoAnalytics. Tente novamente mais tarde.</div>'
+        );
     }
 });
 </script>

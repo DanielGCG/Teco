@@ -2,143 +2,172 @@
 // PWA Push Notifications Setup
 // ==========================================
 
-const urlBase64ToUint8Array = (base64String) => {
-    const padding = '='.repeat((4 - base64String.length % 4) % 4);
-    const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
-    const rawData = window.atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-    for (let i = 0; i < rawData.length; ++i) {
-        outputArray[i] = rawData.charCodeAt(i);
-    }
-    return outputArray;
-};
+const isIos = () => /iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase());
+const isStandalone = () => navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+const supportsPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
-const isIos = () => {
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    return /iphone|ipad|ipod/.test(userAgent);
-};
-
-const isStandalone = () => {
-    return ('standalone' in window.navigator && window.navigator.standalone) || window.matchMedia('(display-mode: standalone)').matches;
+const urlBase64ToUint8Array = (str) => {
+    const base64 = (str + '='.repeat((4 - str.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+    return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
 };
 
 let swRegistration = null;
+window.isPushSubscribed = false;
+window.currentPushEndpoint = null;
 
-if ('serviceWorker' in navigator && 'PushManager' in window) {
-    window.addEventListener('load', async () => {
-        try {
-            // Registrando o SW para Push API
-            swRegistration = await navigator.serviceWorker.register('/sw.js');
-
-            if (Notification.permission === 'granted') {
-                subscribeUserToPush(swRegistration);
-            } else {
-                checkAndNagNotification();
-            }
-        } catch (error) {
-            console.error('Erro ao preparar as notificações no seu aparelho.', error);
-        }
-    });
-} else {
-    window.addEventListener('load', () => {
-        checkAndNagNotification();
-    });
+function setPushState(active, endpoint = null) {
+    window.isPushSubscribed = active;
+    window.currentPushEndpoint = active ? endpoint : null;
+    document.getElementById('enablePushBtn')?.style.setProperty('display', active ? 'none' : 'inline');
+    window.dispatchEvent(new CustomEvent('push-status-changed', { detail: { active, endpoint: window.currentPushEndpoint } }));
 }
 
-async function subscribeUserToPush(registration) {
+async function subscribeUserToPush(registration, forceSync = false) {
     try {
-        // Recupera a chave pública do backend
-        const response = await fetch('/api/push/vapidPublicKey', { credentials: 'same-origin' });
-        if (!response.ok) {
-            console.error('Erro ao conectar com o sistema de notificações.');
-            return;
-        }
+        let subscription = await registration.pushManager.getSubscription();
 
-        const data = await response.json();
-        const convertedVapidKey = urlBase64ToUint8Array(data.publicKey);
-
-        let subscription;
-        try {
-            // Subscreve com PushManager
+        if (!subscription) {
+            const resKey = await fetch('/api/push/vapidPublicKey', { credentials: 'same-origin' });
+            if (!resKey.ok) return setPushState(false);
+            const { publicKey } = await resKey.json();
             subscription = await registration.pushManager.subscribe({
                 userVisibleOnly: true,
-                applicationServerKey: convertedVapidKey
+                applicationServerKey: urlBase64ToUint8Array(publicKey)
             });
-        } catch (subError) {
-            console.warn('Erro ao subscrever. Tentando remover subscrição antiga...', subError);
-            // Se falhar (ex: VAPID key mudou), tenta remover a subscrição antiga
-            const existingSub = await registration.pushManager.getSubscription();
-            if (existingSub) {
-                await existingSub.unsubscribe();
-                console.log('Subscrição antiga removida. Tentando novamente...');
-                subscription = await registration.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: convertedVapidKey
-                });
-            } else {
-                throw subError;
-            }
+            forceSync = true;
         }
 
-        // Envia os detalhes da inscrição pro backend
+        if (!forceSync && sessionStorage.getItem('push_synced_endpoint') === subscription.endpoint) {
+            setPushState(true, subscription.endpoint);
+            return true;
+        }
+
         const resPush = await fetch('/api/push/subscribe', {
             method: 'POST',
-            body: JSON.stringify(subscription),
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin'
+            credentials: 'same-origin',
+            body: JSON.stringify(subscription)
         });
 
-        if (!resPush.ok) {
-            console.error('Não foi possível salvar este aparelho para receber avisos.');
-            document.getElementById('enablePushBtn')?.style.setProperty('display', 'inline');
-        } else {
-            console.log('Notificações ativadas com sucesso!');
-            document.getElementById('enablePushBtn')?.style.setProperty('display', 'none');
-        }
+        if (resPush.ok) sessionStorage.setItem('push_synced_endpoint', subscription.endpoint);
+        setPushState(resPush.ok, subscription.endpoint);
+        return resPush.ok;
     } catch (error) {
-        console.error('Falha ao ativar as notificações no seu navegador.', error);
-        document.getElementById('enablePushBtn')?.style.setProperty('display', 'inline');
+        console.error('Falha ao ativar notificações push:', error);
+        setPushState(false);
+        return false;
     }
 }
 
 window.requestPushNotification = async function () {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        if (isIos() && !isStandalone()) {
-            mostrarModalAviso('Para receber notificações no iPhone, você precisa primeiro adicionar este site à sua Tela de Início. Toque no botão de compartilhar e depois em "Adicionar à Tela de Início".');
-        } else {
-            mostrarModalAviso('Seu navegador não suporta notificações Push.');
+    if (!supportsPush()) {
+        const msg = isIos() && !isStandalone()
+            ? 'Para receber notificações no iPhone, adicione o site à Tela de Início (botão Compartilhar -> Adicionar à Tela de Início).'
+            : 'Seu navegador não suporta notificações Push.';
+        await alert(msg);
+        return false;
+    }
+
+    if (Notification.permission === 'denied') {
+        await alert('As notificações estão bloqueadas neste navegador. Libere a permissão nas configurações do navegador para ativar.');
+        return false;
+    }
+
+    try {
+        if (!swRegistration) swRegistration = await navigator.serviceWorker.register('/sw.js');
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+            await alert('Você negou a permissão. Para ativar depois, libere as notificações nas configurações do navegador.');
+            setPushState(false);
+            return false;
         }
-        return;
-    }
 
-    if (!swRegistration) {
-        swRegistration = await navigator.serviceWorker.register('/sw.js');
-    }
-
-    const permission = await Notification.requestPermission();
-    if (permission === 'granted') {
-        await subscribeUserToPush(swRegistration);
-        mostrarModalAviso('Notificações ativadas com sucesso!');
-    } else {
-        mostrarModalAviso('Você negou a permissão. Para ativar, você precisa ir nas configurações do seu navegador ou aparelho e permitir notificações para este site.');
+        const ok = await subscribeUserToPush(swRegistration, true);
+        await alert(ok ? 'Notificações ativadas com sucesso!' : 'Não foi possível salvar a assinatura push neste navegador.', !ok);
+        return ok;
+    } catch (err) {
+        console.error('Erro ao solicitar permissão push:', err);
+        await alert('Erro ao ativar notificações push.', true);
+        return false;
     }
 };
 
-function checkAndNagNotification() {
-    document.getElementById('enablePushBtn')?.style.setProperty('display', 'inline');
+async function promptPushAfterLogin() {
+    if (sessionStorage.getItem('prompt_push_on_login') !== '1') return;
+    sessionStorage.removeItem('prompt_push_on_login');
 
-    if (!('Notification' in window)) {
+    if (!supportsPush()) {
         if (isIos() && !isStandalone()) {
-            setTimeout(() => {
-                mostrarModalAviso('Ei! Você está no iPhone. Para receber notificações, adicione o Site do Boteco à sua Tela de Início (botão compartilhar -> Adicionar à Tela de Início).');
-            }, 2000);
+            await alert('Para receber notificações e poder cutucar no iPhone, adicione o site à Tela de Início (Compartilhar -> Adicionar à Tela de Início).');
         }
         return;
     }
 
-    if (Notification.permission !== 'granted') {
-        setTimeout(() => {
-            mostrarModalAviso('Ei! Você ainda não ativou as notificações. Ativa ai bbzinho. <br><br> <button onclick="requestPushNotification(); fecharModalAviso();" style="margin-top:10px; padding: 5px 10px; cursor: pointer;">Ativar Notificações Agora</button>');
-        }, 2000);
+    if (Notification.permission === 'denied') {
+        await alert('As notificações push estão bloqueadas neste navegador. Libere-as nas configurações do navegador para receber avisos e poder cutucar outros usuários.');
+    } else if (Notification.permission === 'default') {
+        const wants = await confirm('Ative as notificações push para receber avisos e poder cutucar outros usuários. Deseja ativar agora?');
+        if (wants) await window.requestPushNotification();
     }
 }
+
+window.getActivePushEndpoint = async function () {
+    if (!supportsPush() || Notification.permission !== 'granted') {
+        const oldEndpoint = window.currentPushEndpoint || sessionStorage.getItem('push_synced_endpoint');
+        sessionStorage.removeItem('push_synced_endpoint');
+        setPushState(false, null);
+        if (oldEndpoint) {
+            fetch('/api/push/unsubscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ endpoint: oldEndpoint })
+            }).catch(() => {});
+        }
+        return null;
+    }
+    try {
+        if (!swRegistration) swRegistration = await navigator.serviceWorker.register('/sw.js');
+        const sub = await swRegistration.pushManager.getSubscription();
+        if (!sub) {
+            setPushState(false, null);
+            return null;
+        }
+        return sub.endpoint;
+    } catch {
+        setPushState(false, null);
+        return null;
+    }
+};
+
+function watchPermissionChanges() {
+    if (!navigator.permissions?.query) return;
+    navigator.permissions.query({ name: 'notifications' }).then((status) => {
+        status.onchange = async () => {
+            if (Notification.permission === 'granted' && swRegistration) {
+                await subscribeUserToPush(swRegistration);
+            } else {
+                await window.getActivePushEndpoint();
+            }
+        };
+    }).catch(() => {});
+}
+
+window.addEventListener('load', async () => {
+    watchPermissionChanges();
+    if (supportsPush()) {
+        try {
+            swRegistration = await navigator.serviceWorker.register('/sw.js');
+            if (Notification.permission === 'granted') {
+                await subscribeUserToPush(swRegistration);
+                sessionStorage.removeItem('prompt_push_on_login');
+                return;
+            }
+        } catch (err) {
+            console.error('Erro ao registrar Service Worker:', err);
+        }
+    }
+
+    setPushState(false);
+    promptPushAfterLogin();
+});

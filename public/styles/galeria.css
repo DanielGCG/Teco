@@ -37,8 +37,8 @@ main.container-glass {
 }
 
 .grid-highlight {
-    background-color: rgba(13, 110, 253, 0.2);
-    border: 2px dashed #0d6efd;
+    background-color: rgba(25, 118, 210, 0.2);
+    border: 2px dashed var(--color-info);
     border-radius: var(--gallery-radius, 16px);
     pointer-events: none;
     z-index: 5;
@@ -159,15 +159,15 @@ main.container-glass {
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: #dc3545;
-    color: white;
+    background-color: var(--color-danger);
+    color: var(--text-inverse);
     border: none;
-    transition: background-color 0.2s;
+    transition: filter var(--transition);
 }
 
 .btn-delete:hover {
-    background-color: #bb2d3b;
-    color: white;
+    filter: brightness(0.9);
+    color: var(--text-inverse);
 }
 
 .edit-overlay {
@@ -178,17 +178,6 @@ main.container-glass {
     gap: 3px;
     z-index: 1010;
     transform: translateY(-6px) scale(0.98);
-}
-
-.btn-xs {
-    padding: 2px 5px;
-    font-size: 1rem;
-    line-height: 1;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 32px;
 }
 
 .resize-handle {

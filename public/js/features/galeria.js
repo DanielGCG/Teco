@@ -24,10 +24,6 @@ const GaleriaManager = {
     draggedItemDims: null,
     originalDataItems: null,
 
-    debouncedSearchUsers: Utils.debounce(function() {
-        GaleriaManager.searchUsers();
-    }, 300),
-
     async init() {
         const mainEl = document.getElementById('conteudo-principal');
         if (!mainEl) return;
@@ -58,12 +54,14 @@ const GaleriaManager = {
         this.setupEventListeners();
         this.setupDragAndDrop();
 
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('#search-user-input') && !e.target.closest('#search-results')) {
-                const results = document.getElementById('search-results');
-                if (results) results.style.display = 'none';
-            }
-        });
+        if (typeof UIUtils !== 'undefined') {
+            UIUtils.attachUserSearch(
+                document.getElementById('search-user-input'),
+                document.getElementById('search-results'),
+                (u) => this.addCollaborator(u.publicid, u.username),
+                { minLength: 2 }
+            );
+        }
     },
 
     copiarLink() {
@@ -224,10 +222,10 @@ const GaleriaManager = {
 
         if (!this.data.items?.length) {
             grid.innerHTML = `
-                <div class="col-12 text-center py-5 grid-full-width" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 200px; background: rgba(255, 255, 255, 0.1); border-radius: 12px; border: 2px dashed rgba(0, 0, 0, 0.2); margin: 20px;">
-                    <h3 style="margin: 0 0 10px 0; opacity: 0.8;">Sua galeria está vazia</h3>
-                    <p style="opacity: 0.7; margin-bottom: 20px;">Comece a adicionar fotos, vídeos ou áudios para dar vida a sua galeria.</p>
-                    <button class="window-btn" onclick="GaleriaManager.openUploadModal()" style="font-size: 16px; padding: 10px 20px; cursor: pointer;">+ Adicionar Mídia</button>
+                <div class="col-12 text-center py-5 grid-full-width d-flex flex-column align-items-center justify-content-center m-3" style="min-height: 200px; background: rgba(255, 255, 255, 0.15); border: 2px dashed rgba(0, 0, 0, 0.25);">
+                    <h3 class="mt-0 mb-2 opacity-75">Sua galeria está vazia</h3>
+                    <p class="opacity-75 mb-3">Comece a adicionar fotos, vídeos ou áudios para dar vida a sua galeria.</p>
+                    <button class="btn btn-primary fw-bold" onclick="GaleriaManager.openUploadModal()"><i class="bi bi-plus-lg"></i> Adicionar Mídia</button>
                 </div>
             `;
             return;
@@ -286,15 +284,15 @@ const GaleriaManager = {
                 : `GaleriaManager.openMedia('${safeUrl}', '${type}', '${safeName}', '${previewSrc || ''}', \`${(item.textbody || '').replace(/`/g, '\\`')}\`)`;
 
             const editControls = this.editMode ? `
-                <div class="edit-overlay" style="display: flex; gap: 5px;">
-                    <button type="button" class="window-btn" title="Editar" onclick="event.stopPropagation(); GaleriaManager.openEditItem('${item.publicid}')">
+                <div class="edit-overlay d-flex gap-1">
+                    <button type="button" class="btn btn-sm" title="Editar" onclick="event.stopPropagation(); GaleriaManager.openEditItem('${item.publicid}')">
                         Editar
                     </button>
-                    <button type="button" class="window-btn" title="Excluir" onclick="event.stopPropagation(); GaleriaManager.deleteItem('${item.publicid}')" style="color: red; font-weight: bold;">
+                    <button type="button" class="btn btn-danger btn-sm fw-bold" title="Excluir" onclick="event.stopPropagation(); GaleriaManager.deleteItem('${item.publicid}')">
                         X
                     </button>
                 </div>
-                <div class="resize-handle window-btn" data-id="${item.publicid}" title="Redimensionar" style="display: flex; align-items: center; justify-content: center; padding: 2px 6px; font-weight: bold; background: #c0c0c0; border: 2px outset #fff; border-bottom: 2px solid #555; border-right: 2px solid #555; position: absolute; bottom: 5px; right: 5px; cursor: nwse-resize; width: auto; height: auto; border-radius: 0;">
+                <div class="resize-handle btn btn-xs" data-id="${item.publicid}" title="Redimensionar" style="position: absolute; bottom: 5px; right: 5px; cursor: nwse-resize; width: auto; height: auto;">
                     &#8690;
                 </div>
             ` : '';
@@ -362,10 +360,10 @@ const GaleriaManager = {
                     current.style.display = '';
                     current.innerHTML = `
                         <div class="d-flex align-items-center gap-2">
-                            <img src="${actualCoverUrl}" style="max-height:80px; max-width:120px; object-fit:cover; border-radius:8px;"/>
-                            <div style="flex: 1;">
-                                <div style="font-size: 11px; color: gray;">Capa Atual</div>
-                                <div style="margin-top: 5px;"><button type="button" onclick="GaleriaManager.markRemoveCover('${item.publicid}')" style="color: red; border: 1px solid red; background: transparent; border-radius: 4px; padding: 2px 5px; cursor: pointer;">Remover Capa</button></div>
+                            <img src="${actualCoverUrl}" style="max-height: 80px; max-width: 120px; object-fit: cover;" class="border"/>
+                            <div class="flex-grow-1">
+                                <div class="fs-sm text-muted">Capa Atual</div>
+                                <div class="mt-1"><button type="button" class="btn btn-danger btn-xs" onclick="GaleriaManager.markRemoveCover('${item.publicid}')">Remover Capa</button></div>
                             </div>
                         </div>`;
                 } else {
@@ -705,7 +703,7 @@ const GaleriaManager = {
             content = `<div class="window-content" style="background: var(--gallery-card-bg, #ffffff); color: inherit; padding: 20px; font-size: 16px; border: 2px inset white; max-width: 600px; max-height: 80vh; overflow-y: auto; overflow-x: hidden; text-align: left; word-break: break-word; white-space: pre-wrap;">${Utils.escapeHtml(textBody)}</div>`;
         }
         else if (type === 'link') {
-            content = `<div class="window-content" style="background: var(--retro-window-bg); padding: 20px; font-size: 16px; border: 2px inset white;"><a href="${url}" target="_blank">Acessar Link Externo</a></div>`;
+            content = `<div class="window-content bg-white bevel-in p-3 fs-lg"><a href="${url}" target="_blank">Acessar Link Externo</a></div>`;
         }
         else content = `<img src="${url}" class="img-fluid rounded shadow" style="max-height:80vh">`;
 
@@ -809,40 +807,6 @@ const GaleriaManager = {
         };
         this.applyStyles(s);
     },
-
-    async searchUsers() {
-        const q = document.getElementById('search-user-input')?.value;
-        const results = document.getElementById('search-results');
-        if (!results) return;
-
-        if (!q || q.trim().length < 2) {
-            results.style.display = 'none';
-            results.innerHTML = '';
-            return;
-        }
-
-        try {
-            const res = await fetch(`/api/users/buscar?limit=20&q=${encodeURIComponent(q)}`);
-            const json = await res.json();
-            const list = json.users || [];
-            if (list.length > 0) {
-                results.innerHTML = list.map(u => `
-                    <div style="padding: 5px; border-bottom: 1px solid #eee; cursor: pointer; font-size: 11px;" 
-                         onclick="GaleriaManager.addCollaborator('${u.publicid}', '${u.username}')">
-                        <img src="${u.profileimage}" style="vertical-align: middle; width: 20px; height: 20px; margin-right: 5px; border: 1px solid #ccc; object-fit: cover;">
-                        <b style="color: black;">${u.username}</b>
-                    </div>
-                `).join('');
-            } else {
-                results.innerHTML = '<div style="padding: 10px; font-size: 11px; color: #666;">Nenhum usuário...</div>';
-            }
-            results.style.display = 'block';
-        } catch (err) { console.error(err); }
-    },
-
-    debouncedSearchUsers: Utils.debounce(function() {
-        this.searchUsers();
-    }, 300),
 
     addCollaborator(id, name) {
         if (!this.collaborators.find(c => c.publicid === id)) {
@@ -1097,8 +1061,12 @@ const GaleriaManager = {
         await GaleriaManager.apiDelete(`/api/galeria/${GaleriaManager.galleryId}/item/${id}`, id);
         try {
             const modalEl = document.getElementById('modalEditItem');
+            const backdrop = document.getElementById('modalBackdrop');
             const currentId = document.getElementById('edit-item-id')?.value;
-            if (modalEl && currentId && currentId === id) { bootstrap.Modal.getInstance(modalEl)?.hide(); }
+            if (modalEl && currentId && currentId === id) {
+                modalEl.style.display = 'none';
+                if (backdrop) backdrop.style.display = 'none';
+            }
         } catch (e) {}
     },
     deleteGallery: async () => { if (await Utils.confirm('Excluir a galeria INTEIRA?')) GaleriaManager.apiDelete(`/api/galeria/${GaleriaManager.galleryId}`, null, '/galerias'); },

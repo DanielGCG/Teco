@@ -3,29 +3,79 @@
 
 <div class="window mt-3">
     <div class="window-header">
-        <span class="window-title">Blogs</span>
-        <nav style="float: right;">
-            <select id="blogFilter" class="dropdown" onchange="changeFilter()" style="margin-right: 10px;">
+        <span id="blogs-window-title">Blogs</span>
+        <nav class="d-flex align-items-center gap-2">
+            <select id="blogFilter" class="form-select form-select-sm py-0" style="width: auto;" onchange="changeFilter()">
                 <option value="all">Todos</option>
                 <option value="following">Seguindo</option>
             </select>
-            <a href="/blog/new" style="color: white; text-decoration: none; font-size: 11px;">[Novo Artigo]</a>
+            <a href="/blog/new">[Nova Publicação]</a>
         </nav>
     </div>
-    <div class="window-content" style="padding: 10px;">
-        <div id="pagination-top" style="margin-bottom: 10px; display: none;"></div>
-        <div id="lista-blogs" style="display: flex; flex-direction: column; gap: 10px;">
-            <div style="text-align: center; color: gray;">Carregando...</div>
+    <div class="window-content">
+        <form class="d-flex gap-1 mb-2" onsubmit="event.preventDefault(); buscarAutor();">
+            <div class="position-relative flex-grow-1">
+                <input type="search" id="authorSearch" class="form-control form-control-sm" placeholder="Buscar por @autor..." autocomplete="off">
+                <div id="authorSuggestions" class="window user-search-dropdown"></div>
+            </div>
+            <button type="submit" class="btn btn-sm fw-bold">Buscar</button>
+            <button type="button" id="btn-clear-author" class="btn btn-sm" style="display: none;" onclick="limparAutor()">Limpar</button>
+        </form>
+        <div id="pagination-top" class="mb-2" style="display: none;"></div>
+        <div id="lista-blogs" class="d-flex flex-column gap-2">
+            <div class="text-center text-muted">Carregando...</div>
         </div>
-        <div id="pagination-bottom" style="margin-top: 10px; display: none;"></div>
+        <div id="pagination-bottom" class="mt-2" style="display: none;"></div>
     </div>
 </div>
 
 <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    let authorFilter = urlParams.get('autor') || '';
+    let authorLabel = urlParams.get('nome') || authorFilter;
     let currentPage = 1;
     let currentFilter = 'all';
 
-    document.addEventListener('DOMContentLoaded', carregarBlogs);
+    function syncAuthorUI() {
+        const hasAuthor = !!authorFilter;
+        document.getElementById('blogs-window-title').textContent = hasAuthor ? `Blogs de ${authorLabel}` : 'Blogs';
+        document.getElementById('blogFilter').style.display = hasAuthor ? 'none' : '';
+        document.getElementById('btn-clear-author').style.display = hasAuthor ? '' : 'none';
+    }
+
+    function buscarAutor() {
+        const val = document.getElementById('authorSearch').value.trim();
+        authorFilter = val;
+        authorLabel = val;
+        currentPage = 1;
+        syncAuthorUI();
+        carregarBlogs();
+    }
+
+    function limparAutor() {
+        authorFilter = '';
+        authorLabel = '';
+        document.getElementById('authorSearch').value = '';
+        history.replaceState(null, '', '/blogs');
+        currentPage = 1;
+        syncAuthorUI();
+        carregarBlogs();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const searchInput = document.getElementById('authorSearch');
+        if (authorFilter) searchInput.value = authorLabel;
+        UIUtils.attachUserSearch(searchInput, document.getElementById('authorSuggestions'), (u) => {
+            authorFilter = u.publicid;
+            authorLabel = u.username;
+            searchInput.value = u.username;
+            currentPage = 1;
+            syncAuthorUI();
+            carregarBlogs();
+        });
+        syncAuthorUI();
+        carregarBlogs();
+    });
 
     function changeFilter() {
         currentFilter = document.getElementById('blogFilter').value;
@@ -44,16 +94,17 @@
 
     async function carregarBlogs() {
         try {
-            const res = await fetch(`/api/blog?page=${currentPage}&limit=20&filter=${currentFilter}`);
+            const authorQuery = authorFilter ? `&author=${encodeURIComponent(authorFilter)}` : '';
+            const res = await fetch(`/api/blog?page=${currentPage}&limit=20&filter=${currentFilter}${authorQuery}`);
             const data = await res.json();
-            
+
             if (data.success) {
                 const container = document.getElementById('lista-blogs');
                 const pagTop = document.getElementById('pagination-top');
                 const pagBottom = document.getElementById('pagination-bottom');
-                
+
                 if (data.blogs.length === 0) {
-                    container.innerHTML = '<div style="text-align: center; color: gray; padding: 20px;">Nenhum artigo encontrado.</div>';
+                    container.innerHTML = '<div class="text-center text-muted p-4">Nenhum artigo encontrado.</div>';
                     pagTop.style.display = 'none';
                     pagBottom.style.display = 'none';
                     return;
@@ -62,7 +113,7 @@
                 container.innerHTML = data.blogs.map(b => {
                     const rawContent = processCustomTags(b.content);
                     const htmlContent = DOMPurify.sanitize(marked.parse(rawContent));
-                    
+
                     if (b.fontfamily && b.fontfamily !== 'Inter') {
                         if (!b.fontfamily.toLowerCase().includes('comic sans')) {
                             const fontId = 'font-' + b.fontfamily.replace(/\s+/g, '-');
@@ -79,14 +130,13 @@
                     return `
                     <div class="window blog-list-card" style="
                         ${b.backgroundurl ? `background-image: url('${b.backgroundurl}'); background-size: ${b.backgroundfill === 'repeat' ? 'auto' : 'cover'}; background-repeat: ${b.backgroundfill === 'repeat' ? 'repeat' : 'no-repeat'};` : ''}
-                        background-color: ${b.backgroundcolor || '#f4f4f4'};
-                        color: ${b.fontcolor || '#000000'};
-                        font-family: ${b.fontfamily ? (b.fontfamily.toLowerCase().includes('comic sans') ? `'Comic Sans MS', 'Comic Sans', 'Chalkboard SE', 'Comic Neue', cursive` : `'${b.fontfamily}', sans-serif`) : 'var(--retro-font-family)'};
+                        background-color: ${b.backgroundcolor || 'var(--bg-muted)'};
+                        color: ${b.fontcolor || 'var(--text-primary)'};
+                        font-family: ${b.fontfamily ? (b.fontfamily.toLowerCase().includes('comic sans') ? `'Comic Sans MS', 'Comic Sans', 'Chalkboard SE', 'Comic Neue', cursive` : `'${b.fontfamily}', sans-serif`) : 'var(--font-main)'};
                     ">
-                        <!-- Coluna do Autor -->
                         <div class="blog-author">
                             <div class="blog-author-profile">
-                                <img src="${b.author.profileimage || '/images/default_avatar.png'}" alt="Avatar" style="width: 48px; height: 48px; border: 1px solid var(--retro-border-dark); margin: 5px 0; object-fit: cover; cursor: pointer;" onclick="window.location.href='/${b.author.username}'">
+                                <img src="${b.author.profileimage || '/images/default_avatar.png'}" alt="Avatar" width="48" height="48" class="border my-1" style="cursor: pointer;" onclick="window.location.href='/${b.author.username}'">
                                 <div class="blog-author-name-date">
                                     <strong style="cursor: pointer;" onclick="window.location.href='/${b.author.username}'">${b.author.username}</strong>
                                     <div class="blog-author-date">
@@ -99,8 +149,7 @@
                                 <div><span>${b.applausecount || 0}</span> aplausos</div>
                             </div>
                         </div>
-                        
-                        <!-- Coluna do Conteúdo -->
+
                         <div class="blog-list-content" onclick="window.location.href='/blog/${b.publicid}'">
                             <div class="markdown-preview markdown-body blog-list-preview">
                                 ${htmlContent}
@@ -113,14 +162,12 @@
                     `;
                 }).join('');
 
-                // Render pagination matching cartinhas design
-                let pagHTML = '';
                 if (data.totalPages > 1) {
-                    const btnAnt = `<button class="window-btn" onclick="irParaPagina(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>&lt; Ant</button>`;
-                    const btnProx = `<button class="window-btn" onclick="irParaPagina(${currentPage + 1})" ${currentPage >= data.totalPages ? 'disabled' : ''}>Prox &gt;</button>`;
-                    const spanPag = `<span style="font-size: 11px;">Pág ${currentPage}/${data.totalPages}</span>`;
-                    pagHTML = `<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 5px 0;">${btnAnt}${spanPag}${btnProx}</div>`;
-                    
+                    const btnAnt = `<button class="btn btn-sm" onclick="irParaPagina(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>&lt; Ant</button>`;
+                    const btnProx = `<button class="btn btn-sm" onclick="irParaPagina(${currentPage + 1})" ${currentPage >= data.totalPages ? 'disabled' : ''}>Prox &gt;</button>`;
+                    const spanPag = `<span class="fs-sm">Pág ${currentPage}/${data.totalPages}</span>`;
+                    const pagHTML = `<div class="d-flex align-items-center justify-content-between gap-2 my-1">${btnAnt}${spanPag}${btnProx}</div>`;
+
                     pagTop.innerHTML = pagHTML;
                     pagBottom.innerHTML = pagHTML;
                     pagTop.style.display = 'block';
@@ -132,7 +179,7 @@
             }
         } catch (err) {
             console.error('Erro ao carregar blogs:', err);
-            document.getElementById('lista-blogs').innerHTML = '<div style="color: red; text-align: center;">Erro ao carregar artigos.</div>';
+            document.getElementById('lista-blogs').innerHTML = '<div class="text-danger text-center">Erro ao carregar artigos.</div>';
         }
     }
 </script>
@@ -142,126 +189,11 @@
         -webkit-mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
         mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
     }
-
-    .blog-list-card {
-        margin-bottom: 0;
-        display: flex;
-        flex-direction: row;
-        padding: 0;
-    }
-    
-    .blog-author {
-        width: 120px;
-        min-width: 120px;
-        box-sizing: border-box;
-        overflow-wrap: break-word;
-        word-break: break-word;
-        border-right: 1px solid var(--retro-border-light);
-        background: var(--retro-sidebar-bg, #f4f4f4);
-        padding: 10px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-    }
-    
-    .blog-author-profile {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-    }
-    
-    .blog-author-name-date {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-    }
-    
-    .blog-author-date {
-        font-size: 10px;
-        color: var(--retro-border-dark);
-        line-height: 1.2;
-    }
-    
-    .blog-author-meta-box {
-        margin-top: 15px; 
-        font-size: 10px; 
-        color: var(--retro-border-dark); 
-        border-top: 1px dashed var(--retro-border-dark); 
-        padding-top: 10px; 
-        width: 100%;
-    }
-    
-    @media (max-width: 600px) {
-        .blog-list-card {
-            flex-direction: column;
-        }
-        .blog-author {
-            width: 100%;
-            min-width: auto;
-            border-right: none;
-            border-bottom: 1px solid var(--retro-border-light);
-            flex-direction: row;
-            justify-content: space-between;
-        }
-        .blog-author-profile {
-            flex-direction: row;
-            text-align: left;
-            align-items: center;
-            gap: 10px;
-        }
-        .blog-author-name-date {
-            align-items: flex-start;
-        }
-        .blog-author-meta-box {
-            margin-top: 0;
-            border-top: none;
-            border-left: 1px dashed var(--retro-border-dark);
-            padding-top: 0;
-            padding-left: 10px;
-            width: auto;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            text-align: right;
-        }
-    }
-    
-
-    
-    .blog-list-content {
-        padding: 10px;
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        cursor: pointer;
-    }
-    
-    .blog-list-preview {
-        margin: 0;
-        font-size: 0.85em;
-        flex: 1;
-        line-height: 1.4;
-        overflow: hidden;
-        max-height: 10em;
-        background: transparent;
-        color: inherit;
-        font-family: inherit;
-        position: relative;
-    }
-    
-    .blog-list-readmore {
-        margin-top: 10px;
-        text-align: right;
-        font-size: 11px;
-    }
-    
-    .blog-list-readmore a {
-        color: inherit;
-        text-decoration: underline;
-    }
-    .markdown-preview img { display: none; } /* Ocultar imagens no preview */
-    .markdown-preview h1, .markdown-preview h2, .markdown-preview h3 { font-size: 14px; margin: 0 0 5px 0; font-weight: bold; border-bottom: none; }
+    .blog-list-content { padding: 10px; flex: 1; display: flex; flex-direction: column; overflow: hidden; cursor: pointer; }
+    .blog-list-preview { margin: 0; font-size: 0.85em; flex: 1; line-height: 1.4; overflow: hidden; max-height: 10em; background: transparent; color: inherit; font-family: inherit; }
+    .blog-list-readmore { margin-top: 10px; text-align: right; font-size: var(--fs-sm); }
+    .blog-list-readmore a { color: inherit; text-decoration: underline; }
+    .markdown-preview img { display: none; }
+    .markdown-preview h1, .markdown-preview h2, .markdown-preview h3 { font-size: var(--fs-base); margin: 0 0 5px 0; font-weight: bold; }
     .markdown-preview p { margin: 0 0 5px 0; }
 </style>

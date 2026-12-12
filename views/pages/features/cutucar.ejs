@@ -1,38 +1,37 @@
 <article class="window">
     <header class="window-header">
         <span>Cutucar</span>
-        <nav style="float: right;">
-            <a href="/" style="color: white; text-decoration: none; font-size: 10px;">[Voltar]</a>
-        </nav>
+        <a href="/">[Voltar]</a>
     </header>
-    <section class="window-content" style="background: var(--retro-bg);">
-    
-        <aside style="margin-top: 10px; padding: 5px; border: 1px dashed #808080; background: #ffffcc; font-size: 11px;">
+    <section class="window-content">
+        <aside class="alert alert-info">
             <b>Dica:</b> Você tem direito a 20 cutucadas individuais por hora e 1 cutucar geral por hora!
         </aside>
 
-        <form id="cutucarForm" style="margin-top: 10px;">
-            <fieldset style="position: relative; margin-bottom: 15px;">
+        <div id="push-required-alert" class="alert alert-danger d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span><b>Notificações obrigatórias:</b> Ative as notificações push neste navegador para poder cutucar outras pessoas.</span>
+            <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="requestPushNotification()">Ativar Notificações</button>
+        </div>
+
+        <form id="cutucarForm" class="mt-2">
+            <fieldset class="position-relative">
                 <legend>Cutucada Individual (<span id="individualCounter"><%= remainingNormalCutucadas %></span> restantes nesta hora)</legend>
-                
-                <div style="margin-bottom: 10px; position: relative;">
-                    <label style="display: block; font-size: 11px; margin-bottom: 3px;">Para quem?</label>
-                    <input type="text" id="destinatario" placeholder="Digite o nome do usuário..." autocomplete="off"
-                        style="width: 100%; box-sizing: border-box;">
+
+                <div class="mb-2 position-relative">
+                    <label for="destinatario" class="form-label fs-sm mb-1">Para quem?</label>
+                    <input type="text" id="destinatario" class="form-control form-control-sm" placeholder="Digite o nome do usuário..." autocomplete="off">
                     <input type="hidden" id="destinatarioId">
-                    
-                    <div id="sugestoesUsuarios" class="window"
-                        style="display: none; position: absolute; width: 100%; z-index: 100; max-height: 150px; overflow-y: auto; background: white; top: 100%; left: 0;">
-                    </div>
+
+                    <div id="sugestoesUsuarios" class="window user-search-dropdown"></div>
                 </div>
 
-                <div style="margin-bottom: 10px;">
-                    <label style="display: block; font-size: 11px; margin-bottom: 3px;">Mensagem</label>
-                    <textarea id="mensagem" name="mensagem" style="width: 100%; box-sizing: border-box; resize: vertical;" rows="2" placeholder="Deixe uma mensagem (opcional)..."></textarea>
+                <div class="mb-2">
+                    <label for="mensagem" class="form-label fs-sm mb-1">Mensagem</label>
+                    <textarea id="mensagem" name="mensagem" class="form-control form-control-sm" rows="2" placeholder="Deixe uma mensagem (opcional)..."></textarea>
                 </div>
-                
-                <footer style="margin-top: 10px; text-align: right;">
-                    <button type="submit" style="font-weight: bold;" <%= remainingNormalCutucadas <= 0 ? 'disabled' : '' %>>Cutucar</button>
+
+                <footer class="text-end">
+                    <button type="submit" id="btn-cutucar" class="btn btn-primary btn-sm fw-bold" disabled>Cutucar</button>
                 </footer>
             </fieldset>
         </form>
@@ -40,161 +39,137 @@
         <form id="cutucarGeralForm">
             <fieldset>
                 <legend>Cutucar Geral (<%= remainingGlobalCutucadas %> restante(s) nesta hora)</legend>
-                
-                <div style="margin-bottom: 10px;">
-                    <label style="display: block; font-size: 11px; margin-bottom: 3px;">Mensagem para todos do servidor</label>
-                    <textarea id="mensagemGeral" name="mensagemGeral" style="width: 100%; box-sizing: border-box; resize: vertical;" rows="2" placeholder="Deixe uma mensagem (opcional)..."></textarea>
+
+                <div class="mb-2">
+                    <label for="mensagemGeral" class="form-label fs-sm mb-1">Mensagem para todos do servidor</label>
+                    <textarea id="mensagemGeral" name="mensagemGeral" class="form-control form-control-sm" rows="2" placeholder="Deixe uma mensagem (opcional)..."></textarea>
                 </div>
-                
-                <footer style="margin-top: 10px; text-align: right;">
-                    <button type="submit" style="font-weight: bold;" <%= remainingGlobalCutucadas <= 0 ? 'disabled' : '' %>>Cutucar Geral</button>
+
+                <footer class="text-end">
+                    <button type="submit" id="btn-cutucar-geral" class="btn btn-primary btn-sm fw-bold" disabled>Cutucar Geral</button>
                 </footer>
             </fieldset>
         </form>
 
-        <fieldset style="margin-top: 20px;">
+        <fieldset class="mt-3 mb-0">
             <legend>Histórico Global de Cutucadas</legend>
-            <div id="historyContainer" style="max-height: 350px; overflow-y: auto; background: #fff; border: 1px solid var(--retro-border-dark); padding: 10px;">
-                <ul id="historyList" style="list-style: none; padding: 0; margin: 0; font-size: 11px; word-break: break-word; overflow-wrap: break-word;">
-                    <!-- Cutucadas injetadas via JS -->
-                </ul>
-                <div id="historyLoading" style="text-align: center; margin-top: 10px; color: gray;">Carregando...</div>
+            <div id="historyContainer" class="bg-white bevel-in p-2 overflow-auto" style="max-height: 350px;">
+                <ul id="historyList" class="list-unstyled m-0 p-0 fs-sm text-break"></ul>
+                <div id="historyLoading" class="text-center mt-2 text-muted fs-sm">Carregando...</div>
             </div>
         </fieldset>
-
     </section>
 </article>
 
 <script>
-    // == LÓGICA DE BUSCA DE USUÁRIO ==
-    let timeoutBusca = null;
-    const inputDestinatario = document.getElementById('destinatario');
-    const inputHidden = document.getElementById('destinatarioId');
-    const divSugestoes = document.getElementById('sugestoesUsuarios');
+    let hasPushEnabled = !!window.isPushSubscribed;
+    let remainingNormal = <%= remainingNormalCutucadas %>;
+    let remainingGlobal = <%= remainingGlobalCutucadas %>;
 
-    inputDestinatario.addEventListener('input', () => {
-        clearTimeout(timeoutBusca);
-        timeoutBusca = setTimeout(() => buscarUsuarios(inputDestinatario.value), 300);
-    });
-
-    async function buscarUsuarios(q) {
-        if (!q.trim()) {
-            divSugestoes.style.display = 'none';
-            return;
-        }
-        
-        try {
-            const res = await fetch(`/api/users/buscar?limit=20&q=${encodeURIComponent(q)}`);
-            const data = await res.json();
-            const users = data.users || [];
-            
-            if (users.length === 0) {
-                divSugestoes.innerHTML = '<div style="padding: 10px; font-size: 11px; color: #666;">Nenhum usuário...</div>';
-            } else {
-                divSugestoes.innerHTML = users.map(u => `
-                    <div style="padding: 5px; border-bottom: 1px solid #eee; cursor: pointer; font-size: 11px;" 
-                         onclick="selecionarUsuario('${u.publicid}', '${u.username}')">
-                        <img src="${u.profileimage}" style="vertical-align: middle; width: 20px; height: 20px; margin-right: 5px; border: 1px solid #ccc; object-fit: cover;">
-                        <b style="color: black;">${u.username}</b>
-                    </div>
-                `).join('');
-            }
-            divSugestoes.style.display = 'block';
-        } catch(e) {
-            console.error("Erro na busca de usuários", e);
-        }
+    function syncPushGate(active) {
+        hasPushEnabled = !!active;
+        const alertBox = document.getElementById('push-required-alert');
+        if (alertBox) alertBox.style.setProperty('display', hasPushEnabled ? 'none' : 'flex', 'important');
+        document.getElementById('btn-cutucar').disabled = !hasPushEnabled || remainingNormal <= 0;
+        document.getElementById('btn-cutucar-geral').disabled = !hasPushEnabled || remainingGlobal <= 0;
     }
 
-    window.selecionarUsuario = function(id, username) {
-        inputHidden.value = id;
-        inputDestinatario.value = username;
-        divSugestoes.style.display = 'none';
-    };
+    syncPushGate(hasPushEnabled);
+    window.addEventListener('push-status-changed', (e) => syncPushGate(!!e.detail?.active));
 
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('#destinatario') && !e.target.closest('#sugestoesUsuarios')) {
-            divSugestoes.style.display = 'none';
-        }
+    const inputDestinatario = document.getElementById('destinatario');
+    const inputHidden = document.getElementById('destinatarioId');
+
+    document.addEventListener('DOMContentLoaded', () => {
+        UIUtils.attachUserSearch(inputDestinatario, document.getElementById('sugestoesUsuarios'), (u) => {
+            inputHidden.value = u.publicid;
+            inputDestinatario.value = u.username;
+        });
     });
 
-    // == LÓGICA DE SUBMISSÃO (INDIVIDUAL) ==
     document.getElementById('cutucarForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         const destId = inputHidden.value;
         const msg = document.getElementById('mensagem').value;
-        
-        if (!destId) {
-            return await alert('Selecione um usuário primeiro!', true);
-        }
+
+        if (!destId) return await alert('Selecione um usuário primeiro!', true);
+
+        const pushEndpoint = await window.getActivePushEndpoint?.();
+        if (!pushEndpoint) return await alert('Ative as notificações push neste navegador para poder cutucar.', true);
 
         const btn = this.querySelector('button[type="submit"]');
         btn.disabled = true;
         btn.textContent = 'Enviando...';
-        
+
         try {
             const res = await fetch('/api/cutucadas/poke', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ targetUserId: destId, message: msg })
+                body: JSON.stringify({ targetUserId: destId, message: msg, pushEndpoint })
             });
             const data = await res.json();
-            
+
             if (data.success) {
                 await alert('Cutucada enviada com sucesso!');
                 if (data.remaining !== undefined) {
+                    remainingNormal = data.remaining;
                     document.getElementById('individualCounter').innerText = data.remaining;
                 }
-                btn.disabled = false;
-                btn.textContent = 'Cutucar';
             } else {
+                if (data.code === 'PUSH_REQUIRED') {
+                    hasPushEnabled = false;
+                    syncPushGate(false);
+                }
                 await alert(data.error || 'Erro ao cutucar.', true);
-                btn.disabled = false;
-                btn.textContent = 'Cutucar';
             }
-        } catch(err) {
+        } catch (err) {
             console.error(err);
-            btn.disabled = false;
+        } finally {
             btn.textContent = 'Cutucar';
+            syncPushGate(hasPushEnabled);
         }
     });
 
-    // == LÓGICA DE SUBMISSÃO (GERAL) ==
     document.getElementById('cutucarGeralForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         const msg = document.getElementById('mensagemGeral').value;
-        
+
+        const pushEndpoint = await window.getActivePushEndpoint?.();
+        if (!pushEndpoint) return await alert('Ative as notificações push neste navegador para poder cutucar.', true);
+
         const confirmar = await confirm('Você está prestes a notificar TODOS os usuários da plataforma. Tem certeza disso? (Lembre-se, isso conta no seu limite de 1 por hora)', 'Confirmação');
         if (!confirmar) return;
 
         const btn = this.querySelector('button[type="submit"]');
         btn.disabled = true;
         btn.textContent = 'Enviando Geral...';
-        
+
         try {
             const res = await fetch('/api/cutucadas/poke-all', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: msg })
+                body: JSON.stringify({ message: msg, pushEndpoint })
             });
             const data = await res.json();
-            
+
             if (data.success) {
+                remainingGlobal = 0;
                 await alert('Cutucar Geral enviada com sucesso!');
-                btn.disabled = false;
-                btn.textContent = 'Cutucar Geral';
             } else {
+                if (data.code === 'PUSH_REQUIRED') {
+                    hasPushEnabled = false;
+                    syncPushGate(false);
+                }
                 await alert(data.error || 'Erro ao cutucar geral.', true);
-                btn.disabled = false;
-                btn.textContent = 'Cutucar Geral';
             }
-        } catch(err) {
+        } catch (err) {
             console.error(err);
-            btn.disabled = false;
+        } finally {
             btn.textContent = 'Cutucar Geral';
+            syncPushGate(hasPushEnabled);
         }
     });
 
-    // == LÓGICA DO HISTÓRICO LAZY LOADING ==
     let currentHistoryPage = 1;
     let isLoadingHistory = false;
     let hasMoreHistory = true;
@@ -202,7 +177,7 @@
     async function loadHistory() {
         if (isLoadingHistory || !hasMoreHistory) return;
         isLoadingHistory = true;
-        
+
         const loadingEl = document.getElementById('historyLoading');
         loadingEl.innerText = 'Carregando...';
         loadingEl.style.display = 'block';
@@ -210,50 +185,42 @@
         try {
             const res = await fetch(`/api/cutucadas/history?page=${currentHistoryPage}`);
             const data = await res.json();
-            
+
             if (data.success) {
                 const list = document.getElementById('historyList');
-                
+
                 data.data.forEach(cut => {
                     const li = document.createElement('li');
-                    li.style.borderBottom = '1px dashed #ccc';
-                    li.style.padding = '5px 0';
-                    li.style.marginBottom = '5px';
-                    
+                    li.className = 'py-1 mb-1';
+                    li.style.borderBottom = '1px dashed var(--border-subtle)';
+
                     const timeStr = new Date(cut.createdAt).toLocaleString();
                     const text = cut.isGlobal ? 'Alguém cutucou <b>Geral!</b>' : `Alguém cutucou <b>${cut.target ? cut.target.username : 'Desconhecido'}</b>`;
-                    const msg = cut.message ? `<br><i style="color: #666;">"${cut.message}"</i>` : '';
-                    
-                    li.innerHTML = `<span style="color: gray; font-size: 9px;">[${timeStr}]</span> ${text} ${msg}`;
+                    const msg = cut.message ? `<br><i class="text-muted">"${cut.message}"</i>` : '';
+
+                    li.innerHTML = `<span class="text-muted fs-xs">[${timeStr}]</span> ${text} ${msg}`;
                     list.appendChild(li);
                 });
 
                 hasMoreHistory = data.hasMore;
-                if (hasMoreHistory) {
-                    currentHistoryPage++;
-                }
+                if (hasMoreHistory) currentHistoryPage++;
             }
         } catch (e) {
             console.error('Erro ao carregar histórico:', e);
         } finally {
             isLoadingHistory = false;
-            loadingEl.style.display = hasMoreHistory ? 'block' : 'none';
             if (!hasMoreHistory) {
                 loadingEl.innerText = 'Fim do histórico.';
-                loadingEl.style.display = 'block';
             }
+            loadingEl.style.display = 'block';
         }
     }
 
-    // Inicializa carregamento
     loadHistory();
 
-    // Intersection Observer pro Lazy Loading
     const observer = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting) {
-            loadHistory();
-        }
+        if (entries[0].isIntersecting) loadHistory();
     }, { root: document.getElementById('historyContainer'), threshold: 0.1 });
-    
+
     observer.observe(document.getElementById('historyLoading'));
 </script>

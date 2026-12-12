@@ -1,25 +1,22 @@
-<link rel="stylesheet" href="/styles/commons/cartinhas-modals.css">
 <script src="/js/commons/cartinhas-common.js"></script>
 
 <article class="window">
     <header class="window-header">
         <span>Cartinhas Enviadas</span>
-        <nav style="float: right;">
-            <a href="/cartinhas" style="color: white; text-decoration: none; font-size: 10px;">[Voltar]</a>
-        </nav>
+        <a href="/cartinhas">[Voltar]</a>
     </header>
     <section class="window-content">
-        <div id="loading" style="text-align: center; padding: 20px;">
-            <p>Carregando histórico...</p>
+        <div id="loading" class="text-center p-4 text-muted">
+            <p class="mb-0">Carregando histórico...</p>
         </div>
 
-        <div id="cartinhas-container" style="display: none;">    
+        <div id="cartinhas-container" style="display: none;">
             <div id="cartas-grid"></div>
         </div>
-        
-        <div id="sem-cartinhas" style="display: none; text-align: center; padding: 20px;">
-            <p>Você ainda não enviou nada...</p>
-            <a href="/cartinhas/escrever">Escrever agora</a>
+
+        <div id="sem-cartinhas" class="text-center p-4 text-muted" style="display: none;">
+            <p class="mb-2">Você ainda não enviou nada...</p>
+            <a href="/cartinhas/escrever" class="btn btn-primary btn-sm">Escrever agora</a>
         </div>
     </section>
 </article>
@@ -54,7 +51,7 @@
                 abrirCartinha: (id) => {
                     const c = encontrarCartinha(id, dataCache), u = encontrarUsuarioPorCartinha(id, dataCache);
                     if (!c || !u) return;
-                    window.usuarioCacheEdicao = u; // Cache para voltar da edição
+                    window.usuarioCacheEdicao = u;
 
                     window.modalCartinha.abrir({
                         tipo: 'enviadas', cartinha: c, usuario: u,
@@ -79,7 +76,7 @@
                 }
             });
         } catch (e) {
-            l.innerHTML = '<div style="color: red; text-align: center;">Erro ao carregar mensagens.</div>';
+            l.innerHTML = '<div class="text-danger text-center">Erro ao carregar mensagens.</div>';
         }
     }
 
@@ -87,7 +84,7 @@
         if (!await confirm('Excluir esta enviada permanentemente?')) return;
         try {
             const res = await fetch(`/api/cartinhas/${id}`, { method: 'DELETE', credentials: 'include' });
-            if (res.ok) { 
+            if (res.ok) {
                 window.modalCartinha.fechar();
                 carregarCartinhas();
             }

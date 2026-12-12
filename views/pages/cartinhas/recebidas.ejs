@@ -1,24 +1,21 @@
-<link rel="stylesheet" href="/styles/commons/cartinhas-modals.css">
 <script src="/js/commons/cartinhas-common.js"></script>
 
 <article class="window">
     <header class="window-header">
         <span>Caixa de Entrada</span>
-        <nav style="float: right;">
-            <a href="/cartinhas" style="color: white; text-decoration: none; font-size: 10px;">[Voltar]</a>
-        </nav>
+        <a href="/cartinhas">[Voltar]</a>
     </header>
     <section class="window-content">
-        <div id="loading" style="text-align: center; padding: 20px;">
-            <p>Carregando mensagens...</p>
+        <div id="loading" class="text-center p-4 text-muted">
+            <p class="mb-0">Carregando mensagens...</p>
         </div>
 
         <div id="cartinhas-container" style="display: none;">
             <div id="cartas-grid"></div>
         </div>
 
-        <div id="sem-cartinhas" style="display: none; text-align: center; padding: 20px;">
-            <p>Sua caixa de entrada está vazia.</p>
+        <div id="sem-cartinhas" class="text-center p-4 text-muted" style="display: none;">
+            <p class="mb-0">Sua caixa de entrada está vazia.</p>
         </div>
     </section>
 </article>
@@ -32,7 +29,7 @@ async function carregarCartinhas(page = 1) {
     const l = document.getElementById('loading');
     const container = document.getElementById('cartinhas-container');
     const empty = document.getElementById('sem-cartinhas');
-    
+
     try {
         const res = await fetch(`/api/cartinhas/recebidas?page=${page}`, { credentials: 'include' });
         if (!res.ok) throw new Error();
@@ -59,16 +56,16 @@ async function carregarCartinhas(page = 1) {
                 window.modalCartinha.abrir({
                     tipo: 'recebidas', cartinha: c, usuario: u,
                     acoes: [
-                        { label: 'Responder', classe: 'btn-primary', callback: () => location.href=`/cartinhas/escrever?para=${u.userId}&nome=${u.username}` },
-                        { label: c.isfavorited ? 'Desfavoritar' : 'Favoritar', classe: c.isfavorited ? 'btn-warning' : 'btn-outline-warning', callback: () => toggleFav(id) },
-                        { label: 'Excluir', classe: 'btn-outline-danger', callback: () => confirmDel(id) }
+                        { label: 'Responder', callback: () => location.href=`/cartinhas/escrever?para=${u.userId}&nome=${u.username}` },
+                        { label: c.isfavorited ? 'Desfavoritar' : 'Favoritar', callback: () => toggleFav(id) },
+                        { label: 'Excluir', callback: () => confirmDel(id) }
                     ]
                 });
                 c.isread = true;
             }
         });
     } catch (e) {
-        l.innerHTML = '<div style="color: red; text-align: center;">Erro ao carregar mensagens.</div>';
+        l.innerHTML = '<div class="text-danger text-center">Erro ao carregar mensagens.</div>';
     }
 }
 

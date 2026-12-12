@@ -48,9 +48,8 @@ window.UserContext = (() => {
 
     return {
         get: () => currentUser,
-        isLoggedIn: () => !!currentUser,
-        isAdmin: () => currentUser && currentUser.roleId <= 5,
         logout: async () => {
+            sessionStorage.removeItem('push_synced_endpoint');
             try {
                 if ('serviceWorker' in navigator && 'PushManager' in window) {
                     try {

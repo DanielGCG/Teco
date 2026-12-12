@@ -1,15 +1,15 @@
-<div style="display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px;">
-    <div class="window" style="width: 400px; max-width: 100%; text-align: center; box-shadow: 5px 5px 15px rgba(0,0,0,0.5);">
+<div class="d-flex justify-content-center align-items-center min-vh-100 p-3">
+    <div class="window text-center w-100" style="max-width: 400px; box-shadow: var(--shadow-modal);">
         <div class="window-header">
             <span>Erro 404</span>
         </div>
-        <div class="window-content" style="padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 350px; background: var(--retro-window-bg);">
-            <img src="/images/gabi-not-found.webp" alt="404 - Página não encontrada" style="width: 200px; height: 200px; object-fit: contain; border: 2px solid var(--retro-border-dark); background: #fff;">
-            <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px;">
-                <h2 style="margin: 0; font-size: 22px;">Página não encontrada</h2>
-                <p style="margin: 0; color: var(--retro-text); font-size: 14px;">A página que você está procurando não existe ou foi movida.</p>
+        <div class="window-content p-4 d-flex flex-column align-items-center justify-content-between bg-white" style="min-height: 350px;">
+            <img src="/images/gabi-not-found.webp" alt="404 - Página não encontrada" class="border bg-white" style="width: 200px; height: 200px; object-fit: contain;">
+            <div class="flex-grow-1 d-flex flex-column justify-content-center gap-2 my-3">
+                <h2 class="m-0">Página não encontrada</h2>
+                <p class="m-0 fs-base">A página que você está procurando não existe ou foi movida.</p>
             </div>
-            <button class="btn-bold" onclick="window.history.back()" style="padding: 5px 15px; width: 100px; margin-top: auto;">&lt; Voltar</button>
+            <button type="button" class="btn fw-bold px-4" onclick="window.history.back()">&lt; Voltar</button>
         </div>
     </div>
 </div>

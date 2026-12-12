@@ -11,31 +11,39 @@ router.get('/', async (req, res) => {
         const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 10));
         const offset = (page - 1) * limit;
         const filter = req.query.filter || 'all'; // 'all' ou 'following'
+        const authorParam = typeof req.query.author === 'string' ? req.query.author.trim() : '';
 
         let whereClause = {};
+        const authorInclude = {
+            model: User,
+            as: 'author',
+            attributes: ['username', 'profileimage', 'publicid', 'roleId']
+        };
 
-        if (filter === 'following' && req.user) {
-            // Pegar IDs dos usuários que o usuário atual segue
+        if (authorParam) {
+            const cleanHandle = authorParam.replace(/^@/, '');
+            authorInclude.where = {
+                [Op.or]: [
+                    { publicid: authorParam },
+                    { username: { [Op.like]: `%${cleanHandle}%` } }
+                ]
+            };
+        } else if (filter === 'following' && req.user) {
             const follows = await Follow.findAll({
                 where: { followerUserId: req.user.id },
                 attributes: ['followedUserId']
             });
             const followedIds = follows.map(f => f.followedUserId);
             followedIds.push(req.user.id);
-
-            whereClause = {
-                authorUserId: {
-                    [Op.in]: followedIds
-                }
-            };
+            whereClause = { authorUserId: { [Op.in]: followedIds } };
         }
 
         const { count, rows } = await Blog.findAndCountAll({
             where: whereClause,
-            include: [{ model: User, as: 'author', attributes: ['username', 'profileimage', 'publicid', 'roleId'] }],
+            include: [authorInclude],
             order: [['createdat', 'DESC']],
-            limit: limit,
-            offset: offset
+            limit,
+            offset
         });
 
         res.json({

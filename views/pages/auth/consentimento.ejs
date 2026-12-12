@@ -1,37 +1,37 @@
-<div style="display: flex; flex-direction: column; min-height: 80vh; justify-content: center; align-items: center; padding: 20px;">
-    <div class="window" style="width: 100%; max-width: 600px; box-shadow: 5px 5px 15px rgba(0,0,0,0.5);">
-        <div class="window-header" style="background-color: var(--retro-link-hover);">
-            <span style="color: white; font-weight: bold;">Atualização Obrigatória: Termos de Uso e Privacidade</span>
+<div class="d-flex flex-column justify-content-center align-items-center p-3" style="min-height: 80vh;">
+    <div class="window w-100" style="max-width: 600px; box-shadow: var(--shadow-modal);">
+        <div class="window-header" style="background-color: var(--color-danger);">
+            <span>Atualização Obrigatória: Termos de Uso e Privacidade</span>
         </div>
-        <div class="window-content" style="padding: 20px;">
-            <div style="text-align: center; margin-bottom: 20px;">
-                <h2 style="margin: 0; font-size: 20px; color: var(--retro-text);">Precisamos da sua atenção!</h2>
-                <div style="font-size: 11px; color: var(--retro-border-dark);">Nossos termos foram atualizados. Você precisa aceitá-los para continuar usando o Teco.</div>
+        <div class="window-content p-3">
+            <div class="text-center mb-3">
+                <h2 class="m-0">Precisamos da sua atenção!</h2>
+                <div class="fs-sm text-muted">Nossos termos foram atualizados. Você precisa aceitá-los para continuar usando o Teco.</div>
             </div>
 
-            <div style="background-color: var(--retro-bg); border: 1px inset var(--retro-border-dark); padding: 10px; height: 150px; overflow-y: scroll; margin-bottom: 15px; font-size: 12px; color: var(--retro-text);">
-                <strong>Resumo dos Termos de Uso:</strong><br/>
+            <div class="bevel-in p-2 mb-3 fs-md bg-white overflow-auto" style="height: 150px;">
+                <strong>Resumo dos Termos de Uso:</strong>
                 <div style="white-space: pre-wrap;"><%= locals.termsText %></div>
             </div>
 
-            <div style="background-color: var(--retro-bg); border: 1px inset var(--retro-border-dark); padding: 10px; height: 150px; overflow-y: scroll; margin-bottom: 20px; font-size: 12px; color: var(--retro-text);">
-                <strong>Resumo da Política de Privacidade:</strong><br/>
+            <div class="bevel-in p-2 mb-3 fs-md bg-white overflow-auto" style="height: 150px;">
+                <strong>Resumo da Política de Privacidade:</strong>
                 <div style="white-space: pre-wrap;"><%= locals.privacyText %></div>
             </div>
 
-            <div id="message" style="margin-top: 10px; text-align: center; font-size: 11px; min-height: 15px; font-weight: bold;"></div>
+            <div id="message" class="mt-2 text-center fs-sm fw-bold" style="min-height: 15px;"></div>
 
-            <div style="display: flex; justify-content: space-between; margin-top: 20px; gap: 10px;">
-                <button type="button" id="btn-accept" style="flex: 1; padding: 10px; font-weight: bold; cursor: pointer; font-size: 13px; background-color: var(--retro-header-bg); border: 2px outset var(--retro-border-light); color: black;">
+            <div class="d-flex gap-2 mt-3">
+                <button type="button" id="btn-accept" class="btn btn-primary flex-fill py-2 fw-bold">
                     Li e Concordo (Continuar)
                 </button>
-                <button type="button" id="btn-decline" style="flex: 1; padding: 10px; font-weight: bold; cursor: pointer; font-size: 13px; background-color: var(--retro-link-hover); border: 2px outset var(--retro-border-dark); color: white;">
+                <button type="button" id="btn-decline" class="btn btn-danger flex-fill py-2 fw-bold">
                     Não Concordo (Deletar Conta)
                 </button>
             </div>
-            
-            <div style="margin-top: 15px; text-align: center; border-top: 1px dashed var(--retro-border-dark); padding-top: 10px;">
-                <button type="button" id="btn-logout" style="font-size: 11px; background: none; border: none; color: var(--retro-link); text-decoration: underline; cursor: pointer;">
+
+            <div class="mt-3 text-center pt-2" style="border-top: 1px dashed var(--border-dark);">
+                <button type="button" id="btn-logout" class="btn btn-link fs-sm">
                     Fazer Logout e Pensar Depois
                 </button>
             </div>
@@ -47,36 +47,31 @@
 
     btnAccept.addEventListener('click', async () => {
         messageDiv.textContent = 'Processando...';
-        messageDiv.style.color = 'var(--retro-link)';
-        
+        messageDiv.style.color = 'var(--color-link)';
         try {
             const response = await fetch('/api/users/consent', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include'
             });
-
             if (response.ok) {
-                messageDiv.style.color = 'var(--retro-header-bg)';
+                messageDiv.style.color = 'var(--color-success)';
                 messageDiv.textContent = 'Obrigado! Redirecionando...';
                 setTimeout(() => window.location.href = '/', 1000);
             } else {
-                messageDiv.style.color = 'var(--retro-link-hover)';
+                messageDiv.style.color = 'var(--color-danger)';
                 messageDiv.textContent = 'Erro ao processar.';
             }
-        } catch (err) {
-            console.error(err);
-        }
+        } catch (err) { console.error(err); }
     });
 
     btnDecline.addEventListener('click', async () => {
-        if(!await confirm("Atenção: Ao não concordar, sua conta será DELETADA de forma irreversível. Você tem certeza disso?")) return;
+        if (!await confirm("Atenção: Ao não concordar, sua conta será DELETADA de forma irreversível. Você tem certeza disso?")) return;
         const password = window.prompt("Digite sua senha atual para confirmar a exclusão permanente da conta:");
         if (!password) return;
-        
+
         messageDiv.textContent = 'Deletando conta...';
-        messageDiv.style.color = 'var(--retro-link-hover)';
-        
+        messageDiv.style.color = 'var(--color-danger)';
         try {
             const response = await fetch('/api/users/delete-account', {
                 method: 'DELETE',
@@ -84,7 +79,6 @@
                 credentials: 'include',
                 body: JSON.stringify({ password })
             });
-
             if (response.ok) {
                 messageDiv.textContent = 'Conta apagada. Redirecionando...';
                 setTimeout(() => window.location.href = '/', 1500);
@@ -92,16 +86,11 @@
                 const data = await response.json().catch(() => ({}));
                 messageDiv.textContent = data.message || 'Erro ao deletar conta.';
             }
-        } catch (err) {
-            console.error(err);
-        }
+        } catch (err) { console.error(err); }
     });
 
     btnLogout.addEventListener('click', async () => {
-        if (window.UserContext) {
-            await window.UserContext.logout();
-        } else {
-            window.location.href = '/login';
-        }
+        if (window.UserContext) await window.UserContext.logout();
+        else window.location.href = '/login';
     });
 </script>

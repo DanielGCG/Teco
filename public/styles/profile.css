@@ -2,7 +2,7 @@
 .profile-container {
     display: flex;
     gap: 15px;
-    align-items: flex-start;
+    align-items: stretch;
 }
 
 .profile-avatar-col {
@@ -26,6 +26,7 @@
     width: 15%;
     flex-shrink: 0;
     min-width: 120px;
+    min-height: 0;
 }
 
 .profile-bottom-layout {
@@ -49,16 +50,97 @@
 }
 
 /* --- Profile Widgets & Components --- */
+.profile-avatar-img {
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-dark);
+}
 
-.retro-badge-item { width: 100%; aspect-ratio: 1; border: 1px solid var(--retro-border-dark); overflow: hidden; background: var(--retro-sidebar-bg); }
-.retro-badge-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.profile-status-dot {
+    position: absolute;
+    bottom: 3px;
+    right: 0;
+    width: 15px;
+    height: 15px;
+    border: 2px solid var(--border-light);
+}
 
+.profile-banner-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    image-rendering: pixelated;
+    cursor: pointer;
+}
 
-.retro-gallery-item { display: block; text-decoration: none; font-size: 11px; text-align: center; }
-.retro-gallery-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--retro-border-dark); background: var(--retro-sidebar-bg); }
+.badge-item {
+    width: 100%;
+    aspect-ratio: 1;
+    border: 1px solid var(--border-dark);
+    overflow: hidden;
+    background: var(--bg-muted);
+}
 
-#retro-badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-#retro-galerias { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-height: 245px; overflow-y: auto; padding: 5px; }
+.badge-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.gallery-item {
+    display: block;
+    text-decoration: none;
+    font-size: var(--fs-sm);
+    text-align: center;
+}
+
+.gallery-item img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 1px solid var(--border-dark);
+    background: var(--bg-muted);
+}
+
+.music-cover-lg {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    background: var(--bg-muted);
+    border: 1px solid var(--border-dark);
+    overflow: hidden;
+}
+
+.music-cover-sm {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background: var(--bg-muted);
+    border: 1px solid var(--border-dark);
+    overflow: hidden;
+}
+
+#retro-badges {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+}
+
+#retro-galerias {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    max-height: 245px;
+    overflow-y: auto;
+    padding: 5px;
+}
+
 /* --- Mobile Profile Layout --- */
 @media (max-width: 768px) {
     .profile-window {
@@ -68,7 +150,7 @@
     .profile-container {
         display: grid;
         grid-template-columns: 105px 1fr 1fr;
-        grid-template-areas: 
+        grid-template-areas:
             "avatar name  btn"
             "avatar roles stats"
             "bio    bio   bio";
@@ -79,7 +161,9 @@
         padding-top: 90px;
     }
 
-    .profile-avatar-col, .profile-info-col, .profile-stats-col {
+    .profile-avatar-col,
+    .profile-info-col,
+    .profile-stats-col {
         display: contents;
     }
 
@@ -92,14 +176,14 @@
 
     #retro-username {
         grid-area: name;
-        font-size: 16px;
+        font-size: var(--fs-lg);
         align-self: end;
         justify-self: start;
         text-align: left;
         margin: 0;
         z-index: 2;
         position: relative;
-        text-shadow: 1px 1px 0px white, -1px -1px 0px white, 1px -1px 0px white, -1px 1px 0px white;
+        text-shadow: 1px 1px 0 var(--border-light), -1px -1px 0 var(--border-light), 1px -1px 0 var(--border-light), -1px 1px 0 var(--border-light);
     }
 
     .roles-pronouns-container {
@@ -114,7 +198,7 @@
         margin: 0;
         background: rgba(255, 255, 255, 0.85);
         padding: 2px;
-        border: 1px solid var(--retro-border-dark);
+        border: 1px solid var(--border-dark);
         width: 100%;
         box-sizing: border-box;
     }
@@ -142,15 +226,14 @@
         box-shadow: none;
         background: transparent;
     }
-    
+
     .stats-window .window-content {
-        padding: 0;
         display: flex;
         flex-direction: column;
         align-items: flex-start;
         gap: 2px;
         background: rgba(255, 255, 255, 0.85);
-        border: 1px solid var(--retro-border-dark);
+        border: 1px solid var(--border-dark);
         padding: 2px;
         width: 100%;
         margin-left: 0;
@@ -173,7 +256,7 @@
         z-index: 1;
         margin: 0 !important;
         border: none !important;
-        border-bottom: 1px solid var(--retro-border-dark) !important;
+        border-bottom: 1px solid var(--border-dark) !important;
     }
 
     .profile-stats-col {
@@ -204,6 +287,4 @@
         grid-template-columns: repeat(3, 1fr) !important;
         gap: 5px !important;
     }
-
-
 }

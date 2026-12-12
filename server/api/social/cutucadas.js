@@ -4,8 +4,34 @@ const { Op } = require('sequelize');
 const { User, Cutucada, Notification, PushSubscription, sequelize } = require('../../models');
 const { sendPushToSubscriptions } = require('../../utils/webpush');
 
+// Exige que o navegador atual tenha uma assinatura push ativa registrada para o usuário
+const requirePushEnabled = async (req, res, next) => {
+    const endpoint = typeof req.body?.pushEndpoint === 'string' ? req.body.pushEndpoint.trim() : '';
+    if (!endpoint) {
+        return res.status(403).json({
+            success: false,
+            code: 'PUSH_REQUIRED',
+            error: 'Ative as notificações push neste navegador para poder cutucar outras pessoas.'
+        });
+    }
+    try {
+        const sub = await PushSubscription.findOne({ attributes: ['id'], where: { userId: req.user.id, endpoint } });
+        if (!sub) {
+            return res.status(403).json({
+                success: false,
+                code: 'PUSH_REQUIRED',
+                error: 'Ative as notificações push neste navegador para poder cutucar outras pessoas.'
+            });
+        }
+        next();
+    } catch (err) {
+        console.error('[Cutucar API] Erro ao verificar push:', err);
+        res.status(500).json({ success: false, error: 'Erro ao verificar notificações push.' });
+    }
+};
+
 // POST /api/cutucadas/poke
-router.post('/poke', async (req, res) => {
+router.post('/poke', requirePushEnabled, async (req, res) => {
     try {
         const { targetUserId } = req.body;
         const message = typeof req.body.message === 'string' ? req.body.message.trim().slice(0, 200) : null;
@@ -88,7 +114,7 @@ router.post('/poke', async (req, res) => {
 });
 
 // POST /api/cutucadas/poke-all
-router.post('/poke-all', async (req, res) => {
+router.post('/poke-all', requirePushEnabled, async (req, res) => {
     try {
         const message = typeof req.body.message === 'string' ? req.body.message.trim().slice(0, 200) : null;
         const senderId = req.user.id;

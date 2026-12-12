@@ -1,18 +1,57 @@
 <div class="window">
     <div class="window-header">
         <span>Configurações de Marquee</span>
-        <a href="/admin" style="text-decoration: none; color: var(--retro-header-text); font-size: 11px;">[ Voltar ao Painel ]</a>
+        <a href="/admin">[ Voltar ao Painel ]</a>
     </div>
 
     <div class="window-content">
-        <aside style="padding: 5px; border: 1px dashed #808080; background: #ffffcc; font-size: 11px;">
-            <b>Info:</b> Este texto aparecerá no topo de todas as páginas. 
-        </aside>
-        <div style="display: flex; margin-top: 10px; gap: 10px; align-items: center;">
-            <input type="text" id="marquee-input" style="flex-grow: 1; padding: 5px;" placeholder="Digite o texto do marquee...">
-            <button id="save-marquee-btn" class="retro-button">Salvar</button>
+        <div class="alert alert-info mb-3">
+            <strong>Info:</strong> Este texto aparecerá no topo de todas as páginas.
         </div>
-        <p id="marquee-status" style="margin-top: 10px; font-size: 12px; display: none;"></p>
+        <div class="d-flex gap-2 align-items-center">
+            <input type="text" id="marquee-input" class="form-control form-control-sm" placeholder="Digite o texto do marquee...">
+            <button type="button" id="save-marquee-btn" class="btn btn-primary btn-sm fw-bold">Salvar</button>
+        </div>
+    </div>
+</div>
+
+<div class="window">
+    <div class="window-header">
+        <span>Faixas Decorativas da Navbar</span>
+    </div>
+
+    <div class="window-content">
+        <div class="alert alert-info mb-3">
+            <strong>Info:</strong> Imagens opcionais exibidas ao lado esquerdo e direito do marquee (altura aproximada de 48px; ocultas no mobile).
+        </div>
+
+        <div class="row g-3 mb-3">
+            <% ['left', 'right'].forEach(side => { const label = side === 'left' ? 'Faixa Esquerda' : 'Faixa Direita'; %>
+            <div class="col-md-6">
+                <fieldset class="mb-0 h-100">
+                    <legend><%= label %></legend>
+                    <div class="mb-2">
+                        <label class="form-label fs-xs fw-bold mb-1">Imagem:</label>
+                        <input type="file" id="banner-<%= side %>-upload" accept="image/*" class="form-control form-control-sm">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fs-xs fw-bold mb-1">Link ao clicar (opcional):</label>
+                        <input type="text" id="banner-<%= side %>-link" placeholder="Ex: /feed ou https://..." class="form-control form-control-sm">
+                    </div>
+                    <div id="banner-<%= side %>-preview" class="bevel-in bg-white p-2 text-center mb-2" style="min-height: 54px; display: flex; align-items: center; justify-content: center;">
+                        <span class="fs-xs text-muted">Nenhuma faixa configurada</span>
+                    </div>
+                    <div class="text-end">
+                        <button type="button" class="btn btn-danger btn-xs" id="banner-<%= side %>-remove" style="display: none;">Remover</button>
+                    </div>
+                </fieldset>
+            </div>
+            <% }) %>
+        </div>
+
+        <div class="text-end">
+            <button type="button" id="save-banners-btn" class="btn btn-primary btn-sm fw-bold">Salvar Faixas</button>
+        </div>
     </div>
 </div>
 
@@ -20,44 +59,111 @@
     document.addEventListener('DOMContentLoaded', async () => {
         const marqueeInput = document.getElementById('marquee-input');
         const saveBtn = document.getElementById('save-marquee-btn');
+        const saveBannersBtn = document.getElementById('save-banners-btn');
 
-        // Carregar valor atual
-        try {
-            const res = await fetch('/api/admin/config/marquee');
-            if (res.ok) {
-                const config = await res.json();
-                marqueeInput.value = config.value;
-            }
-        } catch (err) {
-            console.error('Erro ao carregar marquee:', err);
+        let banners = { left: null, right: null };
+
+        async function saveConfig(key, value, description) {
+            return fetch('/api/admin/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ key, value, description })
+            });
         }
 
-        // Salvar novo valor
+        function renderBannerPreview(side, customUrl = null) {
+            const box = document.getElementById(`banner-${side}-preview`);
+            const removeBtn = document.getElementById(`banner-${side}-remove`);
+            const url = customUrl || banners[side]?.imageUrl;
+
+            if (url) {
+                box.innerHTML = `<img src="${url}" style="max-height: 48px; max-width: 100%; object-fit: contain;" alt="Preview">`;
+                removeBtn.style.display = 'inline-block';
+            } else {
+                box.innerHTML = '<span class="fs-xs text-muted">Nenhuma faixa configurada</span>';
+                removeBtn.style.display = 'none';
+            }
+        }
+
+        // Carregar configurações existentes
+        try {
+            const [resMarquee, resBanners] = await Promise.all([
+                fetch('/api/admin/config/marquee'),
+                fetch('/api/admin/config/navbar_banners')
+            ]);
+            if (resMarquee.ok) {
+                const config = await resMarquee.json();
+                marqueeInput.value = config.value;
+            }
+            if (resBanners.ok) {
+                const config = await resBanners.json();
+                if (config.value) {
+                    const parsed = JSON.parse(config.value);
+                    banners = { left: parsed.left || null, right: parsed.right || null };
+                }
+            }
+        } catch (err) { console.error('Erro ao carregar configurações:', err); }
+
+        ['left', 'right'].forEach(side => {
+            const linkInput = document.getElementById(`banner-${side}-link`);
+            const uploadInput = document.getElementById(`banner-${side}-upload`);
+            const removeBtn = document.getElementById(`banner-${side}-remove`);
+
+            if (banners[side]?.linkUrl) linkInput.value = banners[side].linkUrl;
+            renderBannerPreview(side);
+
+            uploadInput.addEventListener('change', () => {
+                const file = uploadInput.files[0];
+                if (file) renderBannerPreview(side, URL.createObjectURL(file));
+            });
+
+            removeBtn.addEventListener('click', () => {
+                banners[side] = null;
+                uploadInput.value = '';
+                linkInput.value = '';
+                renderBannerPreview(side);
+            });
+        });
+
         saveBtn.addEventListener('click', async () => {
             const newValue = marqueeInput.value.trim();
             if (!newValue) return alert('O texto não pode estar vazio', true);
 
             saveBtn.disabled = true;
             try {
-                const res = await fetch('/api/admin/config', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        key: 'marquee', 
-                        value: newValue,
-                        description: 'Texto que aparece no letreiro do topo do site'
-                    })
-                });
+                const res = await saveConfig('marquee', newValue, 'Texto que aparece no letreiro do topo do site');
+                if (res.ok) alert('Configuração salva! Atualize a página para ver a mudança.');
+                else alert('Erro ao salvar configuração');
+            } catch { alert('Erro na requisição'); }
+            finally { saveBtn.disabled = false; }
+        });
 
-                if (res.ok) {
-                    alert('Configuração salva! Atualize a página para ver a mudança.');
-                } else {
-                    alert('Erro ao salvar configuração');
+        saveBannersBtn.addEventListener('click', async () => {
+            saveBannersBtn.disabled = true;
+            saveBannersBtn.textContent = 'Salvando...';
+            try {
+                for (const side of ['left', 'right']) {
+                    const uploadInput = document.getElementById(`banner-${side}-upload`);
+                    const linkUrl = document.getElementById(`banner-${side}-link`).value.trim();
+
+                    if (uploadInput.files[0]) {
+                        const imageUrl = await directUpload(uploadInput.files[0], { folder: 'configs' });
+                        banners[side] = { imageUrl, linkUrl };
+                        uploadInput.value = '';
+                    } else if (banners[side]?.imageUrl) {
+                        banners[side].linkUrl = linkUrl;
+                    }
+                    renderBannerPreview(side);
                 }
-            } catch (err) {
-                alert('Erro na requisição');
+
+                const res = await saveConfig('navbar_banners', JSON.stringify(banners), 'Faixas decorativas da navbar ao lado do marquee');
+                if (res.ok) alert('Faixas salvas! Atualize a página para ver o resultado.');
+                else alert('Erro ao salvar faixas.', true);
+            } catch {
+                alert('Erro ao enviar/salvar faixas.', true);
             } finally {
-                saveBtn.disabled = false;
+                saveBannersBtn.disabled = false;
+                saveBannersBtn.textContent = 'Salvar Faixas';
             }
         });
     });

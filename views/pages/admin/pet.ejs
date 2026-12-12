@@ -1,84 +1,83 @@
 <div class="window">
     <div class="window-header">
         <span>Gerenciar BoteGotchi</span>
-        <a href="/admin" style="text-decoration: none; color: var(--retro-header-text); font-size: 11px;">[ Voltar ao Painel ]</a>
+        <a href="/admin">[ Voltar ao Painel ]</a>
     </div>
 
     <div class="window-content">
-        
-        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-            <!-- Lado Esquerdo: Itens -->
-            <fieldset style="flex: 1;">
-                <legend>Catálogo de Itens</legend>
-                <form id="form-item" style="display: flex; flex-direction: column; gap: 5px; margin-bottom: 15px; border: 2px inset var(--retro-border-dark); padding: 10px; background: var(--retro-bg);">
-                    <input type="hidden" id="item-publicid">
-                    
-                    <label style="font-size: 11px; font-weight: bold;">Nome do Item:</label> 
-                    <input type="text" id="item-name" required placeholder="Ex: Bolo de Chocolate">
-                    
-                    <label style="font-size: 11px; font-weight: bold;">Tipo:</label>
-                    <select id="item-type" required>
-                        <option value="food">Comida</option>
-                        <option value="water">Bebida</option>
-                        <option value="soap">Sabão</option>
-                        <option value="toy">Brinquedo</option>
-                    </select>
-                    
-                    <label style="font-size: 11px; font-weight: bold;">Poder de Recuperação:</label> 
-                    <input type="number" id="item-value" required placeholder="Ex: 30">
-                    
-                    <label style="font-size: 11px; font-weight: bold;">Emoji (a ser mudado):</label> 
-                    <input type="text" id="item-emoji" placeholder="Ex: 🍰">
-                    
-                    <div style="display: flex; gap: 10px; margin-top: 10px;">
-                        <button type="submit" class="retro-button" style="font-weight: bold;">Salvar Item</button>
-                        <button type="button" class="retro-button" onclick="document.getElementById('form-item').reset(); document.getElementById('item-publicid').value=''">Cancelar</button>
-                    </div>
-                </form>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <fieldset class="mb-0">
+                    <legend>Catálogo de Itens</legend>
+                    <form id="form-item" class="d-flex flex-column gap-2 mb-3 bevel-in p-2">
+                        <input type="hidden" id="item-publicid">
+                        <div>
+                            <label class="form-label fs-sm fw-bold mb-1">Nome do Item:</label>
+                            <input type="text" id="item-name" required placeholder="Ex: Bolo de Chocolate" class="form-control form-control-sm">
+                        </div>
+                        <div>
+                            <label class="form-label fs-sm fw-bold mb-1">Tipo:</label>
+                            <select id="item-type" required class="form-select form-select-sm">
+                                <option value="food">Comida</option>
+                                <option value="water">Bebida</option>
+                                <option value="soap">Sabão</option>
+                                <option value="toy">Brinquedo</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label fs-sm fw-bold mb-1">Poder de Recuperação:</label>
+                            <input type="number" id="item-value" required placeholder="Ex: 30" class="form-control form-control-sm">
+                        </div>
+                        <div>
+                            <label class="form-label fs-sm fw-bold mb-1">Emoji:</label>
+                            <input type="text" id="item-emoji" placeholder="Ex: 🍰" class="form-control form-control-sm">
+                        </div>
+                        <div class="d-flex gap-2 mt-1">
+                            <button type="submit" class="btn btn-primary btn-sm fw-bold">Salvar Item</button>
+                            <button type="button" class="btn btn-sm" onclick="document.getElementById('form-item').reset(); document.getElementById('item-publicid').value=''">Cancelar</button>
+                        </div>
+                    </form>
 
-                <div id="items-list" style="max-height: 250px; overflow-y: auto; background: var(--retro-bg); border: 2px inset var(--retro-border-dark); padding: 5px;"></div>
-            </fieldset>
-            
-            <!-- Lado Direito: Builder de Resgate -->
-            <fieldset style="flex: 1;">
-                <legend>Pacote de Resgate Diário</legend>
-                <p style="font-size: 11px;">Configure quais itens os usuários ganham no pacote diário.</p>
-                
-                <!-- Builder UI -->
-                <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px; padding: 10px; border: 2px inset var(--retro-border-dark); background: var(--retro-bg);">
-                    <div style="flex: 2;">
-                        <label style="display: block; font-size: 11px; font-weight: bold;">Item:</label>
-                        <select id="builder-item-select" style="width: 100%;"></select>
-                    </div>
-                    <div style="flex: 1;">
-                        <label style="display: block; font-size: 11px; font-weight: bold;">Qtd:</label>
-                        <input type="number" id="builder-item-qty" value="1" min="1" style="width: 100%;">
-                    </div>
-                    <div>
-                        <button type="button" id="add-to-package-btn" class="retro-button" style="font-weight: bold; padding: 4px 8px;">Adicionar</button>
-                    </div>
-                </div>
+                    <div id="items-list" class="bevel-in p-1 overflow-auto" style="max-height: 250px;"></div>
+                </fieldset>
+            </div>
 
-                <!-- Lista Visual do Pacote -->
-                <div id="package-list" style="min-height: 150px; max-height: 200px; overflow-y: auto; background: white; border: 2px inset var(--retro-border-dark); padding: 5px; margin-bottom: 10px;">
-                    <!-- items rendered here via JS -->
-                </div>
+            <div class="col-md-6">
+                <fieldset class="mb-0">
+                    <legend>Pacote de Resgate Diário</legend>
+                    <p class="fs-sm mb-2">Configure quais itens os usuários ganham no pacote diário.</p>
 
-                <div style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
-                    <button type="button" id="save-package-btn" class="retro-button" style="font-weight: bold;">Salvar Pacote</button>
-                    <button type="button" id="view-json-btn" class="retro-button">Ver JSON Interno</button>
-                </div>
-                
-                <!-- JSON escondido para debug/backup -->
-                <textarea id="claim-config" style="display: none; width: 100%; margin-top: 10px; font-family: monospace; height: 60px;" readonly></textarea>
-            </fieldset>
+                    <div class="row g-2 align-items-end mb-2 bevel-in p-2 mx-0">
+                        <div class="col-7">
+                            <label class="form-label fs-sm fw-bold mb-1">Item:</label>
+                            <select id="builder-item-select" class="form-select form-select-sm"></select>
+                        </div>
+                        <div class="col-2">
+                            <label class="form-label fs-sm fw-bold mb-1">Qtd:</label>
+                            <input type="number" id="builder-item-qty" value="1" min="1" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-3">
+                            <button type="button" id="add-to-package-btn" class="btn btn-sm fw-bold w-100">Adicionar</button>
+                        </div>
+                    </div>
 
+                    <div id="package-list" class="bevel-in bg-white p-2 mb-2 overflow-auto" style="min-height: 150px; max-height: 200px;"></div>
+
+                    <div class="d-flex gap-2 justify-content-between">
+                        <button type="button" id="save-package-btn" class="btn btn-primary btn-sm fw-bold">Salvar Pacote</button>
+                        <button type="button" id="view-json-btn" class="btn btn-sm">Ver JSON Interno</button>
+                    </div>
+
+                    <textarea id="claim-config" class="form-control form-control-sm mt-2" style="display: none; font-family: var(--font-mono); height: 60px;" readonly></textarea>
+                </fieldset>
+            </div>
         </div>
     </div>
 </div>
+
 <script>
-    let globalItems = []; // Itens do banco
-    let packageItems = []; // Array representando o pacote atual [{name, quantity}]
+    let globalItems = [];
+    let packageItems = [];
 
     async function carregarTudo() {
         await loadItems();
@@ -90,34 +89,29 @@
         try {
             const res = await fetch('/api/admin/pet/items');
             globalItems = await res.json();
-            
-            // Renderiza lista de itens esquerda
+
             const container = document.getElementById('items-list');
             if (!globalItems.length) {
-                container.innerHTML = '<div style="color: gray; text-align: center; padding: 10px;">Nenhum item criado.</div>';
+                container.innerHTML = '<div class="text-muted text-center p-2">Nenhum item criado.</div>';
             } else {
                 container.innerHTML = globalItems.map(item => `
-                    <div style="border-bottom: 1px dashed gray; padding: 5px; display: flex; justify-content: space-between; align-items: center;">
+                    <div class="p-2 d-flex justify-content-between align-items-center" style="border-bottom: 1px dashed var(--border-dark);">
                         <div>
-                            <strong>${item.emoji || ''} ${item.name}</strong> <br>
-                            <small>Tipo: ${item.type} | Recupera: ${item.value}</small>
+                            <strong>${item.emoji || ''} ${item.name}</strong><br>
+                            <small class="text-muted">Tipo: ${item.type} | Recupera: ${item.value}</small>
                         </div>
-                        <div>
-                            <button class="retro-button" onclick='editItem(${JSON.stringify(item).replace(/'/g, "\\'")})'>Editar</button>
-                            <button class="retro-button" style="color: #800000;" onclick="deleteItem('${item.publicid}')">Excluir</button>
+                        <div class="d-flex gap-1">
+                            <button type="button" class="btn btn-xs" onclick='editItem(${JSON.stringify(item).replace(/'/g, "\\'")})'>Editar</button>
+                            <button type="button" class="btn btn-danger btn-xs" onclick="deleteItem('${item.publicid}')">Excluir</button>
                         </div>
                     </div>
                 `).join('');
             }
 
-            // Popula select do Builder
             const select = document.getElementById('builder-item-select');
-            select.innerHTML = '<option value="">-- Selecione um item --</option>' + 
+            select.innerHTML = '<option value="">-- Selecione um item --</option>' +
                 globalItems.map(item => `<option value="${item.name}">${item.emoji || ''} ${item.name}</option>`).join('');
-                
-        } catch (err) {
-            console.error('Erro ao carregar itens', err);
-        }
+        } catch (err) { console.error('Erro ao carregar itens', err); }
     }
 
     async function loadClaimConfig() {
@@ -127,84 +121,54 @@
             const configText = data.configJson || '[]';
             document.getElementById('claim-config').value = configText;
             packageItems = JSON.parse(configText);
-        } catch (err) {
-            console.error('Erro ao carregar claim config', err);
-            packageItems = [];
-        }
+        } catch { packageItems = []; }
     }
 
-    // Builder Logic
     function renderPackageList() {
         const listDiv = document.getElementById('package-list');
         document.getElementById('claim-config').value = JSON.stringify(packageItems);
-
         if (packageItems.length === 0) {
-            listDiv.innerHTML = '<div style="color: gray; text-align: center; padding: 10px;">Pacote vazio.</div>';
+            listDiv.innerHTML = '<div class="text-muted text-center p-2">Pacote vazio.</div>';
             return;
         }
-
-        listDiv.innerHTML = packageItems.map((pkgItem, index) => {
-            return `
-                <div style="display: flex; justify-content: space-between; align-items: center; background: var(--retro-bg); border: 1px solid var(--retro-border-dark); margin-bottom: 5px; padding: 5px;">
-                    <div><strong>${pkgItem.name}</strong> <span style="font-size:11px;">(x${pkgItem.quantity})</span></div>
-                    <button type="button" class="retro-button" style="color: #800000; padding: 2px 5px;" onclick="removePackageItem(${index})">Remover</button>
-                </div>
-            `;
-        }).join('');
+        listDiv.innerHTML = packageItems.map((pkgItem, index) => `
+            <div class="d-flex justify-content-between align-items-center border p-2 mb-1" style="background: var(--bg-page);">
+                <div><strong>${pkgItem.name}</strong> <span class="fs-sm">(x${pkgItem.quantity})</span></div>
+                <button type="button" class="btn btn-danger btn-xs" onclick="removePackageItem(${index})">Remover</button>
+            </div>
+        `).join('');
     }
 
     document.getElementById('add-to-package-btn').addEventListener('click', async () => {
-        const select = document.getElementById('builder-item-select');
+        const name = document.getElementById('builder-item-select').value;
         const qty = parseInt(document.getElementById('builder-item-qty').value, 10);
-        const name = select.value;
-
         if (!name) return await alert('Selecione um item primeiro.', true);
         if (qty < 1) return await alert('A quantidade deve ser no mínimo 1.', true);
 
-        // Check if already exists in package to sum qty
         const existing = packageItems.find(p => p.name === name);
-        if (existing) {
-            existing.quantity += qty;
-        } else {
-            packageItems.push({ name, quantity: qty });
-        }
-
+        if (existing) existing.quantity += qty;
+        else packageItems.push({ name, quantity: qty });
         renderPackageList();
     });
 
-    window.removePackageItem = (index) => {
-        packageItems.splice(index, 1);
-        renderPackageList();
-    };
+    window.removePackageItem = (index) => { packageItems.splice(index, 1); renderPackageList(); };
 
     document.getElementById('save-package-btn').addEventListener('click', async () => {
         try {
-            const configJson = JSON.stringify(packageItems);
-            const res = await fetch('/api/admin/pet/claim-config', { 
-                method: 'POST', 
-                headers: { 'Content-Type': 'application/json' }, 
-                body: JSON.stringify({ configJson }) 
+            const res = await fetch('/api/admin/pet/claim-config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ configJson: JSON.stringify(packageItems) })
             });
-            if (res.ok) {
-                await alert('Pacote de resgate salvo com sucesso!');
-            } else {
-                await alert('Erro ao salvar o pacote.', true);
-            }
-        } catch (e) {
-            await alert('Erro de conexão ao salvar pacote.', true);
-        }
+            await alert(res.ok ? 'Pacote de resgate salvo com sucesso!' : 'Erro ao salvar o pacote.', !res.ok);
+        } catch { await alert('Erro de conexão ao salvar pacote.', true); }
     });
 
     document.getElementById('view-json-btn').addEventListener('click', () => {
-        const textarea = document.getElementById('claim-config');
-        if (textarea.style.display === 'none') {
-            textarea.style.display = 'block';
-        } else {
-            textarea.style.display = 'none';
-        }
+        const ta = document.getElementById('claim-config');
+        ta.style.display = ta.style.display === 'none' ? 'block' : 'none';
     });
 
-    // Item CRUD
     function editItem(item) {
         document.getElementById('item-publicid').value = item.publicid;
         document.getElementById('item-name').value = item.name;
@@ -235,7 +199,5 @@
         carregarTudo();
     });
 
-    document.addEventListener('DOMContentLoaded', () => {
-        carregarTudo();
-    });
+    document.addEventListener('DOMContentLoaded', carregarTudo);
 </script>

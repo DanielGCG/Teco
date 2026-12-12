@@ -1,90 +1,45 @@
-<div class="window" style="max-width: 800px; margin: 20px auto;">
+<div class="window mx-auto my-3" style="max-width: 800px;">
     <div class="window-header">
         <span>Changelog</span>
     </div>
-    <div class="window-content" style="padding: 15px; background: white;">
-        <p style="margin-top: 0;">Versionamento oficial via <a href="https://github.com/DanielGCG/teco"
-                target="_blank">GitHub</a>.</p>
+    <div class="window-content p-3 bg-white">
+        <p class="mt-0">Versionamento oficial via <a href="https://github.com/DanielGCG/teco" target="_blank">GitHub</a>.</p>
 
-        <div class="retro-changelog-container">
-            <% if (typeof commits !=='undefined' && commits.length> 0) { %>
-                <% let lastDate='' ; commits.forEach(commit=> {
-                    let type = '';
-                    let displayMessage = commit.subject;
-                    if (commit.subject && commit.subject.includes(':')) {
+        <% if (typeof commits !== 'undefined' && commits.length > 0) { %>
+            <% let lastDate = ''; commits.forEach(commit => {
+                let type = '';
+                let displayMessage = commit.subject;
+                if (commit.subject && commit.subject.includes(':')) {
                     const parts = commit.subject.split(':');
                     type = parts[0].toLowerCase().trim();
                     displayMessage = parts.slice(1).join(':').trim();
-                    }
-                    %>
-                    <% if (commit.date !==lastDate) { %>
-                        <div class="changelog-date-header">
-                            <strong>
-                                <%= commit.date %>
-                            </strong>
-                        </div>
-                        <% lastDate=commit.date; %>
-                            <% } %>
+                }
+            %>
+                <% if (commit.date !== lastDate) { %>
+                    <div class="border px-2 py-1 mt-3 mb-2 fs-md fw-bold" style="background: var(--bg-page);">
+                        <%= commit.date %>
+                    </div>
+                    <% lastDate = commit.date; %>
+                <% } %>
 
-                                <div class="changelog-item"
-                                    style="margin-left: 20px; margin-bottom: 8px; border-left: 2px solid var(--retro-border-dark); padding-left: 10px; position: relative;">
-                                    <div
-                                        style="display: flex; justify-content: space-between; align-items: flex-start;">
-                                        <div>
-                                            <% if (type==='feat' ) { %>
-                                                <span class="tag tag-feat">[NOVIDADE]</span>
-                                                <% } else if (type==='fix' ) { %>
-                                                    <span class="tag tag-fix">[CORREÇÃO]</span>
-                                                    <% } else if (type==='docs' ) { %>
-                                                        <span class="tag tag-docs">[DOCS]</span>
-                                                        <% } else if (type==='refactor' || type==='style' ) { %>
-                                                            <span class="tag tag-adjust">[AJUSTE]</span>
-                                                            <% } %>
-                                                                <span style="font-size: 13px;">
-                                                                    <%= displayMessage %>
-                                                                </span>
-                                        </div>
-                                        <code
-                                            style="font-size: 10px; color: #888; background: #eee; padding: 0 4px;"><%= commit.hash.substring(0,7) %></code>
-                                    </div>
-                                </div>
-                                <% }); %>
-                                    <% } else { %>
-                                        <p style="text-align: center; color: #666; padding: 20px;">Nenhum commit
-                                            encontrado no histórico.</p>
-                                        <% } %>
-        </div>
+                <div class="ms-3 mb-2 ps-2 d-flex justify-content-between align-items-start gap-2" style="border-left: 2px solid var(--border-dark);">
+                    <div class="fs-md">
+                        <% if (type === 'feat') { %>
+                            <span class="fw-bold fs-xs me-1" style="color: var(--color-success);">[NOVIDADE]</span>
+                        <% } else if (type === 'fix') { %>
+                            <span class="fw-bold fs-xs me-1" style="color: var(--color-danger);">[CORREÇÃO]</span>
+                        <% } else if (type === 'docs') { %>
+                            <span class="fw-bold fs-xs me-1" style="color: var(--color-info);">[DOCS]</span>
+                        <% } else if (type === 'refactor' || type === 'style') { %>
+                            <span class="fw-bold fs-xs me-1 text-muted">[AJUSTE]</span>
+                        <% } %>
+                        <span><%= displayMessage %></span>
+                    </div>
+                    <code class="fs-xs text-muted px-1" style="background: var(--bg-muted);"><%= commit.hash.substring(0, 7) %></code>
+                </div>
+            <% }); %>
+        <% } else { %>
+            <p class="text-center text-muted py-3">Nenhum commit encontrado no histórico.</p>
+        <% } %>
     </div>
 </div>
-
-<style>
-    .changelog-date-header {
-        background: var(--retro-bg);
-        border: 1px solid var(--retro-border-dark);
-        padding: 2px 8px;
-        margin: 15px 0 10px 0;
-        font-size: 12px;
-    }
-
-    .tag {
-        font-weight: bold;
-        font-size: 10px;
-        margin-right: 5px;
-    }
-
-    .tag-feat {
-        color: #008000;
-    }
-
-    .tag-fix {
-        color: #cc0000;
-    }
-
-    .tag-docs {
-        color: #0000cc;
-    }
-
-    .tag-adjust {
-        color: #666600;
-    }
-</style>

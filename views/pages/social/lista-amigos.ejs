@@ -1,107 +1,61 @@
-<article class="window" style="margin-bottom: 10px;">
+<article class="window mb-2">
     <header class="window-header">Painel Social</header>
-    <section class="window-content" style="background: var(--retro-window-bg);">
-        <table width="100%" border="1" cellpadding="5" cellspacing="0"
-            style="border-collapse: collapse; background: var(--retro-window-bg); text-align: center; border-color: var(--retro-border-dark);">
+    <section class="window-content">
+        <table class="table text-center mb-0">
             <tr>
-                <td width="33%">
-                    <div style="font-size: 10px; color: var(--retro-border-dark);">Amigos</div>
-                    <b id="stat-friends" style="font-size: 14px; color: var(--retro-text);">0</b>
+                <td style="width: 33%;">
+                    <div class="fs-xs text-muted">Amigos</div>
+                    <b id="stat-friends" class="fs-base">0</b>
                 </td>
-                <td width="33%">
-                    <div style="font-size: 10px; color: var(--retro-border-dark);">Seguindo</div>
-                    <b id="stat-following" style="font-size: 14px; color: var(--retro-text);">0</b>
+                <td style="width: 33%;">
+                    <div class="fs-xs text-muted">Seguindo</div>
+                    <b id="stat-following" class="fs-base">0</b>
                 </td>
-                <td width="34%">
-                    <div style="font-size: 10px; color: var(--retro-border-dark);">Seguidores</div>
-                    <b id="stat-followers" style="font-size: 14px; color: var(--retro-text);">0</b>
+                <td style="width: 34%;">
+                    <div class="fs-xs text-muted">Seguidores</div>
+                    <b id="stat-followers" class="fs-base">0</b>
                 </td>
             </tr>
         </table>
     </section>
 </article>
 
-<article class="window" style="margin-bottom: 10px;">
+<article class="window mb-2">
     <header class="window-header">Buscar Usuários</header>
-    <section class="window-content" style="background: var(--retro-bg);">
-        <div style="display: flex; gap: 5px;">
-            <input type="text" id="user-search-input"
-                style="flex-grow: 1; background: var(--retro-window-bg); color: var(--retro-text);"
-                placeholder="Digite o nome...">
-            <button id="btn-search" class="btn-bold">BUSCAR</button>
-            <button id="btn-clear-search" class="btn-micro" style="display: none;">[Fechar]</button>
+    <section class="window-content">
+        <div class="d-flex gap-1">
+            <input type="text" id="user-search-input" class="form-control form-control-sm flex-grow-1" placeholder="Digite o nome...">
+            <button id="btn-search" class="btn btn-primary btn-sm fw-bold">BUSCAR</button>
+            <button id="btn-clear-search" class="btn btn-xs" style="display: none;">[Fechar]</button>
         </div>
     </section>
 </article>
 
-<article id="search-results-section" style="display: none; margin-bottom: 10px;">
-    <aside id="search-header" class="window" style="margin-bottom: 5px; background: var(--retro-bg); border: 1px dashed var(--retro-border-dark);">
-        <div class="window-content" style="padding: 5px; font-size: 11px; color: var(--retro-text);">
-            <b>Resultados da busca:</b>
-        </div>
-    </aside>
-    <div class="window">
-        <section class="window-content" style="padding: 0; background: var(--retro-bg);">
-            <div id="search-list-container">
-                <!-- Search results will appear here -->
-            </div>
+<article id="search-results-section" class="mb-2" style="display: none;">
+    <div class="alert alert-info mb-1">
+        <b>Resultados da busca:</b>
+    </div>
+    <div class="window mb-0">
+        <section class="window-content p-0">
+            <div id="search-list-container"></div>
         </section>
     </div>
 </article>
 
 <article class="window">
-    <nav id="tabs-container" class="window-header"
-        style="padding: 0 5px; display: flex; height: 30px; line-height: 30px; background: var(--retro-header-bg); border-bottom: 2px solid var(--retro-border-dark); gap: 2px; align-items: flex-end; justify-content: start;">
-        <div class="feed-tab active" data-type="following" onclick="changeSection('following')"
-            style="padding: 0 15px; cursor: pointer; height: 24px; line-height: 24px; box-sizing: border-box; font-size: 11px; border: 1px solid var(--retro-border-dark); border-bottom: none; background: var(--retro-sidebar-bg); margin-bottom: -2px;">
-            Seguindo</div>
-        <div class="feed-tab" data-type="followers" onclick="changeSection('followers')"
-            style="padding: 0 15px; cursor: pointer; height: 24px; line-height: 24px; box-sizing: border-box; font-size: 11px; border: 1px solid var(--retro-border-dark); border-bottom: none; background: var(--retro-sidebar-bg); margin-bottom: -2px;">
-            Seguidores</div>
-    </nav>
-    <section class="window-content" style="padding: 0; background: var(--retro-bg);">
+    <header class="window-header">Conexões</header>
+    <section class="window-content">
+        <nav id="tabs-container" class="teco-tabs">
+            <button type="button" class="btn teco-tab active" data-type="following" onclick="changeSection('following')">Seguindo</button>
+            <button type="button" class="btn teco-tab" data-type="followers" onclick="changeSection('followers')">Seguidores</button>
+        </nav>
         <div id="social-list-container">
-            <div style="text-align: center; padding: 20px;">
-                <p style="font-size: 11px; color: var(--retro-border-dark);">Carregando dados sociais...</p>
+            <div class="text-center p-3">
+                <p class="fs-sm text-muted mb-0">Carregando dados sociais...</p>
             </div>
         </div>
     </section>
 </article>
-
-<style>
-    .feed-tab:not(.active) {
-        color: var(--retro-text);
-        opacity: 0.7;
-        filter: grayscale(1);
-    }
-
-    .feed-tab.active {
-        background: var(--retro-bg) !important;
-        font-weight: bold;
-        color: var(--retro-text);
-        border-top: 1px solid var(--retro-border-light) !important;
-        border-left: 1px solid var(--retro-border-light) !important;
-        opacity: 1;
-        filter: none;
-    }
-
-    .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        display: inline-block;
-        border: 1px solid var(--retro-text);
-    }
-
-    .retro-user-row {
-        transition: background 0.1s;
-        color: var(--retro-text);
-    }
-
-    .retro-user-row:hover {
-        background: var(--retro-sidebar-bg);
-    }
-</style>
 
 <script src="/js/commons/follow-common.js"></script>
 <script>
@@ -183,7 +137,7 @@
 
     function changeSection(type) {
         currentSection = type;
-        document.querySelectorAll('.feed-tab').forEach(tab => {
+        document.querySelectorAll('.teco-tab').forEach(tab => {
             tab.classList.toggle('active', tab.dataset.type === type);
         });
         renderList(dataCache[currentSection], 'social-list-container');
@@ -193,21 +147,22 @@
         const container = document.getElementById(containerId);
 
         if (!list || list.length === 0) {
-            container.innerHTML = `<div style="text-align: center; padding: 30px; font-size: 11px; color: var(--retro-border-dark);">Nenhum usuário nesta lista.</div>`;
+            container.innerHTML = '<div class="text-center p-4 fs-sm text-muted">Nenhum usuário nesta lista.</div>';
             return;
         }
 
         let html = `
-            <table width="100%" border="0" cellpadding="8" cellspacing="0" style="background: var(--retro-bg); font-size: 12px;">
-                <thead>
-                    <tr style="background: var(--retro-sidebar-bg); font-size: 11px; text-transform: uppercase; color: var(--retro-text); border-bottom: 2px solid var(--retro-border-dark);">
-                        <th width="50" align="center">ID</th>
-                        <th align="left">Usuário</th>
-                        <th align="left">Estado & Biografia</th>
-                        <th width="160" align="center">Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead>
+                        <tr class="fs-sm text-uppercase">
+                            <th class="text-center" style="width: 56px;">ID</th>
+                            <th>Usuário</th>
+                            <th>Estado &amp; Biografia</th>
+                            <th class="text-center" style="width: 150px;">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
         `;
 
         list.forEach(user => {
@@ -216,45 +171,39 @@
             const isFollowing = dataCache.following.some(f => f.publicid === user.publicid);
             const isFriend = dataCache.friends.has(user.publicid);
 
-            // Note: O SocketUI cuidará de atualizar as cores e textos assim que carregar
             html += `
-                <tr class="retro-user-row" data-user-id="${user.publicid}" style="border-bottom: 1px solid var(--retro-border-dark);">
-                    <td align="center">
-                        <div style="width: 40px; height: 40px; border: 1px solid var(--retro-border-dark); background: var(--retro-window-bg); overflow: hidden;">
-                            <img src="${user.profileimage}" width="40" height="40" style="display:block; object-fit: cover;">
-                        </div>
+                <tr class="user-row" data-user-id="${user.publicid}">
+                    <td class="text-center">
+                        <img src="${user.profileimage}" width="40" height="40" class="border bg-white d-block mx-auto" alt="Avatar">
                     </td>
                     <td>
-                        <div style="margin-bottom: 2px;">
-                            <a href="/${user.username}" style="color: black; font-weight: bold; text-decoration: none; font-size: 13px;">${user.username}</a>
+                        <div class="mb-1">
+                            <a href="/${user.username}" class="text-dark fw-bold text-decoration-none">${user.username}</a>
                         </div>
-                        ${isFriend ? '<span style="background: #e0f0e0; color: #006000; border: 1px solid #006000; font-size: 9px; padding: 0 3px; font-weight: bold; border-radius: 2px;">AMIGO</span>' : ''}
+                        ${isFriend ? '<span class="badge bg-success">AMIGO</span>' : ''}
                     </td>
                     <td>
-                        <div style="display: flex; align-items: center; gap: 5px; margin-bottom: 4px;">
-                            <span class="status-dot" style="background: var(--retro-border-dark);"></span>
-                            <span class="status-text" style="font-weight: bold; font-size: 10px; color: var(--retro-text); opacity: 0.8;">Offline</span>
+                        <div class="d-flex align-items-center gap-1 mb-1">
+                            <span class="status-dot"></span>
+                            <span class="status-text fw-bold fs-xs text-muted">Offline</span>
                         </div>
-                        <div style="color: var(--retro-text); font-size: 11px; line-height: 1.2; max-width: 250px; overflow: hidden; text-overflow: ellipsis; opacity: 0.9;">
-                            ${user.bio || '<i style="color: var(--retro-border-dark);">Sem biografia informada.</i>'}
+                        <div class="fs-sm text-truncate" style="max-width: 260px;">
+                            ${user.bio || '<i class="text-muted">Sem biografia informada.</i>'}
                         </div>
                     </td>
-                    <td align="center">
-                        <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 5px;">
-                            <button onclick="handleFollow('${user.publicid}', this)" 
-                                    style="width: 100%; height: 24px; cursor: pointer; font-size: 11px; font-weight: ${isFollowing ? 'normal' : 'bold'}; ${isFollowing ? 'color: var(--retro-author);' : ''}">
-                                ${isFollowing ? 'Deixar Seguir' : 'Seguir'}
-                            </button>
-                        </div>
+                    <td class="text-center">
+                        <button onclick="handleFollow('${user.publicid}', this)"
+                            class="btn btn-sm w-100 ${isFollowing ? 'text-author' : 'fw-bold'}">
+                            ${isFollowing ? 'Deixar Seguir' : 'Seguir'}
+                        </button>
                     </td>
                 </tr>
             `;
         });
 
-        html += '</tbody></table>';
+        html += '</tbody></table></div>';
         container.innerHTML = html;
 
-        // Solicita atualização de status para os elementos recém-renderizados
         if (typeof SocketUI !== 'undefined') {
             SocketUI.requestInitialStatus();
         }
@@ -270,21 +219,18 @@
         });
 
         if (res.success) {
-            // Update local state without reloading everything
             if (isCurrentlyFollowing) {
                 dataCache.following = dataCache.following.filter(f => f.publicid !== id);
-                dataCache.friends.delete(id); // Optimistic UI
+                dataCache.friends.delete(id);
             } else {
                 dataCache.following.push({ publicid: id });
             }
 
-            // Manipulate DOM directly
             const isNowFollowing = !isCurrentlyFollowing;
             buttonEl.textContent = isNowFollowing ? 'Deixar Seguir' : 'Seguir';
-            buttonEl.style.fontWeight = isNowFollowing ? 'normal' : 'bold';
-            buttonEl.style.color = isNowFollowing ? 'var(--retro-author)' : '';
-            
-            // Reload sidebar/global data silently for stats updating
+            buttonEl.classList.toggle('text-author', isNowFollowing);
+            buttonEl.classList.toggle('fw-bold', !isNowFollowing);
+
             loadAllData();
         }
     }
@@ -292,9 +238,9 @@
     async function searchUsers(query) {
         if (!query) return;
         try {
-            const res = await fetch(`/api/dms/search?q=${encodeURIComponent(query)}`);
+            const res = await fetch(`/api/users/buscar?q=${encodeURIComponent(query)}`);
             const data = await res.json();
-            
+
             const followingIds = new Set(dataCache.following.map(f => f.publicid));
             dataCache.search = (data.users || []).filter(u => !followingIds.has(u.publicid));
         } catch (err) { console.error('Erro busca:', err); }

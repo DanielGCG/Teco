@@ -1,24 +1,21 @@
-<link rel="stylesheet" href="/styles/commons/cartinhas-modals.css">
 <script src="/js/commons/cartinhas-common.js"></script>
 
 <article class="window">
     <header class="window-header">
         <span>Cartinhas Favoritas</span>
-        <nav style="float: right;">
-            <a href="/cartinhas" style="color: white; text-decoration: none; font-size: 10px;">[Voltar]</a>
-        </nav>
+        <a href="/cartinhas">[Voltar]</a>
     </header>
     <section class="window-content">
-        <div id="loading" style="text-align: center; padding: 20px;">
-            <p>Carregando seus tesouros...</p>
+        <div id="loading" class="text-center p-4 text-muted">
+            <p class="mb-0">Carregando seus tesouros...</p>
         </div>
 
         <div id="cartinhas-container" style="display: none;">
             <div id="cartas-grid"></div>
         </div>
 
-        <div id="sem-cartinhas" style="display: none; text-align: center; padding: 20px;">
-            <p>Nenhuma cartinha favoritada...</p>
+        <div id="sem-cartinhas" class="text-center p-4 text-muted" style="display: none;">
+            <p class="mb-0">Nenhuma cartinha favoritada...</p>
         </div>
     </section>
 </article>
@@ -38,14 +35,14 @@ async function carregarCartinhas(page = 1) {
         if (!res.ok) throw new Error();
         const dataResponse = await res.json();
         const raw = dataResponse.data || [];
-        
+
         const grouped = {};
         raw.forEach(c => {
             const rid = c.remetente?.publicid || 'anon';
             if (!grouped[rid]) grouped[rid] = { ...c.remetente, userId: rid, cartinhas: [] };
             grouped[rid].cartinhas.push(c);
         });
-        
+
         dataCache = Object.values(grouped);
         l.style.display = 'none';
 
@@ -58,7 +55,6 @@ async function carregarCartinhas(page = 1) {
         empty.style.display = 'none';
         container.style.display = 'block';
 
-        // Reconstruindo objeto paginado com data agrupado
         const paginatedResponse = { ...dataResponse, data: dataCache };
 
         renderizarGridCartinhas(paginatedResponse, '#cartas-grid', {
@@ -69,15 +65,15 @@ async function carregarCartinhas(page = 1) {
                 window.modalCartinha.abrir({
                     tipo: 'favoritas', cartinha: c, usuario: u,
                     acoes: [
-                        { label: 'Responder', classe: 'btn-primary', callback: () => location.href=`/cartinhas/escrever?para=${u.userId}&nome=${u.username}` },
-                        { label: 'Remover Favorito', classe: 'btn-warning', callback: () => toggleFav(id) },
-                        { label: 'Excluir', classe: 'btn-outline-danger', callback: () => confirmDel(id) }
+                        { label: 'Responder', callback: () => location.href=`/cartinhas/escrever?para=${u.userId}&nome=${u.username}` },
+                        { label: 'Remover Favorito', callback: () => toggleFav(id) },
+                        { label: 'Excluir', callback: () => confirmDel(id) }
                     ]
                 });
             }
         });
     } catch (e) {
-        l.innerHTML = '<div style="color: red; text-align: center;">Erro ao carregar favoritas.</div>';
+        l.innerHTML = '<div class="text-danger text-center">Erro ao carregar favoritas.</div>';
     }
 }
 

@@ -31,14 +31,15 @@
     .hub-icon {
         max-width: 100%;
         height: auto;
+        vertical-align: middle;
     }
 
     /* Estilos do carrossel */
     .index-carousel {
         position: relative;
         aspect-ratio: 4 / 1;
-        border: 2px inset var(--retro-border-dark);
-        background: black;
+        border: 2px inset var(--border-dark);
+        background: #000;
         overflow: hidden;
         cursor: pointer;
     }
@@ -237,18 +238,10 @@
             <article class="window hub-window">
                 <header class="window-header">Social</header>
                 <section class="window-content hub-content">
-                    <button class="hub-btn" onclick="window.location.href='/feed'"><img src="images/inicial/feed.gif"
-                            class="hub-icon" alt="Feed de Posts" style="vertical-align: middle;"></button>
-                    <button class="hub-btn"
-                        onclick="window.location.href='/<%= locals.loggedUser ? locals.loggedUser.username : '' %>'"><img
-                            src="images/inicial/perfil.gif" class="hub-icon" alt="Perfil pessoal"
-                            style="vertical-align: middle;"></button>
-                    <button class="hub-btn" onclick="window.location.href='/amigos'"><img
-                            src="images/inicial/amigos.gif" class="hub-icon" alt="Amigos"
-                            style="vertical-align: middle;"></button>
-                    <button class="hub-btn" onclick="window.location.href='/blogs'"><img
-                            src="images/inicial/blogs.gif" class="hub-icon" alt="Blogs"
-                            style="vertical-align: middle;"></button>
+                    <button class="btn hub-btn" onclick="window.location.href='/feed'"><img src="images/inicial/feed.gif" class="hub-icon" alt="Feed de Posts"></button>
+                    <button class="btn hub-btn" onclick="window.location.href='/<%= locals.loggedUser ? locals.loggedUser.username : '' %>'"><img src="images/inicial/perfil.gif" class="hub-icon" alt="Perfil pessoal"></button>
+                    <button class="btn hub-btn" onclick="window.location.href='/amigos'"><img src="images/inicial/amigos.gif" class="hub-icon" alt="Amigos"></button>
+                    <button class="btn hub-btn" onclick="window.location.href='/blogs'"><img src="images/inicial/blogs.gif" class="hub-icon" alt="Blogs"></button>
                 </section>
             </article>
 
@@ -256,18 +249,10 @@
             <article class="window hub-window">
                 <header class="window-header">Entretenimento</header>
                 <section class="window-content hub-content">
-                    <button class="hub-btn" onclick="window.location.href='/pet'"><img
-                            src="images/inicial/botegotchi.gif" class="hub-icon" alt="BoteGotchi"
-                            style="vertical-align: middle;"></button>
-                    <button class="hub-btn" onclick="window.location.href='/watchlist'"><img
-                            src="images/inicial/watchlist.gif" class="hub-icon" alt="Watchlist"
-                            style="vertical-align: middle;"></button>
-                    <button class="hub-btn" onclick="window.location.href='/imagemdodia'"><img
-                            src="images/inicial/imagemdodia.gif" class="hub-icon" alt="Imagem do Dia"
-                            style="vertical-align: middle;"></button>
-                    <button class="hub-btn" onclick="window.location.href='/galerias'"><img
-                            src="images/inicial/galerias.gif" class="hub-icon" alt="Galerias"
-                            style="vertical-align: middle;"></button>
+                    <button class="btn hub-btn" onclick="window.location.href='/pet'"><img src="images/inicial/botegotchi.gif" class="hub-icon" alt="BoteGotchi"></button>
+                    <button class="btn hub-btn" onclick="window.location.href='/watchlist'"><img src="images/inicial/watchlist.gif" class="hub-icon" alt="Watchlist"></button>
+                    <button class="btn hub-btn" onclick="window.location.href='/imagemdodia'"><img src="images/inicial/imagemdodia.gif" class="hub-icon" alt="Imagem do Dia"></button>
+                    <button class="btn hub-btn" onclick="window.location.href='/galerias'"><img src="images/inicial/galerias.gif" class="hub-icon" alt="Galerias"></button>
                 </section>
             </article>
 
@@ -275,21 +260,13 @@
             <article class="window hub-window">
                 <header class="window-header">Comunicação</header>
                 <section class="window-content hub-content">
-                    <button class="hub-btn" onclick="window.location.href='/cartinhas'"><img
-                            src="images/inicial/cartinhas.gif" class="hub-icon" alt="Cartinhas"
-                            style="vertical-align: middle;"></button>
-                    <button class="hub-btn" onclick="window.location.href='/cutucar'"><img
-                            src="images/inicial/cutucar.gif" class="hub-icon" alt="Cutucar"
-                            style="vertical-align: middle;"></button>
-                    <button class="hub-btn" onclick="window.location.href='/musica'"><img
-                            src="images/inicial/musica.gif" class="hub-icon" alt="Música"
-                            style="vertical-align: middle;"></button>
+                    <button class="btn hub-btn" onclick="window.location.href='/cartinhas'"><img src="images/inicial/cartinhas.gif" class="hub-icon" alt="Cartinhas"></button>
+                    <button class="btn hub-btn" onclick="window.location.href='/cutucar'"><img src="images/inicial/cutucar.gif" class="hub-icon" alt="Cutucar"></button>
+                    <button class="btn hub-btn" onclick="window.location.href='/musica'"><img src="images/inicial/musica.gif" class="hub-icon" alt="Música"></button>
 
-                    <% if (locals.loggedUser && locals.loggedUser.roleId <=10) { %>
-                        <button class="hub-btn" onclick="window.location.href='/admin'"><img
-                                src="images/inicial/admin.gif" class="hub-icon" alt="Admin"
-                                style="vertical-align: middle;"></button>
-                        <% } %>
+                    <% if (locals.loggedUser && locals.loggedUser.roleId <= 10) { %>
+                        <button class="btn hub-btn" onclick="window.location.href='/admin'"><img src="images/inicial/admin.gif" class="hub-icon" alt="Admin"></button>
+                    <% } %>
                 </section>
             </article>
 

@@ -1,122 +1,104 @@
-<div class="window" style="max-width: 900px; margin: 0 auto 20px auto;">
+<div class="window mx-auto mb-3" style="max-width: 900px;">
   <div class="window-header">Calendário de Imagens do Dia</div>
-  <div class="window-content" style="padding: 10px;">
-    <h3 style="margin: 0;">Recordar é viver!</h3>
-    <p style="color: gray; font-size: 12px; margin-top: 5px;">Clique para ampliar</p>
+  <div class="window-content">
+    <h3 class="m-0">Recordar é viver!</h3>
+    <p class="text-muted fs-md mt-1 mb-2">Clique para ampliar</p>
 
-    <div style="margin-top: 5px; font-size: 12px; text-align: center; margin-bottom: 10px;">
-      <a href="/imagemdodia/sugerir" style="font-weight: bold;">[ Sugerir próxima Imagem do Dia ]</a>
+    <div class="fs-md text-center mb-3">
+      <a href="/imagemdodia/sugerir" class="fw-bold">[ Sugerir próxima Imagem do Dia ]</a>
     </div>
 
-    <div id="calendario-loading" style="text-align: center; padding: 20px; color: gray;">Carregando histórico...</div>
-    <div style="width: 100%; overflow-x: auto;">
+    <div id="calendario-loading" class="text-center p-4 text-muted">Carregando histórico...</div>
+    <div class="w-100 overflow-auto">
       <div id="calendario-imagens" style="min-width: 250px;"></div>
     </div>
   </div>
 </div>
 
 <!-- Modal para ver imagem cheia -->
-<dialog id="modalImagem" class="window"
-  style="padding: 0; border: 2px outset var(--retro-border-light, #ddd); width: 95vw; max-width: 400px; background: var(--retro-window-bg, #c0c0c0);">
+<dialog id="modalImagem" class="window" style="width: 95vw; max-width: 400px;">
   <div class="window-header">
     <span>Imagem do Dia</span>
-    <button onclick="document.getElementById('modalImagem').close()"
-      style="float: right; padding: 0 5px; height: 16px; line-height: 12px; font-size: 10px;">[Fechar]</button>
+    <button type="button" onclick="document.getElementById('modalImagem').close()">[Fechar]</button>
   </div>
-  <div class="window-content" style="padding: 10px; text-align: center;">
-
-    <div style="background: var(--retro-bg, #008080); padding: 5px; border: 2px inset var(--retro-border-dark);">
-      <div
-        style="position: relative; width: 100%; aspect-ratio: 1/1; max-width: 350px; margin: 0 auto; background: black;">
-        <img id="modal-img-base" src="" style="width: 100%; height: 100%; object-fit: cover;">
-        <img id="modal-img-border" src=""
-          style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;">
+  <div class="window-content text-center">
+    <div class="p-1 bevel-in" style="background: var(--bg-page);">
+      <div class="position-relative w-100 mx-auto bg-black" style="aspect-ratio: 1/1; max-width: 350px;">
+        <img id="modal-img-base" src="" class="w-100 h-100">
+        <img id="modal-img-border" src="" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events: none;">
       </div>
     </div>
 
-    <div id="modal-texto"
-      style="margin-top: 15px; background: white; border: 2px inset var(--retro-border-dark); padding: 5px; font-weight: bold;">
-    </div>
-    <div id="modal-autor" style="margin-top: 5px; font-size: 11px; color: gray;"></div>
+    <div id="modal-texto" class="mt-3 bg-white bevel-in p-2 fw-bold"></div>
+    <div id="modal-autor" class="mt-1 fs-sm text-muted"></div>
   </div>
 </dialog>
 
 <style>
   .calendario-mes {
     margin-bottom: 20px;
-    border: 2px outset var(--retro-border-light);
+    border: 2px outset var(--border-light);
     padding: 2px;
-    background: var(--retro-window-bg);
+    background: var(--bg-surface);
   }
 
   .calendario-titulo {
-    margin: 0;
+    margin: 0 0 5px 0;
     padding: 5px;
-    background: var(--retro-bg);
-    color: var(--retro-text);
+    background: var(--bg-page);
+    color: var(--text-primary);
     font-weight: bold;
     text-transform: capitalize;
-    border: 2px inset var(--retro-border-dark);
-    margin-bottom: 5px;
+    border: 2px inset var(--border-dark);
   }
 
   .calendario-grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 2px;
-    background-color: var(--retro-border-dark);
-    border: 2px inset var(--retro-border-dark);
+    background-color: var(--border-dark);
+    border: 2px inset var(--border-dark);
   }
 
   .calendario-header {
-    background-color: var(--retro-window-bg);
+    background-color: var(--bg-surface);
     padding: 5px 0;
     font-weight: bold;
-    font-size: 11px;
+    font-size: var(--fs-sm);
     text-transform: uppercase;
     text-align: center;
-    border-bottom: 1px solid var(--retro-border-dark);
+    border-bottom: 1px solid var(--border-dark);
     overflow: hidden;
-    text-overflow: clip;
   }
 
   .calendario-dia,
   .calendario-dia-vazio {
     aspect-ratio: 1/1;
     position: relative;
-    background-color: white;
-    border: 1px solid var(--retro-border-light);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-light);
   }
 
   .calendario-dia-numero {
     position: absolute;
     top: 2px;
     right: 4px;
-    font-size: 11px;
+    font-size: var(--fs-sm);
     font-weight: bold;
-    color: var(--retro-border-dark);
+    color: var(--border-dark);
     z-index: 3;
     pointer-events: none;
-    background: rgba(255, 255, 255, 0.7);
+    background: rgba(255, 255, 255, 0.75);
     padding: 0 3px;
-    border: 1px solid var(--retro-border-light);
+    border: 1px solid var(--border-light);
   }
 
-  .calendario-dia.has-image {
-    cursor: pointer;
-  }
-
-  .calendario-dia.has-image:hover {
-    z-index: 4;
-    border: 2px solid blue;
-  }
+  .calendario-dia.has-image { cursor: pointer; }
+  .calendario-dia.has-image:hover { z-index: 4; border: 2px solid var(--color-link); }
 
   .calendario-img-container {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     overflow: hidden;
   }
 
@@ -128,37 +110,17 @@
   }
 
   .calendario-dia-vazio {
-    background-color: var(--retro-window-bg);
+    background-color: var(--bg-surface);
     background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAIklEQVQIW2NkQAKrVq36zwjjgzhhYWGMYAEYB8RmROaABADeOQ8CXl/xfgAAAABJRU5ErkJggg==');
   }
 
-  .dia-atual {
-    border: 2px solid red !important;
-  }
+  .dia-atual { border: 2px solid var(--color-danger) !important; }
 
   @media (max-width: 600px) {
-    .calendario-header {
-      font-size: 8px;
-      padding: 2px 0;
-      letter-spacing: -0.5px;
-    }
-
-    .calendario-dia-numero {
-      font-size: 9px;
-      padding: 0 1px;
-      top: 1px;
-      right: 1px;
-    }
-
-    .calendario-grid {
-      gap: 1px;
-    }
-
-    .calendario-dia.has-image .dia-atual-tag {
-      font-size: 7px !important;
-      padding: 0 !important;
-      letter-spacing: -0.5px;
-    }
+    .calendario-header { font-size: 8px; padding: 2px 0; letter-spacing: -0.5px; }
+    .calendario-dia-numero { font-size: 9px; padding: 0 1px; top: 1px; right: 1px; }
+    .calendario-grid { gap: 1px; }
+    .calendario-dia.has-image .dia-atual-tag { font-size: 7px !important; padding: 0 !important; letter-spacing: -0.5px; }
   }
 </style>
 
@@ -179,24 +141,19 @@
       }
       loading.style.display = 'none';
 
-      // A imagem atual é aquela com a maior posição (o primeiro item da lista ordenada DESC por posição)
       const currentId = imagens[0].publicid;
 
       let grupos = {};
       imagens.forEach(img => {
         const dateVal = img.activatedat || img.createdat;
         const d = new Date(dateVal);
-
         if (isNaN(d.getTime())) return;
 
         const mes = d.toLocaleString('pt-BR', { month: 'long' });
         const ano = d.getFullYear();
         const chave = `${mes} ${ano}`;
         if (!grupos[chave]) grupos[chave] = { nome: chave, mes: d.getMonth(), ano, itens: [] };
-        grupos[chave].itens.push({
-          ...img,
-          dia: d.getDate()
-        });
+        grupos[chave].itens.push({ ...img, dia: d.getDate() });
       });
 
       container.innerHTML = Object.values(grupos).map(grupo => {
@@ -216,7 +173,7 @@
             <div class="calendario-header">Qui</div>
             <div class="calendario-header">Sex</div>
             <div class="calendario-header">Sáb</div>
-      `;
+        `;
 
         const totalCelulas = Math.ceil((primeiroDiaSemana + diasNoMes) / 7) * 7;
         let diaAtual = 1;
@@ -232,11 +189,11 @@
               const dataStr = JSON.stringify(item).replace(/"/g, '&quot;');
               html += `
               <div class="calendario-dia has-image ${classAtual}" onclick='abrirModal([${dataStr}])'>
-                ${isCurrent ? '<div class="dia-atual-tag" style="position:absolute;top:0;left:0;background:red;color:white;font-size:9px;padding:1px;z-index:5;">ATUAL</div>' : ''}
+                ${isCurrent ? '<div class="dia-atual-tag badge bg-danger position-absolute top-0 start-0" style="z-index: 5; padding: 1px 3px;">ATUAL</div>' : ''}
                 <span class="calendario-dia-numero">${diaAtual}</span>
                 <div class="calendario-img-container">
                   <img src="${item.url}" loading="lazy">
-                  ${item.border ? `<img src="${item.border.url}" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;">` : ''}
+                  ${item.border ? `<img src="${item.border.url}" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events: none;">` : ''}
                 </div>
               </div>`;
             } else {
@@ -253,7 +210,6 @@
         return html;
       }).join('');
 
-      // Hack para passar JSON de forma segura sem colidir com aspas nativas
       window.abrirModal = (arr) => {
         const item = arr[0];
         document.getElementById('modal-img-base').src = item.url;
@@ -262,7 +218,6 @@
         document.getElementById('modal-autor').textContent = item.requester ? `Sugerido por: ${item.requester.username}` : 'Sugerido pelo Sistema';
         modal.showModal();
       };
-
     } catch (err) {
       console.error(err);
       loading.textContent = 'Erro ao carregar imagens.';

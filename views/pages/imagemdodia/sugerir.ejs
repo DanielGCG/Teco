@@ -1,98 +1,55 @@
-<title>Sugerir Imagem do Dia</title>
+<div class="window mx-auto my-4" style="max-width: 600px;">
+    <div class="window-header">
+        <span>Nova Sugestão</span>
+        <a href="/imagemdodia">[Voltar]</a>
+    </div>
+    <div class="window-content p-3">
+        <p class="fw-bold text-center mb-3">Envie sua sugestão de Imagem do Dia!</p>
 
-<div class="window" style="max-width: 600px; margin: 40px auto;">
-    <div class="window-header">Nova Sugestão</div>
-    <div class="window-content" style="padding: 15px;">
-        <div style="margin-bottom: 20px; font-weight: bold; text-align: center;">
-            Envie sua sugestão de Imagem do Dia!
-        </div>
+        <form id="formSugestao" enctype="multipart/form-data" class="bg-white bevel-in p-3">
+            <div id="filaStatus" class="alert alert-info text-center mb-3">Carregando status da fila...</div>
 
-        <form id="formSugestao" enctype="multipart/form-data" style="margin: 0;">
-            <table id="tabela-sugerir" width="100%" cellpadding="5" cellspacing="0"
-                style="background: white; border: 2px inset var(--retro-border-dark); padding: 10px;">
-                <tr>
-                    <td colspan="2">
-                        <div id="filaStatus"
-                            style="background: #ffffd0; border: 1px solid var(--retro-border-dark); padding: 5px; margin-bottom: 10px; font-size: 11px; text-align: center;">
-                            Carregando status da fila...
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td width="30%"><strong>Imagem:</strong></td>
-                    <td>
-                        <input type="file" id="imagem" accept="image/png,image/jpeg,image/gif"
-                            style="width: 100%; box-sizing: border-box;" required>
-                    </td>
-                </tr>
-                <tr id="previewRow" style="display: none;">
-                    <td colspan="2" align="center" style="padding: 10px 0; text-align: center;">
-                        <div
-                            style="display: inline-block; position: relative; border: 2px inset var(--retro-border-dark); padding: 2px; background: var(--retro-window-bg);">
-                            <div style="position: relative; width: 150px; height: 150px; background: black;">
-                                <img id="preview-img" src="" style="width: 100%; height: 100%; object-fit: cover;">
-                                <img id="preview-border" src=""
-                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: none;">
-                            </div>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td><strong>Moldura:</strong></td>
-                    <td>
-                        <select id="defaultBorderSelect"
-                            style="width: 100%; box-sizing: border-box; margin-bottom: 5px;">
-                            <option>Carregando molduras...</option>
-                        </select>
-                    </td>
-                </tr>
-                <tr>
-                    <td><strong>Texto/Placa:</strong></td>
-                    <td>
-                        <input type="text" id="texto" placeholder="Máximo 32 caracteres" maxlength="32"
-                            style="width: 100%; box-sizing: border-box;" required>
-                    </td>
-                </tr>
-                <tr>
-                    <td colspan="2" align="right" style="padding-top: 15px;">
-                        <button type="submit" id="adicionarButton"
-                            style="font-weight: bold; width: 100%; padding: 5px;">
-                            <span id="btnText">Enviar Sugestão</span>
-                            <span id="loadingText" style="display: none;">Enviando...</span>
-                        </button>
-                    </td>
-                </tr>
-                <tr>
-                    <td colspan="2" align="center">
-                        <div id="feedback" style="margin-top: 10px; font-weight: bold;"></div>
-                    </td>
-                </tr>
-            </table>
+            <div class="row g-2 align-items-center mb-2">
+                <label for="imagem" class="col-sm-3 fw-bold fs-md">Imagem:</label>
+                <div class="col-sm-9">
+                    <input type="file" id="imagem" accept="image/png,image/jpeg,image/gif" class="form-control form-control-sm" required>
+                </div>
+            </div>
+
+            <div id="previewRow" class="text-center py-2" style="display: none;">
+                <div class="d-inline-block bevel-in p-1 bg-white">
+                    <div class="position-relative bg-black" style="width: 150px; height: 150px;">
+                        <img id="preview-img" src="" class="w-100 h-100">
+                        <img id="preview-border" src="" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events: none; display: none;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-2 align-items-center mb-2">
+                <label for="defaultBorderSelect" class="col-sm-3 fw-bold fs-md">Moldura:</label>
+                <div class="col-sm-9">
+                    <select id="defaultBorderSelect" class="form-select form-select-sm">
+                        <option>Carregando molduras...</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row g-2 align-items-center mb-3">
+                <label for="texto" class="col-sm-3 fw-bold fs-md">Texto/Placa:</label>
+                <div class="col-sm-9">
+                    <input type="text" id="texto" placeholder="Máximo 32 caracteres" maxlength="32" class="form-control form-control-sm" required>
+                </div>
+            </div>
+
+            <button type="submit" id="adicionarButton" class="btn btn-primary w-100 fw-bold">
+                <span id="btnText">Enviar Sugestão</span>
+                <span id="loadingText" style="display: none;">Enviando...</span>
+            </button>
+
+            <div id="feedback" class="text-center mt-2 fw-bold fs-md"></div>
         </form>
     </div>
 </div>
-
-<style>
-    @media (max-width: 600px) {
-
-        #tabela-sugerir,
-        #tabela-sugerir tbody,
-        #tabela-sugerir tr,
-        #tabela-sugerir td {
-            display: block;
-            width: 100% !important;
-            box-sizing: border-box;
-        }
-
-        #tabela-sugerir td {
-            padding: 5px 0;
-        }
-
-        #tabela-sugerir td[align="right"] {
-            text-align: center;
-        }
-    }
-</style>
 
 <script>
     const imagemInput = document.getElementById("imagem");
@@ -112,10 +69,10 @@
             const count = fila.length;
             if (count === 0) {
                 filaStatus.innerHTML = "A fila está vazia! Sua sugestão será a próxima.";
-                filaStatus.style.background = "#e0ffe0"; // Verde clarinho
+                filaStatus.className = "alert alert-success text-center mb-3";
             } else {
                 filaStatus.innerHTML = `Existem <strong>${count}</strong> sugestões na fila à frente.`;
-                filaStatus.style.background = "#ffffd0"; // Amarelo clarinho
+                filaStatus.className = "alert alert-info text-center mb-3";
             }
         } catch (err) {
             filaStatus.style.display = "none";
@@ -158,7 +115,7 @@
             const reader = new FileReader();
             reader.onload = (e) => {
                 previewImg.src = e.target.result;
-                previewRow.style.display = "table-row";
+                previewRow.style.display = "block";
                 previewBorder.src = currentBorderUrl;
                 previewBorder.style.display = "block";
             };
@@ -188,20 +145,20 @@
             });
             if (res.ok) {
                 feedback.textContent = "Sugestão enviada com sucesso!";
-                feedback.style.color = "green";
+                feedback.className = "text-center mt-2 fw-bold fs-md text-success";
                 this.reset();
                 previewRow.style.display = "none";
                 previewImg.src = "";
                 previewBorder.style.display = "none";
-                carregarStatusFila(); // Atualizar fila após enviar
+                carregarStatusFila();
             } else {
                 const data = await res.json();
                 feedback.textContent = data.message || "Erro ao enviar.";
-                feedback.style.color = "red";
+                feedback.className = "text-center mt-2 fw-bold fs-md text-danger";
             }
         } catch (err) {
             feedback.textContent = "Erro de conexão.";
-            feedback.style.color = "red";
+            feedback.className = "text-center mt-2 fw-bold fs-md text-danger";
         } finally {
             btn.disabled = false;
             document.getElementById("btnText").style.display = "inline";

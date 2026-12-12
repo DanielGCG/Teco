@@ -1,62 +1,58 @@
 <div class="window">
     <div class="window-header">
         <span>Configurações Globais</span>
-        <a href="/admin" style="text-decoration: none; color: var(--retro-header-text); font-size: 11px;">[ Voltar ao Painel ]</a>
+        <a href="/admin">[ Voltar ao Painel ]</a>
     </div>
     <div class="window-content">
-        <aside style="padding: 5px; border: 1px dashed #808080; background: #ffffcc; font-size: 11px;">
-            <b>Info:</b> Mude a imagem ou cor padrão de fundo do site. 
-        </aside>
-        <fieldset style="margin-top: 10px">
+        <div class="alert alert-info mb-3">
+            <strong>Info:</strong> Mude a imagem ou cor padrão de fundo do site.
+        </div>
+        <fieldset>
             <legend>Configurar Fundo</legend>
-            <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end;">
+            <div class="d-flex gap-3 flex-wrap align-items-end">
                 <div>
-                    <label style="display: block; font-size: 11px; margin-bottom: 3px;">Cor de Fundo:</label>
-                    <input type="color" id="global-bg-color" value="#d9d7bf" style="width: 50px; height: 30px; border: 2px inset var(--retro-border-dark);">
+                    <label class="form-label fs-sm fw-bold mb-1">Cor de Fundo:</label>
+                    <input type="color" id="global-bg-color" value="#d9d7bf" class="d-block bevel-in" style="width: 50px; height: 30px;">
                 </div>
                 <div>
-                    <label style="display: block; font-size: 11px; margin-bottom: 3px;">Imagem de Fundo:</label>
-                    <input type="file" id="global-bg-upload" accept="image/*" style="background: var(--retro-window-bg); border: 2px inset var(--retro-border-dark);">
+                    <label class="form-label fs-sm fw-bold mb-1">Imagem de Fundo:</label>
+                    <input type="file" id="global-bg-upload" accept="image/*" class="form-control form-control-sm">
                 </div>
                 <div>
-                    <label style="display: block; font-size: 11px; margin-bottom: 3px;">Modo de Exibição:</label>
-                    <select id="global-bg-repeat" style="padding: 4px; border: 2px inset var(--retro-border-dark);">
+                    <label class="form-label fs-sm fw-bold mb-1">Modo de Exibição:</label>
+                    <select id="global-bg-repeat" class="form-select form-select-sm">
                         <option value="cover">Cobrir</option>
                         <option value="repeat">Repetir</option>
                     </select>
                 </div>
-                <button id="save-global-bg-btn" class="retro-button" style="font-weight: bold;">Salvar Fundo</button>
-                <button id="remove-global-bg-btn" class="retro-button" style="color: #800000;">Voltar ao Padrão</button>
+                <button type="button" id="save-global-bg-btn" class="btn btn-primary btn-sm fw-bold">Salvar Fundo</button>
+                <button type="button" id="remove-global-bg-btn" class="btn btn-danger btn-sm">Voltar ao Padrão</button>
             </div>
         </fieldset>
-        <div id="global-bg-preview-container" style="display: none; border: 2px inset gray; width: 200px; height: 100px; background-size: cover; background-position: center;"></div>
+        <div id="global-bg-preview-container" class="bevel-in mt-2" style="display: none; width: 200px; height: 100px; background-size: cover; background-position: center;"></div>
     </div>
 </div>
-
 
 <div class="window">
     <div class="window-header">Garbage Collection</div>
-        <div class="window-content">
-            <p>Sincroniza os arquivos locais com o servidor de arquivos, removendo arquivos órfãos (arquivos que não existem mais no banco de dados).</p>
-            <p style="color: var(--retro-red, #ff4444); margin-top: 5px;"><strong>Atenção:</strong> Esta operação pode ser custosa caso haja muitos arquivos no sistema.</p>
-            <div style="display: flex; gap: 10px; align-items: center; margin-top: 10px;">
-                <button id="sync-files-btn" class="retro-button">Sincronizar Arquivos Agora</button>
-            </div>
-            <p id="sync-status" style="margin-top: 10px; font-size: 12px; display: none;"></p>
+    <div class="window-content">
+        <p class="mb-2">Sincroniza os arquivos locais com o servidor de arquivos, removendo arquivos órfãos (que não existem mais no banco de dados).</p>
+        <div class="alert alert-danger mb-3">
+            <strong>Atenção:</strong> Esta operação pode ser custosa caso haja muitos arquivos no sistema.
         </div>
+        <button type="button" id="sync-files-btn" class="btn btn-sm fw-bold">Sincronizar Arquivos Agora</button>
+        <p id="sync-status" class="mt-2 fs-md mb-0" style="display: none;"></p>
     </div>
 </div>
 
-
 <script>
     document.addEventListener('DOMContentLoaded', async () => {
-
         const syncBtn = document.getElementById('sync-files-btn');
         const syncStatusMsg = document.getElementById('sync-status');
 
         function showSyncStatus(text, isError = false) {
             syncStatusMsg.textContent = text;
-            syncStatusMsg.style.color = isError ? 'red' : 'green';
+            syncStatusMsg.style.color = isError ? 'var(--color-danger)' : 'var(--color-success)';
             syncStatusMsg.style.display = 'block';
             setTimeout(() => { syncStatusMsg.style.display = 'none'; }, 5000);
         }
@@ -64,28 +60,20 @@
         if (syncBtn) {
             syncBtn.addEventListener('click', async () => {
                 if (!(await confirm('Deseja iniciar o processo de sincronização de arquivos com o servidor? Isso pode demorar um pouco.'))) return;
-                
                 syncBtn.disabled = true;
                 syncBtn.textContent = 'Sincronizando...';
-                
                 try {
                     const res = await fetch('/api/admin/config/sync-files', { method: 'POST' });
                     const data = await res.json();
-                    if (res.ok) {
-                        showSyncStatus(data.message || 'Sincronização concluída com sucesso!');
-                    } else {
-                        showSyncStatus(data.message || 'Erro ao sincronizar', true);
-                    }
-                } catch (err) {
-                    showSyncStatus('Erro na requisição de sincronização', true);
-                } finally {
+                    showSyncStatus(data.message || (res.ok ? 'Sincronização concluída com sucesso!' : 'Erro ao sincronizar'), !res.ok);
+                } catch { showSyncStatus('Erro na requisição de sincronização', true); }
+                finally {
                     syncBtn.disabled = false;
                     syncBtn.textContent = 'Sincronizar Arquivos Agora';
                 }
             });
         }
 
-        // ==================== GLOBAL CONFIGS ====================
         const bgColor = document.getElementById('global-bg-color');
         const bgUpload = document.getElementById('global-bg-upload');
         const bgRepeat = document.getElementById('global-bg-repeat');
@@ -95,7 +83,6 @@
 
         async function loadIndexConfigs() {
             try {
-                // Carrega Fundo Global
                 const resBgImg = await fetch('/api/admin/config/global_bg_image');
                 if (resBgImg.ok) {
                     const bg = await resBgImg.json();
@@ -117,19 +104,12 @@
             } catch (e) { console.error('Erro ao carregar index configs', e); }
         }
 
-        async function saveConfig(key, value, desc) {
-            return fetch('/api/admin/config', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ key, value, description: desc })
-            });
-        }
+        const saveConfig = (key, value, description) => fetch('/api/admin/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key, value, description })
+        });
 
-        async function uploadFile(file) {
-            return directUpload(file, { folder: 'configs' });
-        }
-
-        // Fundo Global
         saveBgBtn.addEventListener('click', async () => {
             saveBgBtn.disabled = true;
             try {
@@ -137,27 +117,18 @@
                 await saveConfig('global_bg_repeat', bgRepeat.value, 'Modo de repetição do fundo global');
 
                 if (bgUpload.files[0]) {
-                    const url = await uploadFile(bgUpload.files[0]);
+                    const url = await directUpload(bgUpload.files[0], { folder: 'configs' });
                     await saveConfig('global_bg_image', url, 'Fundo da página inicial');
                     bgPreview.style.backgroundImage = `url('${url}')`;
                     bgPreview.style.display = 'block';
                     bgUpload.value = '';
                 }
-                
-                if (bgRepeat.value === 'repeat') {
-                    bgPreview.style.backgroundSize = 'auto';
-                    bgPreview.style.backgroundRepeat = 'repeat';
-                } else {
-                    bgPreview.style.backgroundSize = 'cover';
-                    bgPreview.style.backgroundRepeat = 'no-repeat';
-                }
 
+                bgPreview.style.backgroundSize = bgRepeat.value === 'repeat' ? 'auto' : 'cover';
+                bgPreview.style.backgroundRepeat = bgRepeat.value === 'repeat' ? 'repeat' : 'no-repeat';
                 alert('Fundo global salvo com sucesso!');
-            } catch(e) {
-                alert('Erro ao salvar fundo');
-            } finally {
-                saveBgBtn.disabled = false;
-            }
+            } catch { alert('Erro ao salvar fundo'); }
+            finally { saveBgBtn.disabled = false; }
         });
 
         removeBgBtn.addEventListener('click', async () => {
@@ -165,12 +136,11 @@
             try {
                 await saveConfig('global_bg_image', '', 'Fundo da página inicial');
                 await saveConfig('global_bg_color', '#d9d7bf', 'Cor de fundo global');
-                
                 bgPreview.style.backgroundImage = '';
                 bgPreview.style.display = 'none';
                 bgColor.value = '#d9d7bf';
                 alert('Fundo restaurado ao padrão!');
-            } catch (e) {}
+            } catch {}
         });
 
         loadIndexConfigs();
