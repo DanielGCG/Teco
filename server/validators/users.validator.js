@@ -38,7 +38,7 @@ const updateProfileSchema = z.object({
     backgroundfill: z.enum(['cover', 'repeat', 'contain', '']).optional().nullable(),
     profileimage: safeUrlField,
     bio: z.string().max(300).optional().nullable().or(z.literal('')),
-    lastfmusername: z.preprocess(val => Array.isArray(val) ? val[0] : val, z.string().max(64).optional().nullable().or(z.literal('')))
+    listenbrainzusername: z.preprocess(val => Array.isArray(val) ? val[0] : val, z.string().max(64).optional().nullable().or(z.literal('')))
 });
 
 const updatePasswordSchema = z.object({

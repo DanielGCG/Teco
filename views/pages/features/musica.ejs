@@ -1,8 +1,8 @@
 <div class="window">
-    <div class="window-header">Top Músicas e Artistas do Teco</div>
+    <div class="window-header">Top Músicas, Álbuns e Artistas do Teco</div>
     <div class="window-content">
         <aside class="alert alert-info">
-            <b>Dica:</b> Para participar, adicione sua conta do Last.fm no perfil!
+            <b>Dica:</b> Para participar, adicione sua conta do ListenBrainz no perfil!
         </aside>
 
         <div id="musica-content" class="row g-3 mt-1">
@@ -41,6 +41,24 @@
                     </div>
                 </div>
             </div>
+
+            <div class="col-md-6">
+                <div class="window mb-0">
+                    <div class="window-header">Top 5 Álbuns (Hoje)</div>
+                    <div class="window-content p-1 bg-white" id="list-daily-albums">
+                        <div class="p-2 text-center text-muted">Carregando...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="window mb-0">
+                    <div class="window-header">Top 5 Álbuns (Semana)</div>
+                    <div class="window-content p-1 bg-white" id="list-weekly-albums">
+                        <div class="p-2 text-center text-muted">Carregando...</div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <p class="text-center fs-sm mt-3 mb-0">
@@ -59,7 +77,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const renderTrack = (t, index) => `
             <div class="d-flex align-items-center gap-2 p-1" style="border-bottom: 1px dotted var(--border-dark);">
                 <div class="fw-bold fs-base text-center" style="width: 20px;">${index + 1}</div>
-                <img src="${t.image || '/images/placeholder.webp'}" width="40" height="40" class="border flex-shrink-0" alt="Capa">
+                <div class="music-preview-cover" ${t.preview ? `data-preview="${t.preview}" title="Clique para ouvir preview (30s)"` : ''}>
+                    <img src="${t.image || '/images/placeholder.webp'}" width="40" height="40" class="border flex-shrink-0" alt="Capa">
+                </div>
                 <div class="flex-grow-1 overflow-hidden">
                     <div class="fw-bold text-truncate" style="color: var(--color-accent);">${t.track}</div>
                     <div class="fs-sm text-truncate text-muted">${t.artist}</div>
@@ -79,6 +99,18 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
         `;
 
+        const renderAlbum = (al, index) => `
+            <div class="d-flex align-items-center gap-2 p-1" style="border-bottom: 1px dotted var(--border-dark);">
+                <div class="fw-bold fs-base text-center" style="width: 20px;">${index + 1}</div>
+                <img src="${al.image || '/images/placeholder.webp'}" width="40" height="40" class="border flex-shrink-0" alt="Capa">
+                <div class="flex-grow-1 overflow-hidden">
+                    <div class="fw-bold text-truncate" style="color: var(--color-accent);">${al.album}</div>
+                    <div class="fs-sm text-truncate text-muted">${al.artist}</div>
+                </div>
+                <span class="badge border text-dark fs-xs text-nowrap" style="background: var(--bg-page);">${al.playcount} plays</span>
+            </div>
+        `;
+
         const renderList = (id, items, renderFn) => {
             const container = document.getElementById(id);
             if (!items || items.length === 0) {
@@ -93,6 +125,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderList('list-weekly-tracks', data.weekly.tracks, renderTrack);
         renderList('list-daily-artists', data.daily.artists, renderArtist);
         renderList('list-weekly-artists', data.weekly.artists, renderArtist);
+        renderList('list-daily-albums', data.daily.albums, renderAlbum);
+        renderList('list-weekly-albums', data.weekly.albums, renderAlbum);
 
         if (data.updatedAt) {
             const date = new Date(data.updatedAt);

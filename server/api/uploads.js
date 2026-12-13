@@ -12,6 +12,8 @@ const FOLDER_RULES = {
     badges: { folder: 'badges', minRole: 10, image: true },
     stamps: { folder: 'stamps', minRole: 5, image: true },
     galerias: { folder: 'galerias/capas', image: true },
+    pets: { folder: 'pets', image: true },
+    'pets/items': { folder: 'pets/items', minRole: 5, image: true },
     'imagemdodia': { folder: 'imagemdodia', image: true },
     'imagemdodia/borders': { folder: 'imagemdodia/borders', minRole: 10, image: true }
 };

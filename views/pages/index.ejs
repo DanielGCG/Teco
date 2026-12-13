@@ -1,37 +1,55 @@
 <style>
     .desktop-hub {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-        gap: 16px;
-        padding: 10px 0;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        max-height: 250px;
     }
 
     .hub-window {
         margin: 0;
         display: flex;
         flex-direction: column;
-    }
-
-    .hub-btn {
-        width: 100%;
-        padding: 14px;
-        font-size: 14px;
-        font-weight: bold;
-        cursor: pointer;
+        max-height: 250px;
+        min-height: 0;
+        overflow: hidden;
     }
 
     .hub-content {
-        flex-grow: 1;
+        flex: 1 1 auto;
+        min-height: 0;
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        background-color: transparent;
+        gap: 4px;
+        padding: 4px;
+    }
+
+    .hub-link {
+        min-height: 0;
+        padding: 0;
+        line-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
     }
 
     .hub-icon {
-        max-width: 100%;
+        width: 100%;
+        max-height: 40px;
         height: auto;
-        vertical-align: middle;
+        object-fit: contain;
+        display: block;
+    }
+
+    @media (max-width: 575.98px) {
+        .desktop-hub {
+            grid-template-columns: 1fr;
+            max-height: none;
+        }
+        .hub-window {
+            max-height: none;
+        }
     }
 
     /* Estilos do carrossel */
@@ -118,10 +136,16 @@
     .index-carousel img.anim-zoom-out.active, .index-carousel img.anim-zoom-out.exit {
         animation: zoomOut 10s linear forwards;
     }
+
+    @media (min-width: 768px) {
+        .home-img-dia-col {
+            width: 330px;
+        }
+    }
 </style>
 
 <% if (locals.indexCarousel && locals.indexCarousel.length> 0) { %>
-    <div class="index-carousel" id="main-carousel">
+    <div class="index-carousel mb-2" id="main-carousel">
         <% locals.indexCarousel.forEach(function(item, idx) { %>
             <img draggable="false" src="<%= item.imageUrl %>" data-link="<%= item.linkUrl || '' %>"
                 class="<%= idx === 0 ? 'active' : '' %>" alt="Banner <%= idx+1 %>">
@@ -232,16 +256,44 @@
     </script>
     <% } %>
 
-        <section class="desktop-hub">
+<div class="row g-3 align-items-start">
+    <!-- Lateral Esquerda: Imagem do Dia -->
+    <div class="col-12 col-md-auto home-img-dia-col">
+        <article class="window mb-0">
+            <header class="window-header">
+                <span>Imagem do Dia</span>
+                <a href="/imagemdodia">[Álbum]</a>
+            </header>
+            <section id="imagem-do-dia-frame" class="window-content text-center p-3">
+                <% if (locals.imagemDoDia) { %>
+                    <a href="/imagemdodia" class="text-decoration-none d-block position-relative mx-auto mb-2 overflow-hidden bg-black" style="width: 100%; max-width: 275px; aspect-ratio: 1 / 1;">
+                        <img id="img-dia-photo" src="<%= locals.imagemDoDia.url %>" class="w-100 h-100 d-block p-2 border" alt="Imagem do Dia">
+                        <% if (locals.imagemDoDia.border && locals.imagemDoDia.border.url) { %>
+                            <img id="img-dia-border" src="<%= locals.imagemDoDia.border.url %>" class="position-absolute top-0 start-0 w-100 h-100 d-block" style="pointer-events: none;" alt="">
+                        <% } %>
+                    </a>
+                    <div id="img-dia-txt" class="fw-bold fs-xl mb-2"><%= locals.imagemDoDia.text %></div>
+                <% } else { %>
+                    <div class="fst-italic fs-md text-muted mb-2">Nenhuma imagem hoje.</div>
+                <% } %>
+                <div>
+                    <a href="/imagemdodia/sugerir" class="fs-md">[ Sugerir próxima ]</a>
+                </div>
+            </section>
+        </article>
+    </div>
 
+    <!-- Lateral Direita: Desktop Hub em cima + Músicas, Blogs e Cartinhas abaixo -->
+    <div class="col-12 col-md d-flex flex-column gap-3" style="min-width: 0;">
+        <section class="desktop-hub">
             <!-- Janela: Social -->
             <article class="window hub-window">
                 <header class="window-header">Social</header>
                 <section class="window-content hub-content">
-                    <button class="btn hub-btn" onclick="window.location.href='/feed'"><img src="images/inicial/feed.gif" class="hub-icon" alt="Feed de Posts"></button>
-                    <button class="btn hub-btn" onclick="window.location.href='/<%= locals.loggedUser ? locals.loggedUser.username : '' %>'"><img src="images/inicial/perfil.gif" class="hub-icon" alt="Perfil pessoal"></button>
-                    <button class="btn hub-btn" onclick="window.location.href='/amigos'"><img src="images/inicial/amigos.gif" class="hub-icon" alt="Amigos"></button>
-                    <button class="btn hub-btn" onclick="window.location.href='/blogs'"><img src="images/inicial/blogs.gif" class="hub-icon" alt="Blogs"></button>
+                    <a href="/feed" class="btn hub-link"><img src="/images/inicial/feed.gif" class="hub-icon" alt="Feed de Posts"></a>
+                    <a href="/<%= locals.loggedUser ? locals.loggedUser.username : '' %>" class="btn hub-link"><img src="/images/inicial/perfil.gif" class="hub-icon" alt="Perfil pessoal"></a>
+                    <a href="/amigos" class="btn hub-link"><img src="/images/inicial/amigos.gif" class="hub-icon" alt="Amigos"></a>
+                    <a href="/blogs" class="btn hub-link"><img src="/images/inicial/blogs.gif" class="hub-icon" alt="Blogs"></a>
                 </section>
             </article>
 
@@ -249,10 +301,10 @@
             <article class="window hub-window">
                 <header class="window-header">Entretenimento</header>
                 <section class="window-content hub-content">
-                    <button class="btn hub-btn" onclick="window.location.href='/pet'"><img src="images/inicial/botegotchi.gif" class="hub-icon" alt="BoteGotchi"></button>
-                    <button class="btn hub-btn" onclick="window.location.href='/watchlist'"><img src="images/inicial/watchlist.gif" class="hub-icon" alt="Watchlist"></button>
-                    <button class="btn hub-btn" onclick="window.location.href='/imagemdodia'"><img src="images/inicial/imagemdodia.gif" class="hub-icon" alt="Imagem do Dia"></button>
-                    <button class="btn hub-btn" onclick="window.location.href='/galerias'"><img src="images/inicial/galerias.gif" class="hub-icon" alt="Galerias"></button>
+                    <a href="/pet" class="btn hub-link"><img src="/images/inicial/botegotchi.gif" class="hub-icon" alt="BoteGotchi"></a>
+                    <a href="/watchlist" class="btn hub-link"><img src="/images/inicial/watchlist.gif" class="hub-icon" alt="Watchlist"></a>
+                    <a href="/imagemdodia" class="btn hub-link"><img src="/images/inicial/imagemdodia.gif" class="hub-icon" alt="Imagem do Dia"></a>
+                    <a href="/galerias" class="btn hub-link"><img src="/images/inicial/galerias.gif" class="hub-icon" alt="Galerias"></a>
                 </section>
             </article>
 
@@ -260,14 +312,161 @@
             <article class="window hub-window">
                 <header class="window-header">Comunicação</header>
                 <section class="window-content hub-content">
-                    <button class="btn hub-btn" onclick="window.location.href='/cartinhas'"><img src="images/inicial/cartinhas.gif" class="hub-icon" alt="Cartinhas"></button>
-                    <button class="btn hub-btn" onclick="window.location.href='/cutucar'"><img src="images/inicial/cutucar.gif" class="hub-icon" alt="Cutucar"></button>
-                    <button class="btn hub-btn" onclick="window.location.href='/musica'"><img src="images/inicial/musica.gif" class="hub-icon" alt="Música"></button>
-
+                    <a href="/cartinhas" class="btn hub-link"><img src="/images/inicial/cartinhas.gif" class="hub-icon" alt="Cartinhas"></a>
+                    <a href="/cutucar" class="btn hub-link"><img src="/images/inicial/cutucar.gif" class="hub-icon" alt="Cutucar"></a>
+                    <a href="/musica" class="btn hub-link"><img src="/images/inicial/musica.gif" class="hub-icon" alt="Música"></a>
                     <% if (locals.loggedUser && locals.loggedUser.roleId <= 10) { %>
-                        <button class="btn hub-btn" onclick="window.location.href='/admin'"><img src="images/inicial/admin.gif" class="hub-icon" alt="Admin"></button>
+                        <a href="/admin" class="btn hub-link"><img src="/images/inicial/admin.gif" class="hub-icon" alt="Admin"></a>
                     <% } %>
                 </section>
             </article>
-
         </section>
+
+        <div class="row g-3 align-items-start">
+            <!-- Top 5 Músicas da Semana -->
+            <div class="col-12 col-lg-4">
+                <article class="window mb-0">
+                    <header class="window-header">
+                        <span>Top 5 Músicas (Semana)</span>
+                        <a href="/musica">[Ver tudo]</a>
+                    </header>
+                    <section class="window-content p-2">
+                        <div id="home-weekly-tracks" class="bevel-in bg-white p-1 mb-2">
+                            <div class="p-2 text-center fs-sm text-muted">Carregando...</div>
+                        </div>
+                        <a href="/musica" class="btn btn-sm fw-bold w-100">Ir para página de músicas <i class="bi bi-music-note-beamed me-1"></i></a>
+                    </section>
+                </article>
+            </div>
+
+            <!-- Caixa de Entrada - Cartinhas -->
+            <div class="col-12 col-lg-4">
+                <article class="window mb-0">
+                    <header class="window-header">
+                        <span>Caixa de Entrada - Cartinhas</span>
+                        <nav class="d-flex gap-2">
+                            <a href="/cartinhas/escrever">[Escrever]</a>
+                            <a href="/cartinhas/recebidas">[Ver todas]</a>
+                        </nav>
+                    </header>
+                    <section class="window-content p-2">
+                        <div id="home-recent-cartinhas" class="bevel-in bg-white">
+                            <div class="p-2 text-center fs-sm text-muted">Carregando...</div>
+                        </div>
+                    </section>
+                </article>
+            </div>
+
+            <!-- Blogs recentes -->
+            <div class="col-12 col-lg-4">
+                <article class="window mb-0">
+                    <header class="window-header">
+                        <span>Blogs recentes</span>
+                        <nav class="d-flex gap-2">
+                            <a href="/blog/new">[Nova Publicação]</a>
+                            <a href="/blogs">[Ver todos]</a>
+                        </nav>
+                    </header>
+                    <section class="window-content p-2">
+                        <div id="home-recent-blogs" class="bevel-in bg-white">
+                            <div class="p-2 text-center fs-sm text-muted">Carregando...</div>
+                        </div>
+                    </section>
+                </article>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const cleanTitle = (t) => (t || '(Sem título)').replace(/\[color=[^\]]+\](.*?)\[\/color\]/gs, '$1');
+
+        // 1. Top 5 Músicas da Semana
+        fetch('/api/users/music-top5/data', { credentials: 'include' })
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then(data => {
+                const tracks = (data.weekly?.tracks || []).slice(0, 5);
+                const el = document.getElementById('home-weekly-tracks');
+                if (!tracks.length) {
+                    el.innerHTML = '<div class="p-2 text-center fs-sm text-muted">Nenhum dado encontrado.</div>';
+                    return;
+                }
+                el.innerHTML = tracks.map((t, i) => `
+                    <div class="d-flex align-items-center gap-2 p-1" style="${i < tracks.length - 1 ? 'border-bottom: 1px dotted var(--border-dark);' : ''}">
+                        <strong class="fs-md text-center" style="width: 18px;">${i + 1}</strong>
+                        <div class="music-preview-cover" ${t.preview ? `data-preview="${t.preview}" title="Clique para ouvir preview (30s)"` : ''}>
+                            <img src="${t.image || '/images/placeholder.webp'}" width="32" height="32" class="border flex-shrink-0" alt="">
+                        </div>
+                        <div class="flex-grow-1 overflow-hidden">
+                            <div class="fw-bold fs-sm text-truncate" style="color: var(--color-accent);">${t.track}</div>
+                            <div class="fs-xs text-muted text-truncate">${t.artist}</div>
+                        </div>
+                        <span class="badge border text-dark fs-xs text-nowrap" style="background: var(--bg-page);">${t.playcount} plays</span>
+                    </div>
+                `).join('');
+            })
+            .catch(() => {
+                document.getElementById('home-weekly-tracks').innerHTML = '<div class="p-2 text-center fs-sm text-danger">Erro ao carregar músicas.</div>';
+            });
+
+        // 2. 3 Publicações Recentes (Blogs)
+        fetch('/api/blog?limit=3&page=1', { credentials: 'include' })
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then(data => {
+                const blogs = (data.blogs || []).slice(0, 3);
+                const el = document.getElementById('home-recent-blogs');
+                if (!blogs.length) {
+                    el.innerHTML = '<div class="p-2 text-center fs-sm text-muted">Nenhuma publicação recente.</div>';
+                    return;
+                }
+                el.innerHTML = blogs.map((b, i) => `
+                    <a href="/blog/${b.publicid}" class="user-row d-flex align-items-center gap-2 p-2 text-decoration-none" style="${i < blogs.length - 1 ? 'border-bottom: 1px dotted var(--border-dark);' : ''}">
+                        <img src="${b.author?.profileimage || '/images/default_avatar.png'}" width="30" height="30" class="border flex-shrink-0" alt="">
+                        <div class="flex-grow-1 overflow-hidden">
+                            <div class="fw-bold fs-md text-truncate" style="color: var(--color-accent);">${cleanTitle(b.title)}</div>
+                            <div class="fs-xs text-muted">por <b>${b.author?.username || 'Desconhecido'}</b> · ${UIUtils.formatarData(b.createdat)} · ${b.applausecount || 0} aplausos</div>
+                        </div>
+                    </a>
+                `).join('');
+            })
+            .catch(() => {
+                document.getElementById('home-recent-blogs').innerHTML = '<div class="p-2 text-center fs-sm text-danger">Erro ao carregar publicações.</div>';
+            });
+
+        // 3. 5 Cartinhas Recebidas Mais Recentes
+        fetch('/api/cartinhas/recebidas?page=1', { credentials: 'include' })
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then(resData => {
+                const grupos = Array.isArray(resData) ? resData : (resData.data || []);
+                const lista = [];
+                grupos.forEach(u => (u.cartinhas || []).forEach(c => lista.push({ ...c, usuario: u })));
+                lista.sort((a, b) => new Date(b.createdat) - new Date(a.createdat));
+                const recentes = lista.slice(0, 5);
+
+                const el = document.getElementById('home-recent-cartinhas');
+                if (!recentes.length) {
+                    el.innerHTML = '<div class="p-2 text-center fs-sm text-muted">Sua caixa de entrada está vazia.</div>';
+                    return;
+                }
+                el.innerHTML = recentes.map((c, i) => `
+                    <a href="/cartinhas/recebidas" class="user-row d-flex align-items-center gap-2 p-2 text-decoration-none" style="${i < recentes.length - 1 ? 'border-bottom: 1px dotted var(--border-dark);' : ''}">
+                        <img src="${c.usuario.profileimage}" width="28" height="28" class="border flex-shrink-0" alt="">
+                        <div class="flex-grow-1 overflow-hidden">
+                            <div class="fs-xs text-muted">
+                                De: <b>${c.usuario.username}</b>
+                                ${!c.isread ? '<span class="badge bg-danger ms-1">NOVO</span>' : ''}
+                            </div>
+                            <div class="fw-bold fs-sm text-truncate" style="color: var(--color-accent);">
+                                ${c.isfavorited ? '<i class="bi bi-star-fill text-warning me-1"></i>' : ''}${c.title || '(Sem assunto)'}
+                            </div>
+                        </div>
+                        <span class="fs-xs text-muted text-nowrap">${UIUtils.formatarData(c.createdat)}</span>
+                    </a>
+                `).join('');
+            })
+            .catch(() => {
+                document.getElementById('home-recent-cartinhas').innerHTML = '<div class="p-2 text-center fs-sm text-danger">Erro ao carregar cartinhas.</div>';
+            });
+    });
+</script>

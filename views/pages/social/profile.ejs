@@ -1,15 +1,16 @@
+<script src="/js/commons/posts.js"></script>
 <article class="window profile-window">
     <section class="window-content">
         <div class="profile-container">
             <div class="profile-avatar-col">
                 <div id="profile-avatar-container" class="position-relative d-inline-block">
-                    <img id="retro-avatar" src="" class="profile-avatar-img" alt="Avatar">
+                    <img id="profile-avatar" src="" class="profile-avatar-img" alt="Avatar">
                     <span id="user-status-dot" class="status-dot profile-status-dot"></span>
                 </div>
-                <span id="retro-username" class="fw-bold d-block"></span>
+                <span id="profile-username" class="fw-bold d-block"></span>
                 <div class="roles-pronouns-container d-flex justify-content-evenly align-items-center mt-1 fw-bold">
-                    <div id="retro-role" class="fs-xs text-uppercase"></div>
-                    <div id="retro-pronouns" class="fs-sm text-muted"></div>
+                    <div id="profile-role" class="fs-xs text-uppercase"></div>
+                    <div id="profile-pronouns" class="fs-sm text-muted"></div>
                 </div>
                 <div class="buttons-container mt-2 d-flex gap-1 justify-content-center">
                     <button id="btn-edit" class="btn btn-sm flex-grow-1" style="display: none;" onclick="window.location.href='/editar'">EDITAR</button>
@@ -25,18 +26,18 @@
             <div class="profile-info-col">
                 <div class="profile-stats-col">
                     <article class="window bio-window flex-grow-1 mb-0 d-flex flex-column" style="min-height: 0;">
-                        <section id="retro-bio" class="window-content flex-grow-1 p-1 fs-md overflow-auto text-break" style="min-height: 40px;"></section>
+                        <section id="profile-bio" class="window-content flex-grow-1 p-1 fs-md overflow-auto text-break" style="min-height: 40px;"></section>
                     </article>
                     <article class="window stats-window mb-0 flex-shrink-0">
                         <section class="window-content p-1 fs-sm d-flex gap-2 flex-wrap">
-                            <span>Posts: <b id="retro-post-count">0</b></span>
-                            <span id="retro-joined-date" class="text-muted"></span>
+                            <span>Posts: <b id="profile-post-count">0</b></span>
+                            <span id="profile-joined-date" class="text-muted"></span>
                         </section>
                     </article>
                 </div>
-                <article id="retro-banner-container" class="window mb-0 flex-grow-1 position-relative overflow-hidden" style="display: none;">
+                <article id="profile-banner-container" class="window mb-0 flex-grow-1 position-relative overflow-hidden" style="display: none;">
                     <section class="window-content p-0 h-100 bg-black position-relative overflow-hidden">
-                        <img id="retro-banner-img" src="" class="profile-banner-img" alt="Capa do perfil" onclick="window.open(this.src)">
+                        <img id="profile-banner-img" src="" class="profile-banner-img" alt="Capa do perfil" onclick="window.open(this.src)">
                     </section>
                 </article>
             </div>
@@ -48,31 +49,31 @@
     <aside class="profile-bottom-sidebar">
         <article class="window">
             <header class="window-header">Badges</header>
-            <section id="retro-badges" class="window-content">
+            <section id="profile-badges" class="window-content">
                 <span class="fs-sm text-muted">Carregando...</span>
             </section>
         </article>
 
-        <!-- BotecoAnalytics Widget -->
+        <!-- TecoScrobble Widget -->
         <article id="music-widget" class="window" style="display: none;">
             <header class="window-header">Música</header>
             <section class="window-content p-1 bg-white bevel-in">
                 <div id="now-playing" class="d-flex gap-2 align-items-center pb-1" style="border-bottom: 1px dashed var(--border-subtle);">
-                    <div class="music-cover-lg">
+                    <div id="music-now-cover" class="music-cover-lg music-preview-cover">
                         <img id="music-now-image" src="/images/default-music.png" class="w-100 h-100" alt="Capa">
                     </div>
                     <div class="lh-sm overflow-hidden">
-                        <div id="music-now-status-text" class="fs-xs text-uppercase text-muted fw-bold">Ouvindo agora</div>
+                        <div class="fs-xs text-uppercase text-muted fw-bold">Última ouvida</div>
                         <div id="music-now-name" class="fs-md fw-bold text-truncate">-</div>
                         <div id="music-now-artist" class="fs-sm text-muted text-truncate">-</div>
                     </div>
                 </div>
                 <div id="top-weekly" class="d-flex gap-2 align-items-center mt-1">
-                    <div class="music-cover-sm">
+                    <div id="music-top-cover" class="music-cover-sm music-preview-cover">
                         <img id="music-top-image" src="/images/default-music.png" class="w-100 h-100" alt="Capa">
                     </div>
                     <div class="lh-sm overflow-hidden">
-                        <div class="fs-xs text-uppercase text-muted fw-bold">Top da Semana</div>
+                        <div class="fs-xs text-uppercase text-muted fw-bold">Top da Semana <span id="music-top-plays" class="fw-normal"></span></div>
                         <div id="music-top-name" class="fs-sm fw-bold text-truncate">-</div>
                         <div id="music-top-artist" class="fs-xs text-muted text-truncate">-</div>
                     </div>
@@ -82,40 +83,40 @@
 
         <article class="window">
             <header class="window-header">Galerias</header>
-            <section id="retro-galerias" class="window-content">
+            <section id="profile-galerias" class="window-content">
                 <span class="fs-sm text-muted">Carregando...</span>
             </section>
         </article>
 
         <article class="window">
             <header class="window-header">Amigos</header>
-            <section id="retro-amigos" class="window-content">
+            <section id="profile-amigos" class="window-content">
                 <span class="fs-sm text-muted">Carregando...</span>
             </section>
         </article>
     </aside>
 
     <div class="profile-bottom-main">
-        <article class="window mb-3" id="retro-new-post-area" style="display: none;">
+        <article class="window mb-3" id="new-post-area" style="display: none;">
             <section class="window-content">
                 <fieldset class="mb-0">
                     <legend>Novo Post</legend>
-                    <textarea id="retro-post-textarea" class="form-control" rows="3" placeholder="No que você está pensando agora?"></textarea>
-                    <div id="retro-media-preview" class="d-flex flex-wrap gap-1 mt-1"></div>
+                    <textarea id="post-textarea" class="form-control" rows="3" placeholder="No que você está pensando agora?"></textarea>
+                    <div id="post-media-preview" class="d-flex flex-wrap gap-1 mt-1"></div>
                     <footer class="d-flex justify-content-between align-items-center gap-2 mt-2">
                         <div class="d-flex align-items-center gap-1 flex-grow-1">
-                            <button type="button" onclick="document.getElementById('retro-post-media').click()" class="btn btn-sm">
+                            <button type="button" onclick="document.getElementById('post-media-input').click()" class="btn btn-sm">
                                 <i class="bi bi-image"></i> MÍDIA
                             </button>
-                            <input type="file" id="retro-post-media" multiple accept="image/*,video/*" class="d-none">
-                            <button type="button" class="btn btn-sm text-danger" id="btn-rodinha-toggle" onclick="RetroPosts.openRodinhaModal()" style="border-color: var(--color-danger);">
+                            <input type="file" id="post-media-input" multiple accept="image/*,video/*" class="d-none">
+                            <button type="button" class="btn btn-sm text-danger" id="btn-rodinha-toggle" onclick="PostManager.openRodinhaModal()" style="border-color: var(--color-danger);">
                                 RODINHA
                             </button>
                         </div>
-                        <button id="btn-retro-postar" class="btn btn-primary btn-sm fw-bold px-3">POSTAR</button>
+                        <button id="btn-postar" class="btn btn-primary btn-sm fw-bold px-3">POSTAR</button>
                     </footer>
-                    <div id="retro-upload-progress-container" class="upload-progress mt-2">
-                        <div id="retro-upload-progress-bar" class="upload-progress-bar"></div>
+                    <div id="post-upload-progress-container" class="upload-progress mt-2">
+                        <div id="post-upload-progress-bar" class="upload-progress-bar"></div>
                     </div>
                 </fieldset>
             </section>
@@ -156,10 +157,10 @@
                 if (statusDot) statusDot.classList.add('status-dot');
             }
 
-            document.getElementById("retro-username").textContent = user.username;
-            document.getElementById("retro-avatar").src = user.profileimage;
+            document.getElementById("profile-username").textContent = user.username;
+            document.getElementById("profile-avatar").src = user.profileimage;
 
-            const roleEl = document.getElementById("retro-role");
+            const roleEl = document.getElementById("profile-role");
             if (user.role) {
                 roleEl.textContent = user.role.name;
                 if (user.roleId === 1) roleEl.classList.add("role-dono");
@@ -169,8 +170,8 @@
             }
 
             if (user.bannerimage) {
-                const bannerContainer = document.getElementById("retro-banner-container");
-                const bannerImg = document.getElementById("retro-banner-img");
+                const bannerContainer = document.getElementById("profile-banner-container");
+                const bannerImg = document.getElementById("profile-banner-img");
                 bannerContainer.style.display = "block";
                 bannerImg.src = user.bannerimage;
                 const profileContainer = document.querySelector('.profile-container');
@@ -193,10 +194,10 @@
 
             if (user.createdat) {
                 const date = new Date(user.createdat).toLocaleDateString();
-                document.getElementById("retro-joined-date").textContent = `Desde: ${date}`;
+                document.getElementById("profile-joined-date").textContent = `Desde: ${date}`;
             }
 
-            const pronounsEl = document.getElementById("retro-pronouns");
+            const pronounsEl = document.getElementById("profile-pronouns");
             if (user.pronouns) {
                 pronounsEl.textContent = user.pronouns;
                 pronounsEl.style.display = "block";
@@ -205,8 +206,8 @@
                 pronounsEl.style.display = "none";
             }
 
-            document.getElementById("retro-post-count").textContent = user.postcount || 0;
-            document.getElementById("retro-bio").innerHTML = user.bio ? user.bio.replace(/\n/g, '<br>') : 'Nenhuma biografia disponível.';
+            document.getElementById("profile-post-count").textContent = user.postcount || 0;
+            document.getElementById("profile-bio").innerHTML = user.bio ? user.bio.replace(/\n/g, '<br>') : 'Nenhuma biografia disponível.';
 
             const btnBlogs = document.getElementById("btn-blogs");
             btnBlogs.style.display = "block";
@@ -215,7 +216,7 @@
             if (window.currentUser) {
                 if (window.currentUser.publicid === user.publicid) {
                     document.getElementById("btn-edit").style.display = "block";
-                    document.getElementById("retro-new-post-area").style.display = "block";
+                    document.getElementById("new-post-area").style.display = "block";
                 } else {
                     document.getElementById("btn-follow").style.display = "block";
 
@@ -231,8 +232,8 @@
             carregarGalerias(user.publicid);
             carregarAmigos(user.publicid);
 
-            if (user.lastfmusername) {
-                carregarMusicasWidget(user.lastfmusername);
+            if (user.listenbrainzusername) {
+                carregarMusicasWidget(user.listenbrainzusername);
             } else {
                 document.getElementById('music-widget').style.display = 'none';
             }
@@ -243,11 +244,11 @@
         }
     }
 
-    async function carregarMusicasWidget(lastfmUsername) {
-        if (!lastfmUsername) return;
+    async function carregarMusicasWidget(listenbrainzUsername) {
+        if (!listenbrainzUsername) return;
         const widgetArea = document.getElementById('music-widget');
         try {
-            const res = await fetch(`/api/users/music-widget/${encodeURIComponent(lastfmUsername)}`, {
+            const res = await fetch(`/api/users/music-widget/${encodeURIComponent(listenbrainzUsername)}`, {
                 credentials: "include"
             });
             if (!res.ok) return;
@@ -261,14 +262,13 @@
                 document.getElementById('music-now-name').textContent = data.lastTrack.name;
                 document.getElementById('music-now-artist').textContent = data.lastTrack.artist;
                 if (data.lastTrack.image) document.getElementById('music-now-image').src = data.lastTrack.image;
-
-                const statusText = document.getElementById('music-now-status-text');
-                if (data.lastTrack.isNowPlaying) {
-                    statusText.textContent = 'Ouvindo agora';
-                    statusText.style.color = 'var(--status-online)';
+                const nowCover = document.getElementById('music-now-cover');
+                if (data.lastTrack.preview) {
+                    nowCover.dataset.preview = data.lastTrack.preview;
+                    nowCover.title = 'Clique para ouvir preview (30s)';
                 } else {
-                    statusText.textContent = 'Última ouvida';
-                    statusText.style.color = 'var(--text-muted)';
+                    delete nowCover.dataset.preview;
+                    nowCover.removeAttribute('title');
                 }
             } else {
                 document.getElementById('now-playing').style.display = 'none';
@@ -277,7 +277,18 @@
             if (data.weeklyTopTrack) {
                 document.getElementById('music-top-name').textContent = data.weeklyTopTrack.name;
                 document.getElementById('music-top-artist').textContent = data.weeklyTopTrack.artist;
+                const playsEl = document.getElementById('music-top-plays');
+                const count = parseInt(data.weeklyTopTrack.playcount, 10);
+                playsEl.textContent = !isNaN(count) && count > 0 ? `(${count} ${count === 1 ? 'vez' : 'vezes'})` : '';
                 if (data.weeklyTopTrack.image) document.getElementById('music-top-image').src = data.weeklyTopTrack.image;
+                const topCover = document.getElementById('music-top-cover');
+                if (data.weeklyTopTrack.preview) {
+                    topCover.dataset.preview = data.weeklyTopTrack.preview;
+                    topCover.title = 'Clique para ouvir preview (30s)';
+                } else {
+                    delete topCover.dataset.preview;
+                    topCover.removeAttribute('title');
+                }
             } else {
                 document.getElementById('top-weekly').style.display = 'none';
             }
@@ -327,11 +338,11 @@
                 const currentUsername = "<%= locals.loggedUser ? locals.loggedUser.username : '' %>";
                 const currentUserRole = parseInt("<%= locals.loggedUser ? locals.loggedUser.roleId : 20 %>");
                 userPosts.forEach(post => {
-                    container.insertAdjacentHTML('beforeend', RetroPosts.renderPost(post, currentUsername, currentUserRole));
+                    container.insertAdjacentHTML('beforeend', PostManager.renderPost(post, currentUsername, currentUserRole));
                 });
 
                 if (!profileLazyReset) {
-                    profileLazyReset = RetroPosts.setupInfiniteScroll(
+                    profileLazyReset = PostManager.setupInfiniteScroll(
                         'feed-container',
                         `/api/posts/feed?type=user&username=${username}`,
                         currentUsername
@@ -349,7 +360,7 @@
     async function carregarBadges(userId) {
         const res = await fetch(`/api/badges/user/${userId}`);
         const data = await res.json();
-        const list = document.getElementById("retro-badges");
+        const list = document.getElementById("profile-badges");
         if (data.length) {
             list.innerHTML = data.map(b => `<div class="badge-item" title="${b.name}"><img src="${b.url}"></div>`).join('');
         } else {
@@ -360,7 +371,7 @@
     async function carregarGalerias(userId) {
         const res = await fetch(`/api/galeria/user/${userId}`);
         const data = await res.json();
-        const list = document.getElementById("retro-galerias");
+        const list = document.getElementById("profile-galerias");
         if (data.success && data.galleries.length) {
             list.innerHTML = data.galleries.map(g => `
                 <a href="/galeria/${g.publicid}" class="gallery-item">
@@ -375,7 +386,7 @@
 
     async function carregarAmigos(userId) {
         const friends = await FollowAPI.carregarAmigos(userId);
-        const list = document.getElementById("retro-amigos");
+        const list = document.getElementById("profile-amigos");
         list.innerHTML = FollowAPI.renderFriendsHtml(friends);
 
         if (friends && friends.length) {
@@ -384,16 +395,16 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        RetroPosts.initHandlers(() => loadUserPosts());
+        PostManager.initHandlers(() => loadUserPosts());
         carregarPerfil();
 
-        RetroPosts.setupNewPost({
-            textareaId: 'retro-post-textarea',
-            mediaInputId: 'retro-post-media',
-            previewId: 'retro-media-preview',
-            btnPostarId: 'btn-retro-postar',
-            progressContainerId: 'retro-upload-progress-container',
-            progressBarId: 'retro-upload-progress-bar',
+        PostManager.setupNewPost({
+            textareaId: 'post-textarea',
+            mediaInputId: 'post-media-input',
+            previewId: 'post-media-preview',
+            btnPostarId: 'btn-postar',
+            progressContainerId: 'post-upload-progress-container',
+            progressBarId: 'post-upload-progress-bar',
             callbackReload: loadUserPosts
         });
     });

@@ -52,6 +52,5 @@ function createUploadTicket({ folder, filename, maxBytes, size, mimePrefixes = [
 
 module.exports = {
     createUploadTicket,
-    getPublicUrl,
     isFileServerUrl
 };

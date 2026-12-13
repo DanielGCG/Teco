@@ -1,354 +1,600 @@
 <style>
-  body {
-    background: #1f1f1f;
-    color: #fff;
-    font-family: monospace;
-    transition: background 0.2s ease;
-    margin: 0;
-  }
-  body.sleeping { background: #000; }
-  body.danger { background: #220000; }
-  body.dead { background: #440000; }
-
-  #gotchi-container {
-    max-width: 400px;
-    margin: 40px auto;
-    padding: 20px 16px 70px;
-  }
-  #gotchi-container h1 {
-    font-size: 18px;
+  .pet-stage {
+    position: relative;
+    width: 100%;
+    max-width: 240px;
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
+    background: var(--bg-surface);
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    margin-bottom: 14px;
   }
-  #sleep-indicator {
-    color: #aaa;
-    min-width: 24px;
-    display: none;
-  }
-  #sleep-indicator:not(:empty) {
-    display: inline-block;
-  }
-  .bar-row { margin-bottom: 10px; }
-  .bar-label {
-    font-size: 13px;
-    margin-bottom: 3px;
+  .pet-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pet-stage.is-sleeping img { filter: brightness(0.65) saturate(0.7); }
+  .pet-stage.is-danger { outline: 2px solid var(--color-danger); }
+  .pet-stage.is-dead img { filter: grayscale(1) brightness(0.75); }
+  .pet-speech-wrap {
+    min-height: 44px;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
+    align-items: flex-end;
+    justify-content: center;
+    max-width: 240px;
+    width: 100%;
+    margin: 0 auto;
   }
-  .bar-value {
-    font-size: 11px;
-    color: #bbb;
-  }
-  .bar-track {
-    width: 100%; height: 14px;
-    background: #222; border: 1px solid #555;
-  }
-  .bar-fill { height: 100%; background: #fff; transition: width 0.3s; }
-  #gotchi-container .bar-fill.low { background: #f55; }
-  #gotchi-container button, #gotchi-container input {
-    background: #000;
-    color: #fff;
-    border: 1px solid #fff;
-    font-family: monospace;
-
-    padding: 8px;
-    margin: 4px 4px 0 0;
-    cursor: pointer;
-  }
-  button:disabled {
-    opacity: 0.3;
-    cursor: default;
-  }
-  #status { text-align: center; margin: 14px 0; }
-  #claim-info {
-    font-size: 11px;
-    color: #aaa;
-    margin: 6px 0 10px;
-  }
-  .section-title {
-    font-size: 11px;
-    color: #aaa;
-    margin: 10px 0 4px;
-    text-transform: lowercase;
-  }
-  .btn-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .btn-wrap {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .btn-note {
-    font-size: 10px;
-    color: #999;
-    margin-top: 2px;
-    min-height: 12px;
-  }
-  #create-form { display: none; text-align: center; }
-  #create-hint { font-size: 11px; color: #999; min-height: 14px; }
-  #pet-view    { display: none; }
-  #death-view  {
-    display: none;
+  .pet-speech-bubble {
+    position: relative;
+    background: var(--bg-callout);
+    color: var(--text-primary);
+    border: 1px solid var(--text-primary);
+    box-shadow: 2px 2px 0 var(--border-dark);
+    padding: 5px 10px;
+    font-size: var(--fs-md);
+    font-weight: bold;
     text-align: center;
-    border: 1px solid #f55;
-    padding: 20px;
-    margin-top: 20px;
+    line-height: 1.25;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
   }
-  #death-view h2 { color: #f55; margin: 0 0 10px; }
-  #msg { font-size: 12px; color: #f55; min-height: 16px; margin-top: 8px; }
-  #btn-cemetery {
-    position: fixed;
-    right: 14px;
-    bottom: 14px;
-    text-decoration: none;
-    background: #000;
-    color: #fff;
-    border: 1px solid #fff;
-    padding: 7px 10px;
-    font-size: 12px;
+  .pet-speech-bubble.is-visible { opacity: 1; transform: translateY(0); }
+  .pet-speech-bubble::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    transform: translateX(-50%) rotate(45deg);
+    width: 10px;
+    height: 10px;
+    background: var(--bg-callout);
+    border-right: 1px solid var(--text-primary);
+    border-bottom: 1px solid var(--text-primary);
   }
+  .pet-zzz-badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: var(--color-accent);
+    color: var(--text-inverse);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: bold;
+    padding: 1px 5px;
+  }
+  .pet-bar-track { height: 14px; background: var(--bg-muted); overflow: hidden; }
+  .pet-bar-fill { height: 100%; background: var(--color-primary); transition: width 0.3s; }
+  .pet-bar-fill.is-warn { background: var(--color-warning); }
+  .pet-bar-fill.is-low  { background: var(--color-danger); }
+  .pet-inv-btn { display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left; padding: 5px 8px; }
+  .pet-inv-btn img { width: 36px; height: 36px; object-fit: contain; flex-shrink: 0; }
 </style>
 
-<div id="gotchi-container">
-<a href="/" style="display:inline-block; margin-bottom: 14px; color: #aaa; text-decoration: none; font-size: 12px;">← voltar pro boteco</a>
-<h1>BoteGotchi <span id="sleep-indicator"></span></h1>
+<!-- 1. TELA DE ADOÇÃO -->
+<article id="create-form" class="window" style="display: none;">
+  <header class="window-header">
+    <span>Adotar Novo BoteGotchi</span>
+    <a href="/pet/cemiterio">[Cemitério]</a>
+  </header>
+  <section class="window-content">
+    <div id="create-hint" class="alert alert-info py-2 px-3 fs-md mb-3" style="display: none;"></div>
 
-<div id="create-form">
-  <p>voce ainda nao tem um pet. da um nome:</p>
-  <input type="text" id="name-input" placeholder="nome do pet" />
-  <button id="btn-create">criar</button>
-  <div id="create-hint"></div>
-</div>
+    <form id="pet-create-form" class="row g-3 align-items-center">
+      <div class="col-12 col-md-5 text-center">
+        <div class="pet-stage bevel-in mb-2">
+          <img id="create-preview-img" data-no-placeholder alt="Preview do Pet" style="display: none;">
+          <span id="create-preview-placeholder" class="text-muted fs-sm">Sem imagem</span>
+        </div>
+        <label for="create-image-file" class="btn btn-sm">
+          <i class="bi bi-image me-1"></i> Escolher Imagem
+        </label>
+        <input type="file" id="create-image-file" accept="image/*" class="d-none">
+        <button type="button" id="btn-create-reset-img" class="btn btn-sm" style="display: none;">Remover imagem</button>
+        <div id="create-upload-progress" class="upload-progress mt-2">
+          <div id="create-upload-bar" class="upload-progress-bar"></div>
+        </div>
+      </div>
 
-<div id="pet-view">
-  <div id="status">carregando...</div>
-  
-  <div id="stats"></div>
-  
-  <div class="section-title" id="inventory-title"></div>
-  <div class="btn-grid" id="inventory-buttons"></div>
-  
-  <div class="section-title" id="actions-title"></div>
-  <div class="btn-grid" id="action-buttons"></div>
-  
-  <div style="margin-top: 10px;">
-    <div class="btn-wrap">
-      <button id="btn-claim">resgatar</button>
+      <div class="col-12 col-md-7">
+        <fieldset class="mb-0">
+          <legend>Dados do seu Pet</legend>
+          <p class="fs-md text-muted mb-2">
+            Escolha um nome e uma imagem (foto, desenho ou GIF) para representar o seu BoteGotchi. Você poderá alterar depois!
+          </p>
+          <div class="mb-3">
+            <label for="name-input" class="form-label fw-bold fs-md mb-1">Nome do Pet:</label>
+            <input type="text" id="name-input" class="form-control" maxlength="50" placeholder="Ex: Cleitin, Bolinha..." required>
+          </div>
+          <button type="submit" id="btn-create" class="btn btn-primary fw-bold w-100">
+            <i class="bi bi-plus-circle me-1"></i> Adotar BoteGotchi
+          </button>
+        </fieldset>
+      </div>
+    </form>
+  </section>
+</article>
+
+<!-- 2. TELA PRINCIPAL DO PET VIVO -->
+<article id="pet-view" class="window" style="display: none;">
+  <header class="window-header">
+    <span id="pet-header-name">BoteGotchi</span>
+    <nav class="d-flex gap-2">
+      <a href="javascript:void(0)" id="btn-toggle-edit">[Editar]</a>
+      <a href="/pet/cemiterio">[Cemitério]</a>
+    </nav>
+  </header>
+
+  <section class="window-content">
+    <div id="msg" class="alert py-2 px-3 fs-md mb-3" style="display: none;"></div>
+
+    <!-- Painel retrátil de edição de nome/imagem -->
+    <div id="edit-pet-panel" class="mb-3" style="display: none;">
+      <fieldset class="mb-0">
+        <legend>Personalizar Pet</legend>
+        <form id="pet-edit-form" class="row g-2 align-items-center">
+          <div class="col-auto">
+            <img id="edit-preview-img" data-no-placeholder width="56" height="56" class="bevel-in bg-white" style="object-fit: cover; display: none;" alt="Preview">
+          </div>
+          <div class="col-12 col-sm">
+            <label for="edit-name-input" class="fs-xs text-muted d-block">Nome:</label>
+            <input type="text" id="edit-name-input" class="form-control form-control-sm" maxlength="50" required>
+          </div>
+          <div class="col-12 col-sm-auto d-flex flex-wrap gap-1 align-items-end">
+            <label for="edit-image-file" class="btn btn-sm mb-0">
+              <i class="bi bi-image me-1"></i> Trocar Imagem
+            </label>
+            <input type="file" id="edit-image-file" accept="image/*" class="d-none">
+            <button type="button" id="btn-edit-reset-img" class="btn btn-sm" style="display: none;">Remover</button>
+            <button type="submit" id="btn-save-edit" class="btn btn-primary btn-sm fw-bold">Salvar</button>
+            <button type="button" id="btn-cancel-edit" class="btn btn-sm">Cancelar</button>
+          </div>
+          <div class="col-12">
+            <div id="edit-upload-progress" class="upload-progress">
+              <div id="edit-upload-bar" class="upload-progress-bar"></div>
+            </div>
+          </div>
+        </form>
+      </fieldset>
     </div>
-    <div id="claim-info"></div>
-  </div>
-  
-  <div id="msg"></div>
-</div>
 
-<div id="death-view">
-  <h2>seu pet morreu</h2>
-  <div id="death-cause-text"></div>
-  <div id="death-date-text" style="margin-top:8px;font-size:11px;color:#888;"></div>
-  <button id="btn-create-after-death" style="margin-top:12px;">criar novo pet</button>
-</div>
+    <div class="row g-3 align-items-start">
+      <!-- Coluna Esquerda: Palco + Estado + Ações -->
+      <div class="col-12 col-md-5 d-flex flex-column gap-2">
+        <div class="pet-speech-wrap">
+          <div id="pet-speech-bubble" class="pet-speech-bubble" aria-live="polite"></div>
+        </div>
+        <div id="pet-stage" class="pet-stage bevel-in">
+          <img id="pet-image" data-no-placeholder alt="Meu BoteGotchi" style="display: none;">
+          <span id="pet-no-image" class="text-muted fs-sm" style="display: none;">Sem imagem</span>
+          <span id="pet-zzz" class="pet-zzz-badge" style="display: none;">zzz</span>
+        </div>
 
-<a id="btn-cemetery" href="/pet/cemiterio">cemiterio</a>
-</div>
+        <div class="bevel-in bg-white p-2 text-center">
+          <div id="pet-name-display" class="fw-bold fs-lg" style="color: var(--color-accent);">-</div>
+          <div id="status" class="fs-md mt-1">Carregando...</div>
+          <div id="pet-age" class="fs-xs text-muted mt-1"></div>
+        </div>
+
+        <fieldset class="mb-0">
+          <legend>Cuidados</legend>
+          <button type="button" id="btn-sleep" class="btn w-100 fw-bold mb-2"> Dormir <i class="bi bi-moon-stars-fill me-1"></i></button>
+          <button type="button" id="btn-claim" class="btn btn-primary w-100 fw-bold">
+            <i class="bi bi-gift me-1"></i> Resgatar pacote diário
+          </button>
+          <div id="claim-info" class="fs-xs text-muted text-center mt-1"></div>
+        </fieldset>
+      </div>
+
+      <!-- Coluna Direita: Barras de Status + Inventário -->
+      <div class="col-12 col-md-7 d-flex flex-column gap-3">
+        <fieldset class="mb-0">
+          <legend>Necessidades</legend>
+          <div id="stats" class="d-flex flex-column gap-2"></div>
+        </fieldset>
+
+        <fieldset class="mb-0">
+          <legend id="inventory-title">Inventário</legend>
+          <div id="inventory-buttons" class="row g-2"></div>
+        </fieldset>
+      </div>
+    </div>
+  </section>
+</article>
+
+<!-- 3. TELA DE MORTE -->
+<article id="death-view" class="window" style="display: none;">
+  <header class="window-header" style="background: var(--color-danger);">
+    <span><i class="bi bi-emoji-dizzy me-1"></i> Seu BoteGotchi faleceu</span>
+    <a href="/pet/cemiterio">[Cemitério]</a>
+  </header>
+  <section class="window-content text-center py-4">
+    <div id="death-pet-stage" class="pet-stage bevel-in is-dead mb-3" style="max-width: 180px; display: none;">
+      <img id="death-pet-img" data-no-placeholder alt="Pet falecido">
+    </div>
+    <h2 class="fs-xl fw-bold mb-1" style="color: var(--color-danger);">Descanse em paz</h2>
+    <div id="death-cause-text" class="fs-base fw-bold mb-1"></div>
+    <div id="death-date-text" class="fs-sm text-muted mb-3"></div>
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+      <button type="button" id="btn-create-after-death" class="btn btn-primary fw-bold">
+        <i class="bi bi-plus-circle me-1"></i> Adotar Novo Pet
+      </button>
+      <a href="/pet/cemiterio" class="btn">Ver Cemitério</a>
+    </div>
+  </section>
+</article>
 
 <script>
 const API_BASE = "/api/pet/";
-let msgTimeout = null;
+const STAT_ICONS = {
+  fome: "bi-egg-fried",
+  sede: "bi-droplet-fill",
+  limpeza: "bi-stars",
+  sono: "bi-moon-stars-fill",
+  diversao: "bi-controller"
+};
+const esc = (v) => UIUtils.escapeHtml(v);
 
-function showMsg(text) {
-  const el = document.getElementById("msg");
-  el.textContent = text;
-  clearTimeout(msgTimeout);
-  msgTimeout = setTimeout(() => { el.textContent = ""; }, 2500);
+function setOptionalImg(imgEl, url, placeholderEl = null) {
+  if (url) {
+    if (imgEl.getAttribute("src") !== url) imgEl.src = url;
+    imgEl.style.display = "block";
+    if (placeholderEl) placeholderEl.style.display = "none";
+  } else {
+    imgEl.removeAttribute("src");
+    imgEl.style.display = "none";
+    if (placeholderEl) placeholderEl.style.display = "";
+  }
 }
 
-function setPageState(ui) {
-  document.body.classList.remove("sleeping", "danger", "dead");
-  if (ui.isDead) {
-    document.body.classList.add("dead");
-    return;
+let currentPet = null;
+let currentUi = null;
+let msgTimeout = null;
+let initialSpeechShown = false;
+let speechHideTimer = null;
+
+function createImagePicker({ inputId, previewId, placeholderId = null, resetBtnId = null }) {
+  const input = document.getElementById(inputId);
+  const preview = document.getElementById(previewId);
+  const placeholder = placeholderId ? document.getElementById(placeholderId) : null;
+  const resetBtn = resetBtnId ? document.getElementById(resetBtnId) : null;
+  let file = null;
+  let blobUrl = null;
+  let cleared = false;
+
+  const revoke = () => {
+    if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+  };
+
+  const reset = (fallbackSrc = null) => {
+    revoke();
+    file = null;
+    cleared = false;
+    input.value = "";
+    setOptionalImg(preview, fallbackSrc, placeholder);
+    if (resetBtn) resetBtn.style.display = fallbackSrc ? "inline-block" : "none";
+  };
+
+  input.addEventListener("change", (e) => {
+    const picked = e.target.files[0];
+    if (!picked) return;
+    revoke();
+    file = picked;
+    cleared = false;
+    blobUrl = URL.createObjectURL(picked);
+    setOptionalImg(preview, blobUrl, placeholder);
+    if (resetBtn) resetBtn.style.display = "inline-block";
+  });
+
+  if (resetBtn) resetBtn.addEventListener("click", () => {
+    reset(null);
+    cleared = true;
+  });
+
+  return { getFile: () => file, isCleared: () => cleared, reset };
+}
+
+async function uploadPetImage(file, progId, barId) {
+  const prog = document.getElementById(progId);
+  const bar = document.getElementById(barId);
+  prog.style.display = "block";
+  try {
+    return await directUpload(file, {
+      folder: "pets",
+      onProgress: (pct) => { bar.style.width = `${pct}%`; }
+    });
+  } finally {
+    prog.style.display = "none";
+    bar.style.width = "0%";
   }
-  if (ui.isDanger) {
-    document.body.classList.add("danger");
-    return;
-  }
-  if (ui.isSleeping) {
-    document.body.classList.add("sleeping");
-  }
+}
+
+const createPicker = createImagePicker({
+  inputId: "create-image-file",
+  previewId: "create-preview-img",
+  placeholderId: "create-preview-placeholder",
+  resetBtnId: "btn-create-reset-img"
+});
+const editPicker = createImagePicker({
+  inputId: "edit-image-file",
+  previewId: "edit-preview-img",
+  resetBtnId: "btn-edit-reset-img"
+});
+
+function showSpeech(text, durationMs = 5000) {
+  const bubble = document.getElementById("pet-speech-bubble");
+  if (!bubble || !text) return;
+  bubble.textContent = text;
+  bubble.classList.add("is-visible");
+  clearTimeout(speechHideTimer);
+  speechHideTimer = setTimeout(() => {
+    bubble.classList.remove("is-visible");
+  }, durationMs);
+}
+
+function showMsg(text, type = "danger") {
+  const el = document.getElementById("msg");
+  el.className = `alert alert-${type} py-2 px-3 fs-md mb-3`;
+  el.textContent = text;
+  el.style.display = "block";
+  clearTimeout(msgTimeout);
+  msgTimeout = setTimeout(() => { el.style.display = "none"; }, 3500);
 }
 
 function renderStats(stats) {
-  const statsEl = document.getElementById("stats");
-  if (!stats || !stats.length) {
-    statsEl.innerHTML = "";
-    return;
-  }
-  statsEl.innerHTML = stats.map((stat) => {
-    return [
-      '<div class="bar-row">',
-      '<div class="bar-label"><span>' + stat.label + '</span><span class="bar-value">' + stat.valueLabel + '</span></div>',
-      '<div class="bar-track"><div class="bar-fill' + (stat.isLow ? ' low' : '') + '" style="width:' + stat.value + '%"></div></div>',
-      '</div>'
-    ].join("");
+  const el = document.getElementById("stats");
+  el.innerHTML = (stats || []).map((stat) => {
+    const icon = STAT_ICONS[stat.key] || "bi-bar-chart";
+    const fillClass = stat.isLow ? "is-low" : (stat.value < 55 ? "is-warn" : "");
+    return `
+      <div>
+        <div class="d-flex justify-content-between align-items-center fs-md mb-1">
+          <span class="fw-bold"><i class="bi ${icon} me-1"></i>${esc(stat.label)}</span>
+          <span class="fs-sm ${stat.isLow ? "text-danger fw-bold" : "text-muted"}">${esc(stat.valueLabel)}</span>
+        </div>
+        <div class="pet-bar-track bevel-in">
+          <div class="pet-bar-fill ${fillClass}" style="width: ${Math.max(0, Math.min(100, stat.value))}%"></div>
+        </div>
+      </div>
+    `;
   }).join("");
 }
 
-function renderInventoryButtons(containerId, buttons) {
-  const container = document.getElementById(containerId);
+function renderInventory(buttons) {
+  const container = document.getElementById("inventory-buttons");
   if (!buttons || !buttons.length) {
-    container.innerHTML = "";
+    container.innerHTML = `
+      <div class="col-12">
+        <div class="bevel-in bg-white p-3 text-center fs-md text-muted">
+          Inventário vazio. Resgate o pacote diário para ganhar itens!
+        </div>
+      </div>
+    `;
     return;
   }
+
   container.innerHTML = buttons.map((btn) => {
-    return [
-      '<div class="btn-wrap">',
-      '<button data-itemid="' + btn.id + '" ' + (btn.disabled ? 'disabled' : '') + '>' + btn.label + '</button>',
-      '<div class="btn-note">' + (btn.effectText || btn.disabledReason || '') + '</div>',
-      '</div>'
-    ].join("");
+    const iconHtml = btn.imageurl
+      ? `<img src="${esc(btn.imageurl)}" alt="">`
+      : `<i class="bi bi-box-seam"></i>`;
+    return `
+      <div class="col-12 col-sm-6">
+        <button type="button" class="btn w-100 pet-inv-btn" data-itemid="${esc(btn.id)}" ${btn.disabled ? "disabled" : ""} title="${esc(btn.disabledReason || btn.effectText)}">
+          <div class="d-flex align-items-center gap-2 overflow-hidden">
+            ${iconHtml}
+            <div class="overflow-hidden lh-sm">
+              <div class="fw-bold fs-md text-truncate">${esc(btn.name)}</div>
+              <div class="fs-xs text-muted text-truncate">${esc(btn.disabled ? btn.disabledReason : btn.effectText)}</div>
+            </div>
+          </div>
+          <span class="badge border text-dark fs-xs flex-shrink-0" style="background: var(--bg-page);">x${btn.stock}</span>
+        </button>
+      </div>
+    `;
   }).join("");
 }
 
-function renderActionButtons(containerId, buttons) {
-  const container = document.getElementById(containerId);
-  if (!buttons || !buttons.length) {
-    container.innerHTML = "";
-    return;
-  }
-  container.innerHTML = buttons.map((btn) => {
-    return [
-      '<div class="btn-wrap">',
-      '<button data-action="' + btn.id + '" ' + (btn.disabled ? 'disabled' : '') + '>' + btn.label + '</button>',
-      '<div class="btn-note">' + (btn.effectText || btn.disabledReason || '') + '</div>',
-      '</div>'
-    ].join("");
-  }).join("");
-}
-
-function applyUi(ui) {
-  document.getElementById("status").textContent = ui.statusText;
-  document.getElementById("sleep-indicator").textContent = ui.sleepIndicator;
-  renderStats(ui.stats || []);
-  
-  document.getElementById("inventory-title").textContent = ui.buttonGroups?.inventory?.title || "";
-  renderInventoryButtons("inventory-buttons", ui.buttonGroups?.inventory?.buttons || []);
-  
-  document.getElementById("actions-title").textContent = ui.buttonGroups?.actions?.title || "";
-  renderActionButtons("action-buttons", ui.buttonGroups?.actions?.buttons || []);
-  
-  document.getElementById("btn-claim").textContent = ui.claim.label;
-  document.getElementById("btn-claim").disabled = !!ui.claim.disabled;
-  setPageState(ui);
-}
-
-function renderPet(pet, ui) {
-  if (ui && ui.isDead) { showDeathView(ui); return; }
-  showPetView();
-  if (ui) {
-    applyUi(ui);
-  }
+function showView(viewId) {
+  ["create-form", "pet-view", "death-view"].forEach(id => {
+    document.getElementById(id).style.display = id === viewId ? "block" : "none";
+  });
 }
 
 function showCreateForm(deadCount) {
-  document.body.classList.remove("sleeping", "danger", "dead");
-  document.getElementById("sleep-indicator").textContent = "";
-  document.getElementById("create-form").style.display = "block";
-  document.getElementById("pet-view").style.display    = "none";
-  document.getElementById("death-view").style.display  = "none";
+  currentPet = null;
+  currentUi = null;
+  showView("create-form");
   const hint = document.getElementById("create-hint");
-  if (deadCount > 0) hint.textContent = "pets falecidos: " + deadCount;
-  else hint.textContent = "";
+  if (deadCount > 0) {
+    hint.textContent = `Você já teve ${deadCount} ${deadCount === 1 ? "pet falecido" : "pets falecidos"} no cemitério. Cuide bem do próximo!`;
+    hint.style.display = "block";
+  } else {
+    hint.style.display = "none";
+  }
 }
 
-function showPetView() {
-  document.getElementById("create-form").style.display = "none";
-  document.getElementById("pet-view").style.display    = "block";
-  document.getElementById("death-view").style.display  = "none";
-}
+function renderPet(pet, ui) {
+  currentPet = pet;
+  currentUi = ui;
 
-function showDeathView(ui) {
-  setPageState(ui);
-  document.getElementById("sleep-indicator").textContent = "";
-  document.getElementById("create-form").style.display = "none";
-  document.getElementById("pet-view").style.display    = "none";
-  document.getElementById("death-view").style.display  = "block";
-  document.getElementById("death-cause-text").textContent = ui.deathCauseText || "seu pet morreu";
-  document.getElementById("death-date-text").textContent = ui.deathDateText || "";
+  if (ui?.isDead) {
+    showView("death-view");
+    setOptionalImg(document.getElementById("death-pet-img"), ui.imageurl);
+    document.getElementById("death-pet-stage").style.display = ui.imageurl ? "flex" : "none";
+    document.getElementById("death-cause-text").textContent = ui.deathCauseText || "Seu pet morreu.";
+    document.getElementById("death-date-text").textContent = `${ui.deathDateText || ""}${ui.ageLabel ? ` · Viveu por ${ui.ageLabel}` : ""}`;
+    return;
+  }
+
+  showView("pet-view");
+
+  document.getElementById("pet-header-name").textContent = `BoteGotchi: ${pet.name}`;
+  document.getElementById("pet-name-display").textContent = pet.name;
+  document.getElementById("status").textContent = ui.statusText;
+  document.getElementById("pet-age").textContent = `Vivo há ${ui.ageLabel}`;
+  document.getElementById("pet-zzz").style.display = ui.isSleeping ? "inline-block" : "none";
+
+  setOptionalImg(
+    document.getElementById("pet-image"),
+    ui.imageurl,
+    document.getElementById("pet-no-image")
+  );
+
+  const stage = document.getElementById("pet-stage");
+  stage.classList.toggle("is-sleeping", !!ui.isSleeping);
+  stage.classList.toggle("is-danger", !!ui.isDanger);
+
+  renderStats(ui.stats || []);
+  renderInventory(ui.inventory || []);
+
+  const btnSleep = document.getElementById("btn-sleep");
+  btnSleep.innerHTML = `${ui.isSleeping ? "Acordar" : "Dormir"} <i class="bi ${ui.isSleeping ? "bi-sun-fill" : "bi-moon-stars-fill"} me-1"></i>`;
+  btnSleep.title = ui.isSleeping ? "Encerra a soneca" : "Recupera sono e desacelera fome/sede";
+
+  const btnClaim = document.getElementById("btn-claim");
+  btnClaim.innerHTML = `<i class="bi bi-gift me-1"></i> ${esc(ui.claim.label)}`;
+  btnClaim.disabled = !!ui.claim.disabled;
+  document.getElementById("claim-info").textContent = ui.claim.availabilityLabel || "";
+
+  if (ui.speech && (ui.isSpeechReaction || !initialSpeechShown)) {
+    initialSpeechShown = true;
+    showSpeech(ui.speech, ui.isSpeechReaction ? 4500 : 5000);
+  }
 }
 
 function applyApiResponse(data) {
-  if (data.error) showMsg(data.error);
+  if (data.error) showMsg(data.error, "danger");
+  else if (data.message) showMsg(data.message, "success");
+
   if (!data.exists && !data.pet) {
     showCreateForm(data.deadCount || 0);
     return;
   }
   if (data.pet) {
-    renderPet(data.pet, data.ui || null);
+    renderPet(data.pet, data.ui);
   }
 }
 
 async function fetchPet() {
-  const res  = await fetch(API_BASE);
-  const data = await res.json();
-  applyApiResponse(data);
+  try {
+    const res = await fetch(API_BASE, { credentials: "include" });
+    applyApiResponse(await res.json());
+  } catch (e) {
+    console.error("Erro ao carregar pet:", e);
+  }
 }
 
-async function createPet() {
-  const name = document.getElementById("name-input").value;
-  if (!name.trim()) return;
-  const res  = await fetch(API_BASE, {
+async function postAction(path, btn) {
+  if (btn?.disabled) return;
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(API_BASE + path, { method: "POST", credentials: "include" });
+    applyApiResponse(await res.json());
+  } catch (e) {
+    console.error("Erro na ação do pet:", e);
+    showMsg("Erro de conexão ao comunicar com o servidor.", "danger");
+    if (btn && btn.isConnected) btn.disabled = false;
+  } finally {
+    if (btn && btn.isConnected && btn.id !== "btn-claim") btn.disabled = false;
+  }
+}
+
+async function submitPetForm({ method, nameInputId, btnId, picker, progId, barId, onSuccess, errorMsg }) {
+  const name = document.getElementById(nameInputId).value.trim();
+  if (!name) return;
+
+  const btn = document.getElementById(btnId);
+  btn.disabled = true;
+  try {
+    const payload = { name };
+    const file = picker.getFile();
+    if (file) payload.imageurl = await uploadPetImage(file, progId, barId);
+    else if (method === "POST" || picker.isCleared()) payload.imageurl = null;
+
+    const res = await fetch(API_BASE, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    onSuccess(data);
+    applyApiResponse(data);
+  } catch (err) {
+    console.error(err);
+    if (method === "POST") alert(errorMsg, true);
+    else showMsg(errorMsg, "danger");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById("pet-create-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitPetForm({
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name })
+    nameInputId: "name-input",
+    btnId: "btn-create",
+    picker: createPicker,
+    progId: "create-upload-progress",
+    barId: "create-upload-bar",
+    onSuccess: () => createPicker.reset(null),
+    errorMsg: "Erro ao enviar imagem ou criar o pet."
   });
-  const data = await res.json();
-  applyApiResponse(data);
-}
+});
 
-async function sendItemAction(itemId) {
-  const res  = await fetch(API_BASE + "use-item/" + itemId, { method: "POST" });
-  const data = await res.json();
-  applyApiResponse(data);
-}
+// Edição de nome/imagem do pet vivo
+document.getElementById("btn-toggle-edit").addEventListener("click", () => {
+  const panel = document.getElementById("edit-pet-panel");
+  const willOpen = panel.style.display === "none";
+  if (willOpen && currentPet) {
+    document.getElementById("edit-name-input").value = currentPet.name || "";
+  }
+  editPicker.reset(currentUi?.imageurl || null);
+  panel.style.display = willOpen ? "block" : "none";
+});
 
-async function sendAction(action) {
-  const res  = await fetch(API_BASE + action, { method: "POST" });
-  const data = await res.json();
-  applyApiResponse(data);
-}
+document.getElementById("btn-cancel-edit").addEventListener("click", () => {
+  document.getElementById("edit-pet-panel").style.display = "none";
+  editPicker.reset(currentUi?.imageurl || null);
+});
 
-async function claimDaily() {
-  const res  = await fetch(API_BASE + "claim", { method: "POST" });
-  const data = await res.json();
-  applyApiResponse(data);
-}
+document.getElementById("pet-edit-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitPetForm({
+    method: "PUT",
+    nameInputId: "edit-name-input",
+    btnId: "btn-save-edit",
+    picker: editPicker,
+    progId: "edit-upload-progress",
+    barId: "edit-upload-bar",
+    onSuccess: (data) => {
+      editPicker.reset(data.ui?.imageurl || null);
+      document.getElementById("edit-pet-panel").style.display = "none";
+    },
+    errorMsg: "Erro ao salvar alterações do pet."
+  });
+});
 
-document.getElementById("btn-create").addEventListener("click", createPet);
+// Ações do jogo
 document.getElementById("btn-create-after-death").addEventListener("click", () => showCreateForm(0));
-document.getElementById("btn-claim").addEventListener("click",  claimDaily);
+document.getElementById("btn-sleep").addEventListener("click", (e) => postAction("sleep", e.currentTarget));
+document.getElementById("btn-claim").addEventListener("click", (e) => postAction("claim", e.currentTarget));
 
-// Delegação de evento de cliques em Itens (Inventário)
 document.getElementById("inventory-buttons").addEventListener("click", (event) => {
   const btn = event.target.closest("button[data-itemid]");
   if (!btn || btn.disabled) return;
-  if (btn.dataset.itemid === "none") return;
-  sendItemAction(btn.dataset.itemid);
+  postAction("use-item/" + encodeURIComponent(btn.dataset.itemid), btn);
 });
 
-// Delegação de evento de cliques em Ações (Dormir, Acordar)
-document.getElementById("action-buttons").addEventListener("click", (event) => {
-  const btn = event.target.closest("button[data-action]");
-  if (!btn || btn.disabled) return;
-  sendAction(btn.dataset.action);
+document.addEventListener("DOMContentLoaded", () => {
+  fetchPet();
+  setInterval(() => {
+    if (!document.hidden && currentPet && !currentUi?.isDead) fetchPet();
+  }, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && currentPet && !currentUi?.isDead) fetchPet();
+  });
 });
-
-fetchPet();
-setInterval(fetchPet, 10000);
 </script>

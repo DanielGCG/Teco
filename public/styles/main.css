@@ -279,6 +279,11 @@ dialog::backdrop { background: var(--bg-overlay); }
     animation: tecoFadeIn var(--transition);
 }
 
+#aviso-modal-overlay,
+#confirm-modal-overlay { z-index: 2100; }
+#modal-aviso,
+#modal-confirmacao { z-index: 2101; }
+
 .modal-icon {
     width: 32px;
     height: 32px;
@@ -624,7 +629,7 @@ legend { float: none; width: auto; padding: 0 4px; margin-bottom: 4px; font-size
 .friend-item .status-dot { margin-left: auto; }
 
 #sidebar-amigos,
-#retro-amigos {
+#profile-amigos {
     display: grid;
     grid-template-columns: 1fr;
     gap: 5px;
@@ -634,7 +639,7 @@ legend { float: none; width: auto; padding: 0 4px; margin-bottom: 4px; font-size
     scrollbar-width: none;
 }
 #sidebar-amigos::-webkit-scrollbar,
-#retro-amigos::-webkit-scrollbar { display: none; }
+#profile-amigos::-webkit-scrollbar { display: none; }
 
 /* Cartinhas */
 .cartinhas-menu-grid {
@@ -732,10 +737,10 @@ legend { float: none; width: auto; padding: 0 4px; margin-bottom: 4px; font-size
     .window-content { padding: 6px; }
     .window { width: 100% !important; max-width: 100% !important; }
     .cartinhas-menu-grid { grid-template-columns: repeat(2, 1fr); }
-    #retro-notifications-list,
+    #notifications-list,
     .notif-dropdown { width: 100% !important; position: fixed !important; top: 40px !important; left: 0 !important; right: 0 !important; max-width: 100% !important; }
     #sidebar-amigos,
-    #retro-amigos { grid-template-columns: repeat(2, 1fr) !important; }
+    #profile-amigos { grid-template-columns: repeat(2, 1fr) !important; }
 }
 
 @media (max-width: 600px) {
@@ -745,4 +750,38 @@ legend { float: none; width: auto; padding: 0 4px; margin-bottom: 4px; font-size
     .blog-author-profile { flex-direction: row; text-align: left; align-items: center; gap: 10px; }
     .blog-author-name-date { align-items: flex-start; }
     .blog-author-meta-box { margin-top: 0; border-top: none; border-left: 1px dashed var(--border-dark); padding: 0 0 0 10px; width: auto; display: flex; flex-direction: column; justify-content: center; text-align: right; }
+}
+
+
+/* --- Music Preview Cover (Click to Play 30s) --- */
+.music-preview-cover[data-preview] {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.music-preview-cover[data-preview]::after {
+    content: '▶';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.15s;
+    pointer-events: none;
+}
+
+.music-preview-cover[data-preview]:hover::after,
+.music-preview-cover[data-preview].is-playing::after {
+    opacity: 1;
+}
+
+.music-preview-cover[data-preview].is-playing::after {
+    content: '❚❚';
+    background: rgba(0, 0, 0, 0.6);
 }

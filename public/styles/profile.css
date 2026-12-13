@@ -126,13 +126,13 @@
     overflow: hidden;
 }
 
-#retro-badges {
+#profile-badges {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 5px;
 }
 
-#retro-galerias {
+#profile-galerias {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
@@ -174,7 +174,7 @@
         margin-top: -30px;
     }
 
-    #retro-username {
+    #profile-username {
         grid-area: name;
         font-size: var(--fs-lg);
         align-self: end;
@@ -247,7 +247,7 @@
         margin-top: 10px;
     }
 
-    #retro-banner-container {
+    #profile-banner-container {
         position: absolute !important;
         top: 0;
         left: 0;
@@ -279,11 +279,11 @@
         order: 2;
     }
 
-    #retro-badges {
+    #profile-badges {
         grid-template-columns: repeat(5, 1fr);
     }
 
-    #retro-galerias {
+    #profile-galerias {
         grid-template-columns: repeat(3, 1fr) !important;
         gap: 5px !important;
     }

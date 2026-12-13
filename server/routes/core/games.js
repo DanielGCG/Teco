@@ -4,14 +4,12 @@ const { renderStaticPage } = require("../../utils/render");
 
 GamesRouter.get('/pet', renderStaticPage('pages/pet/pet', {
     title: 'BoteGotchi',
-    description: 'Cuide do seu BoteGotchi!',
-    layout: 'layouts/empty'
+    description: 'Cuide do seu BoteGotchi!'
 }));
 
 GamesRouter.get('/pet/cemiterio', renderStaticPage('pages/pet/cemiterio', {
-    title: 'Cemiterio BoteGotchi',
-    description: 'Historico dos seus pets falecidos',
-    layout: 'layouts/empty'
+    title: 'Cemitério BoteGotchi',
+    description: 'Histórico dos seus pets falecidos'
 }));
 
 module.exports = GamesRouter;

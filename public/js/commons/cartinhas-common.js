@@ -316,6 +316,110 @@ async function toggleFavoritoCommon(id, usuarios = []) {
         const data = await res.json();
         const c = encontrarCartinha(id, usuarios);
         if (c) c.isfavorited = data.isfavorited;
-        if (typeof carregarCartinhas === 'function') carregarCartinhas(window.currentPage || 1);
     } catch (e) { window.alert('Erro ao favoritar', true); }
+}
+
+function iniciarListaCartinhas(tipo) {
+    window.tipoCartinhas = tipo;
+    let dataCache = [];
+
+    const confirmDel = async (id, msg) => {
+        if (!await confirm(msg)) return;
+        try {
+            const res = await fetch(`/api/cartinhas/${id}`, { method: 'DELETE', credentials: 'include' });
+            if (res.ok) {
+                window.modalCartinha.fechar();
+                window.carregarCartinhas(window.currentPage || 1);
+            }
+        } catch { await alert('Erro ao excluir', true); }
+    };
+
+    const toggleFav = async (id, askConfirm = false) => {
+        if (askConfirm && !await confirm('Desfavoritar esta mensagem?')) return;
+        await toggleFavoritoCommon(id, dataCache);
+        window.modalCartinha.fechar();
+        window.carregarCartinhas(window.currentPage || 1);
+    };
+
+    window.carregarCartinhas = async function (page = 1) {
+        window.currentPage = page;
+        const l = document.getElementById('loading');
+        const container = document.getElementById('cartinhas-container');
+        const empty = document.getElementById('sem-cartinhas');
+
+        try {
+            const res = await fetch(`/api/cartinhas/${tipo}?page=${page}`, { credentials: 'include' });
+            if (!res.ok) throw new Error();
+            const dataResponse = await res.json();
+            const raw = dataResponse.data || [];
+
+            if (tipo === 'favoritas') {
+                const grouped = {};
+                raw.forEach(c => {
+                    const rid = c.remetente?.publicid || 'anon';
+                    if (!grouped[rid]) grouped[rid] = { ...c.remetente, userId: rid, cartinhas: [] };
+                    grouped[rid].cartinhas.push(c);
+                });
+                dataCache = Object.values(grouped);
+            } else {
+                dataCache = raw;
+            }
+
+            l.style.display = 'none';
+            if (dataCache.length === 0 && page === 1) {
+                empty.style.display = 'block';
+                container.style.display = 'none';
+                return;
+            }
+
+            empty.style.display = 'none';
+            container.style.display = 'block';
+
+            renderizarGridCartinhas({ ...dataResponse, data: dataCache }, '#cartas-grid', {
+                abrirCartinha: (id) => {
+                    const c = encontrarCartinha(id, dataCache);
+                    const u = encontrarUsuarioPorCartinha(id, dataCache);
+                    if (!c || !u) return;
+
+                    let acoes;
+                    if (tipo === 'enviadas') {
+                        window.usuarioCacheEdicao = u;
+                        acoes = [
+                            { label: 'Excluir', callback: () => confirmDel(id, 'Excluir esta carta permanentemente?') },
+                            { label: 'Editar', callback: () => {
+                                window.modalCartinha.abrirEdicao(c, async (novoTitulo, novoConteudo) => {
+                                    try {
+                                        const r = await fetch(`/api/cartinhas/${id}`, {
+                                            method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                                            credentials: 'include', body: JSON.stringify({ title: novoTitulo, body: novoConteudo })
+                                        });
+                                        if (r.ok) {
+                                            window.modalCartinha.fechar();
+                                            window.carregarCartinhas(window.currentPage || 1);
+                                        }
+                                    } catch { await alert('Erro ao salvar', true); }
+                                });
+                            }}
+                        ];
+                    } else {
+                        if (tipo === 'recebidas' && !c.isread) {
+                            fetch(`/api/cartinhas/${id}/lida`, { method: 'PUT', credentials: 'include' });
+                            c.isread = true;
+                        }
+                        acoes = [
+                            { label: 'Responder', callback: () => { location.href = `/cartinhas/escrever?para=${u.userId}&nome=${u.username}`; } },
+                            { label: tipo === 'favoritas' ? 'Remover Favorito' : (c.isfavorited ? 'Desfavoritar' : 'Favoritar'), callback: () => toggleFav(id, tipo === 'favoritas') },
+                            { label: 'Excluir', callback: () => confirmDel(id, tipo === 'favoritas' ? 'Excluir esta favorita permanentemente?' : 'Excluir esta recebida?') }
+                        ];
+                    }
+
+                    window.modalCartinha.abrir({ tipo, cartinha: c, usuario: u, acoes });
+                }
+            });
+        } catch {
+            l.innerHTML = '<div class="text-danger text-center">Erro ao carregar mensagens.</div>';
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => window.carregarCartinhas(1));
 }

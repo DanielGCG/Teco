@@ -77,8 +77,8 @@ UsersRouter.post('/validate-session', validate(validateSessionSchema), async (re
     }
 });
 
-// GET /api/users/music-widget/:lastfmUser - Carregar widget de músicas do Last.fm
-UsersRouter.get('/music-widget/:lastfmUser', authMiddleware(20), async (req, res) => {
+// GET /api/users/music-widget/:listenbrainzUser - Carregar widget de músicas do ListenBrainz
+UsersRouter.get('/music-widget/:listenbrainzUser', authMiddleware(20), async (req, res) => {
     try {
         const botecoUrl = process.env.BOTECOANALYTICS_URL;
         const botecoToken = process.env.BOTECOANALYTICS_WIDGET_TOKEN;
@@ -88,7 +88,7 @@ UsersRouter.get('/music-widget/:lastfmUser', authMiddleware(20), async (req, res
         }
 
         const baseUrl = botecoUrl.replace(/\/$/, "");
-        const targetUrl = `${baseUrl}/api/widget/${encodeURIComponent(req.params.lastfmUser)}`.replace('localhost', '127.0.0.1');
+        const targetUrl = `${baseUrl}/api/widget/${encodeURIComponent(req.params.listenbrainzUser)}`.replace('localhost', '127.0.0.1');
         
         const response = await fetch(targetUrl, {
             method: 'GET',
@@ -119,7 +119,7 @@ UsersRouter.get('/music-widget/:lastfmUser', authMiddleware(20), async (req, res
 UsersRouter.get('/me', authMiddleware(20), async (req, res) => {
     try {
         const user = await User.findByPk(req.user.id, {
-            attributes: ['publicid', 'username', 'roleId', 'bannerimage', 'backgroundimage', 'backgroundcolor', 'backgroundfill', 'profileimage', 'bio', 'pronouns', 'lastfmusername', 'postcount', 'createdat', 'email', 'emailVerified']
+            attributes: ['publicid', 'username', 'roleId', 'bannerimage', 'backgroundimage', 'backgroundcolor', 'backgroundfill', 'profileimage', 'bio', 'pronouns', 'listenbrainzusername', 'postcount', 'createdat', 'email', 'emailVerified']
         });
 
         if (!user) return res.status(404).json({ message: "Usuário não encontrado" });
@@ -133,7 +133,7 @@ UsersRouter.get('/me', authMiddleware(20), async (req, res) => {
 
 // PUT /api/users/me - Atualizar perfil do próprio usuário
 UsersRouter.put('/me', authMiddleware(20), validate(updateProfileSchema), async (req, res) => {
-    let { username, bannerimage, backgroundimage, backgroundcolor, backgroundfill, profileimage, bio, pronouns, lastfmusername } = req.body;
+    let { username, bannerimage, backgroundimage, backgroundcolor, backgroundfill, profileimage, bio, pronouns, listenbrainzusername } = req.body;
     username = username
         ? ('@' + username.trim().replace(/^@/, '')).slice(0, 16).toLowerCase()
         : req.user.username;
@@ -158,7 +158,7 @@ UsersRouter.put('/me', authMiddleware(20), validate(updateProfileSchema), async 
         }
 
         await User.update(
-            { username, bannerimage, backgroundimage, backgroundcolor, backgroundfill, profileimage, bio, pronouns, lastfmusername },
+            { username, bannerimage, backgroundimage, backgroundcolor, backgroundfill, profileimage, bio, pronouns, listenbrainzusername },
             { where: { id: req.user.id } }
         );
 
@@ -522,7 +522,7 @@ UsersRouter.get('/:username', authMiddleware(20), async (req, res) => {
 
         const user = await User.findOne({
             where: { username: username },
-            attributes: ['publicid', 'username', 'bannerimage', 'backgroundimage', 'backgroundcolor', 'backgroundfill', 'profileimage', 'bio', 'pronouns', 'postcount', 'createdat', 'lastaccess', 'roleId', 'lastfmusername'],
+            attributes: ['publicid', 'username', 'bannerimage', 'backgroundimage', 'backgroundcolor', 'backgroundfill', 'profileimage', 'bio', 'pronouns', 'postcount', 'createdat', 'lastaccess', 'roleId', 'listenbrainzusername'],
             include: [{ model: Role, as: 'role', attributes: ['name'] }]
         });
         if (!user) return res.status(404).json({

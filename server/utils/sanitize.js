@@ -48,14 +48,21 @@ function isHttpUrl(url) {
     return typeof url === 'string' && /^https?:\/\//i.test(url) && !/['")]/.test(url);
 }
 
+function sanitizeImageUrl(url) {
+    if (typeof url !== 'string') return null;
+    const trimmed = url.trim();
+    if (!trimmed || trimmed.length > 255) return null;
+    return (trimmed.startsWith('/') || isHttpUrl(trimmed)) ? trimmed : null;
+}
+
 function isHexColor(val) {
     return typeof val === 'string' && HEX_COLOR_RE.test(val.trim());
 }
 
 module.exports = {
-    sanitizeString,
     sanitizeObject,
     sanitizeFilename,
     isHttpUrl,
+    sanitizeImageUrl,
     isHexColor
 };

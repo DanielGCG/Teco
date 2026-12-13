@@ -2,11 +2,11 @@
 <article class="window window-modal" id="modal-rodinha" style="width: 350px;">
     <header class="window-header">
         <span>Configurar Rodinha</span>
-        <button type="button" onclick="RetroPosts.closeRodinhaModal()" aria-label="Fechar">[Fechar]</button>
+        <button type="button" onclick="PostManager.closeRodinhaModal()" aria-label="Fechar">[Fechar]</button>
     </header>
     <section class="window-content">
         <label class="d-flex align-items-center gap-2 mb-3 fw-bold fs-sm">
-            <input type="checkbox" id="rodinha-post-toggle" onchange="RetroPosts.toggleRodinhaState()">
+            <input type="checkbox" id="rodinha-post-toggle" onchange="PostManager.toggleRodinhaState()">
             Ligar modo Rodinha para este post
         </label>
 
@@ -15,8 +15,8 @@
             Carregando...
         </div>
         <div class="text-end">
-            <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="RetroPosts.saveRodinha()">SALVAR</button>
+            <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="PostManager.saveRodinha()">SALVAR</button>
         </div>
     </section>
 </article>
-<div id="modal-rodinha-overlay" class="modal-overlay" onclick="RetroPosts.closeRodinhaModal()"></div>
+<div id="modal-rodinha-overlay" class="modal-overlay" onclick="PostManager.closeRodinhaModal()"></div>

@@ -49,6 +49,14 @@
         padding-bottom: 5px;
     }
 
+    .year-header {
+        margin: 12px 0 8px 0;
+        padding-bottom: 3px;
+        border-bottom: 1px dashed var(--border-dark);
+        font-size: var(--fs-base);
+        font-weight: bold;
+    }
+
     .btn-adicionar-obra {
         width: 140px;
         min-height: 220px;
@@ -140,7 +148,7 @@
 
         <h3 class="section-header">Já Vistos (<span id="count-vistos">0</span>)</h3>
 
-        <div class="watchlist-grid" id="tabela-vistos"></div>
+        <div id="tabela-vistos"></div>
     </div>
 </div>
 
@@ -186,7 +194,10 @@
                 <label class="d-flex align-items-center gap-1">
                     <input type="checkbox" id="sw-watched"> Já assistimos
                 </label>
-                <div id="watched-date" class="fs-sm text-muted ms-3" style="display: none;"></div>
+                <div id="watched-date-row" class="d-flex align-items-center gap-2 mt-2 ms-3 d-none">
+                    <label for="watched-date-input" class="fs-sm text-muted mb-0">Assistido em:</label>
+                    <input type="date" id="watched-date-input" class="form-control form-control-sm py-0" style="width: auto;">
+                </div>
 
                 <div class="mt-2">
                     <strong>Nota coletiva:</strong><br>
@@ -225,7 +236,7 @@
     </div>
     <div class="window-content text-center">
         <h3 class="text-danger mt-0">Remover Título?</h3>
-        <p class="fs-sm">Para confirmar a exclusão, digite o nome do título abaixo:</p>
+        <p class="fs-sm">Para confirmar a exclusão, repita o nome abaixo:</p>
 
         <div id="confirmacao-nome-exibicao" class="stars-display-box fw-bold mb-2 w-100"></div>
         <input type="text" id="input-confirmacao-nome" class="form-control form-control-sm text-center mb-3" placeholder="Digite o nome aqui">
@@ -240,9 +251,19 @@
 <script>
     let obrasWatchlist = [];
 
+    function formatDateInput(dateVal) {
+        if (!dateVal) return '';
+        const d = new Date(dateVal);
+        if (isNaN(d.getTime())) return '';
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
     function renderStars(nota, interactive = false, publicid = null) {
         const rating = (nota !== null && nota !== undefined && nota !== '') ? parseFloat(nota) : 0;
-        let html = `<div class="d-inline-flex gap-1 mt-1 fs-base flex-wrap">`;
+        const containerStyle = interactive
+            ? 'gap: 3px; font-size: 16px;'
+            : 'gap: 1px; font-size: 11px; line-height: 1;';
+        let html = `<div class="d-inline-flex flex-nowrap align-items-center justify-content-center mt-1" style="${containerStyle}">`;
 
         for (let i = 1; i <= 10; i++) {
             const starChar = (rating >= i) ? '★' : '☆';
@@ -277,48 +298,79 @@
         }
     }
 
+    function criarCardObra(obra, template) {
+        const clone = template.content.cloneNode(true);
+        const card = clone.querySelector('.watchlist-card');
+        const img = clone.querySelector('.watchlist-capa');
+        const titleEl = clone.querySelector('.watchlist-title');
+        const badgeContainer = clone.querySelector('.badge-boteco-container');
+
+        const titulo = obra.title || obra.name;
+        img.src = obra.posterurl || obra.poster_path ? `https://image.tmdb.org/t/p/w500${obra.posterurl || obra.poster_path}` : 'https://via.placeholder.com/200x300?text=Sem+Capa';
+        titleEl.textContent = titulo;
+        titleEl.title = titulo;
+        badgeContainer.innerHTML = renderStars(obra.voteboteco);
+        card.onclick = () => abrirPopupDetalhes(obra.publicid);
+        return clone;
+    }
+
     function listarObras() {
         const pendentesList = document.getElementById('tabela-pendentes');
-        const vistosList = document.getElementById('tabela-vistos');
+        const vistosContainer = document.getElementById('tabela-vistos');
         const template = document.getElementById('template-card');
 
         const adicBtn = pendentesList.firstElementChild;
         pendentesList.innerHTML = '';
         pendentesList.appendChild(adicBtn);
-        vistosList.innerHTML = '';
+        vistosContainer.innerHTML = '';
 
         let pendentesCount = 0;
-        let vistosCount = 0;
+        const vistosPorAno = new Map();
 
         obrasWatchlist.forEach(obra => {
-            const clone = template.content.cloneNode(true);
-            const card = clone.querySelector('.watchlist-card');
-            const img = clone.querySelector('.watchlist-capa');
-            const titleEl = clone.querySelector('.watchlist-title');
-            const badgeContainer = clone.querySelector('.badge-boteco-container');
-
-            const titulo = obra.title || obra.name;
-            img.src = obra.posterurl || obra.poster_path ? `https://image.tmdb.org/t/p/w500${obra.posterurl || obra.poster_path}` : 'https://via.placeholder.com/200x300?text=Sem+Capa';
-            titleEl.textContent = titulo;
-            titleEl.title = titulo;
-            badgeContainer.innerHTML = renderStars(obra.voteboteco);
-
-            card.onclick = () => abrirPopupDetalhes(obra.publicid);
-
             if (obra.iswatched) {
-                vistosList.appendChild(clone);
-                vistosCount++;
+                const d = obra.watchedat ? new Date(obra.watchedat) : null;
+                const ano = (d && !isNaN(d.getTime())) ? String(d.getFullYear()) : 'Sem data';
+                if (!vistosPorAno.has(ano)) vistosPorAno.set(ano, []);
+                vistosPorAno.get(ano).push(obra);
             } else {
-                pendentesList.appendChild(clone);
+                pendentesList.appendChild(criarCardObra(obra, template));
                 pendentesCount++;
             }
+        });
+
+        const anosOrdenados = [...vistosPorAno.keys()].sort((a, b) => {
+            if (a === 'Sem data') return 1;
+            if (b === 'Sem data') return -1;
+            return Number(b) - Number(a);
+        });
+
+        let vistosCount = 0;
+        anosOrdenados.forEach(ano => {
+            const obrasDoAno = vistosPorAno.get(ano);
+            obrasDoAno.sort((a, b) => new Date(b.watchedat || 0) - new Date(a.watchedat || 0));
+            vistosCount += obrasDoAno.length;
+
+            const header = document.createElement('h4');
+            header.className = 'year-header';
+            header.innerHTML = `${ano} <span class="fs-sm text-muted fw-normal">(${obrasDoAno.length})</span>`;
+
+            const grid = document.createElement('div');
+            grid.className = 'watchlist-grid';
+            obrasDoAno.forEach(obra => grid.appendChild(criarCardObra(obra, template)));
+
+            vistosContainer.appendChild(header);
+            vistosContainer.appendChild(grid);
         });
 
         document.getElementById('count-pendentes').textContent = pendentesCount;
         document.getElementById('count-vistos').textContent = vistosCount;
     }
 
+    let restoreModalConfirm = null;
+
     function fecharTodosModais() {
+        restoreModalConfirm = null;
         document.getElementById('modal-overlay').style.display = 'none';
         document.querySelectorAll('.watchlist-modal').forEach(m => m.style.display = 'none');
     }
@@ -331,7 +383,8 @@
 
     function fecharModalConfirmacao() {
         document.getElementById('modalConfirmacao').style.display = 'none';
-        document.getElementById('modalObra').style.display = 'block';
+        restoreModalConfirm?.();
+        restoreModalConfirm = null;
     }
 
     function abrirPopupDetalhes(publicid) {
@@ -350,19 +403,15 @@
             `<a href="/${obra.requester.username}" target="_blank" class="text-decoration-underline">${obra.requester.username}</a>` : 'Sistema';
 
         const swWatched = document.getElementById('sw-watched');
-        const watchedDateLabel = document.getElementById('watched-date');
+        const watchedDateRow = document.getElementById('watched-date-row');
+        const watchedDateInput = document.getElementById('watched-date-input');
 
         swWatched.checked = !!obra.iswatched;
+        watchedDateRow.classList.toggle('d-none', !obra.iswatched);
+        watchedDateInput.value = obra.iswatched ? formatDateInput(obra.watchedat) : '';
 
-        if (obra.iswatched && obra.watchedat) {
-            const date = new Date(obra.watchedat);
-            watchedDateLabel.textContent = `Assistido em ${date.toLocaleDateString('pt-BR')}`;
-            watchedDateLabel.style.display = 'block';
-        } else {
-            watchedDateLabel.style.display = 'none';
-        }
-
-        swWatched.onchange = (e) => atualizarStatusObra(obra.publicid, e.target.checked, null);
+        swWatched.onchange = (e) => atualizarStatusObra(obra.publicid, e.target.checked, null, undefined);
+        watchedDateInput.onchange = (e) => atualizarStatusObra(obra.publicid, null, null, e.target.value || null);
 
         updateModalStars(obra.publicid, obra.voteboteco);
         document.getElementById('btn-remover-obra').onclick = () => iniciarDelecao(obra.publicid);
@@ -371,10 +420,11 @@
         document.getElementById('modalObra').style.display = 'block';
     }
 
-    async function atualizarStatusObra(publicid, watched, custom_rating) {
+    async function atualizarStatusObra(publicid, watched, custom_rating, watchedat = undefined) {
         const body = { publicid };
         if (watched !== null) body.watched = watched;
         if (custom_rating !== null) body.custom_rating = custom_rating === '' ? null : parseFloat(custom_rating);
+        if (watchedat !== undefined) body.watchedat = watchedat;
 
         try {
             const response = await fetch('/api/watchlist/watchlistupdate-status', {
@@ -387,20 +437,14 @@
             if (data.success) {
                 const index = obrasWatchlist.findIndex(o => o.publicid === publicid);
                 if (index !== -1) {
-                    if (watched !== null) {
-                        obrasWatchlist[index].iswatched = watched;
-                        obrasWatchlist[index].watchedat = data.movie.watchedat;
-
-                        const watchedDateLabel = document.getElementById('watched-date');
-                        if (watched && data.movie.watchedat) {
-                            const date = new Date(data.movie.watchedat);
-                            watchedDateLabel.textContent = `Assistido em ${date.toLocaleDateString('pt-BR')}`;
-                            watchedDateLabel.style.display = 'block';
-                        } else {
-                            watchedDateLabel.style.display = 'none';
-                        }
-                    }
+                    obrasWatchlist[index].iswatched = data.movie.iswatched;
+                    obrasWatchlist[index].watchedat = data.movie.watchedat;
                     if (custom_rating !== null) obrasWatchlist[index].voteboteco = custom_rating;
+
+                    const watchedDateRow = document.getElementById('watched-date-row');
+                    const watchedDateInput = document.getElementById('watched-date-input');
+                    watchedDateRow.classList.toggle('d-none', !data.movie.iswatched);
+                    watchedDateInput.value = data.movie.iswatched ? formatDateInput(data.movie.watchedat) : '';
                     listarObras();
                 }
             }
@@ -417,8 +461,9 @@
         input.style.border = '';
         document.getElementById('btnConfirmarDelecao').onclick = () => confirmarDelecao(publicid);
 
-        document.getElementById('modalObra').style.display = 'none';
-        document.getElementById('modalConfirmacao').style.display = 'block';
+        const modalConfirm = document.getElementById('modalConfirmacao');
+        restoreModalConfirm = window.UIUtils?.hideBackgroundModals(modalConfirm) || null;
+        modalConfirm.style.display = 'block';
     }
 
     async function confirmarDelecao(publicid) {

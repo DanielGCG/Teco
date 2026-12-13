@@ -29,12 +29,17 @@
                             <input type="number" id="item-value" required placeholder="Ex: 30" class="form-control form-control-sm">
                         </div>
                         <div>
-                            <label class="form-label fs-sm fw-bold mb-1">Emoji:</label>
-                            <input type="text" id="item-emoji" placeholder="Ex: 🍰" class="form-control form-control-sm">
+                            <label class="form-label fs-sm fw-bold mb-1">Imagem do Item:</label>
+                            <div class="d-flex align-items-center gap-2">
+                                <img id="item-image-preview" data-no-placeholder width="32" height="32" class="bevel-in bg-white flex-shrink-0" style="object-fit: contain; display: none;" alt="">
+                                <input type="file" id="item-image-file" accept="image/*" class="form-control form-control-sm">
+                                <button type="button" id="btn-clear-item-img" class="btn btn-xs" style="display: none;" title="Remover imagem">X</button>
+                            </div>
+                            <input type="hidden" id="item-imageurl">
                         </div>
                         <div class="d-flex gap-2 mt-1">
-                            <button type="submit" class="btn btn-primary btn-sm fw-bold">Salvar Item</button>
-                            <button type="button" class="btn btn-sm" onclick="document.getElementById('form-item').reset(); document.getElementById('item-publicid').value=''">Cancelar</button>
+                            <button type="submit" id="btn-save-item" class="btn btn-primary btn-sm fw-bold">Salvar Item</button>
+                            <button type="button" id="btn-cancel-item" class="btn btn-sm">Cancelar</button>
                         </div>
                     </form>
 
@@ -78,6 +83,7 @@
 <script>
     let globalItems = [];
     let packageItems = [];
+    const esc = (v) => UIUtils.escapeHtml(v);
 
     async function carregarTudo() {
         await loadItems();
@@ -95,14 +101,20 @@
                 container.innerHTML = '<div class="text-muted text-center p-2">Nenhum item criado.</div>';
             } else {
                 container.innerHTML = globalItems.map(item => `
-                    <div class="p-2 d-flex justify-content-between align-items-center" style="border-bottom: 1px dashed var(--border-dark);">
-                        <div>
-                            <strong>${item.emoji || ''} ${item.name}</strong><br>
-                            <small class="text-muted">Tipo: ${item.type} | Recupera: ${item.value}</small>
+                    <div class="p-2 d-flex justify-content-between align-items-center gap-2" style="border-bottom: 1px dashed var(--border-dark);">
+                        <div class="d-flex align-items-center gap-2">
+                            ${item.imageurl
+                                ? `<img src="${esc(item.imageurl)}" width="28" height="28" class="border bg-white flex-shrink-0" style="object-fit: contain;" alt="">`
+                                : `<i class="bi bi-box-seam fs-lg text-muted"></i>`
+                            }
+                            <div>
+                                <strong>${esc(item.name)}</strong><br>
+                                <small class="text-muted">Tipo: ${esc(item.type)} | Recupera: ${item.value}</small>
+                            </div>
                         </div>
                         <div class="d-flex gap-1">
-                            <button type="button" class="btn btn-xs" onclick='editItem(${JSON.stringify(item).replace(/'/g, "\\'")})'>Editar</button>
-                            <button type="button" class="btn btn-danger btn-xs" onclick="deleteItem('${item.publicid}')">Excluir</button>
+                            <button type="button" class="btn btn-xs" data-edit-id="${esc(item.publicid)}">Editar</button>
+                            <button type="button" class="btn btn-danger btn-xs" data-delete-id="${esc(item.publicid)}">Excluir</button>
                         </div>
                     </div>
                 `).join('');
@@ -110,7 +122,7 @@
 
             const select = document.getElementById('builder-item-select');
             select.innerHTML = '<option value="">-- Selecione um item --</option>' +
-                globalItems.map(item => `<option value="${item.name}">${item.emoji || ''} ${item.name}</option>`).join('');
+                globalItems.map(item => `<option value="${esc(item.publicid)}">${esc(item.name)}</option>`).join('');
         } catch (err) { console.error('Erro ao carregar itens', err); }
     }
 
@@ -131,27 +143,58 @@
             listDiv.innerHTML = '<div class="text-muted text-center p-2">Pacote vazio.</div>';
             return;
         }
-        listDiv.innerHTML = packageItems.map((pkgItem, index) => `
-            <div class="d-flex justify-content-between align-items-center border p-2 mb-1" style="background: var(--bg-page);">
-                <div><strong>${pkgItem.name}</strong> <span class="fs-sm">(x${pkgItem.quantity})</span></div>
-                <button type="button" class="btn btn-danger btn-xs" onclick="removePackageItem(${index})">Remover</button>
-            </div>
-        `).join('');
+        listDiv.innerHTML = packageItems.map((pkgItem, index) => {
+            const catalogItem = globalItems.find(i => (pkgItem.publicid && i.publicid === pkgItem.publicid) || i.name === pkgItem.name);
+            const displayName = catalogItem ? catalogItem.name : pkgItem.name;
+            const imgHtml = catalogItem?.imageurl
+                ? `<img src="${esc(catalogItem.imageurl)}" width="20" height="20" class="border bg-white flex-shrink-0" style="object-fit: contain;" alt="">`
+                : '';
+            return `
+                <div class="d-flex justify-content-between align-items-center border p-2 mb-1" style="background: var(--bg-page);">
+                    <div class="d-flex align-items-center gap-2">${imgHtml}<strong>${esc(displayName)}</strong> <span class="fs-sm">(x${pkgItem.quantity})</span></div>
+                    <button type="button" class="btn btn-danger btn-xs" data-remove-pkg="${index}">Remover</button>
+                </div>
+            `;
+        }).join('');
     }
 
     document.getElementById('add-to-package-btn').addEventListener('click', async () => {
-        const name = document.getElementById('builder-item-select').value;
+        const publicid = document.getElementById('builder-item-select').value;
         const qty = parseInt(document.getElementById('builder-item-qty').value, 10);
-        if (!name) return await alert('Selecione um item primeiro.', true);
+        if (!publicid) return await alert('Selecione um item primeiro.', true);
         if (qty < 1) return await alert('A quantidade deve ser no mínimo 1.', true);
 
-        const existing = packageItems.find(p => p.name === name);
-        if (existing) existing.quantity += qty;
-        else packageItems.push({ name, quantity: qty });
+        const item = globalItems.find(i => i.publicid === publicid);
+        if (!item) return;
+
+        const existing = packageItems.find(p => p.publicid === publicid || (!p.publicid && p.name === item.name));
+        if (existing) {
+            existing.publicid = item.publicid;
+            existing.name = item.name;
+            existing.quantity += qty;
+        } else {
+            packageItems.push({ publicid: item.publicid, name: item.name, quantity: qty });
+        }
         renderPackageList();
     });
 
-    window.removePackageItem = (index) => { packageItems.splice(index, 1); renderPackageList(); };
+    document.getElementById('package-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-remove-pkg]');
+        if (!btn) return;
+        packageItems.splice(Number(btn.dataset.removePkg), 1);
+        renderPackageList();
+    });
+
+    document.getElementById('items-list').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('button[data-edit-id]');
+        if (editBtn) {
+            const item = globalItems.find(i => i.publicid === editBtn.dataset.editId);
+            if (item) editItem(item);
+            return;
+        }
+        const delBtn = e.target.closest('button[data-delete-id]');
+        if (delBtn) deleteItem(delBtn.dataset.deleteId);
+    });
 
     document.getElementById('save-package-btn').addEventListener('click', async () => {
         try {
@@ -169,12 +212,54 @@
         ta.style.display = ta.style.display === 'none' ? 'block' : 'none';
     });
 
+    let itemBlobUrl = null;
+    function setItemPreview(url) {
+        const img = document.getElementById('item-image-preview');
+        const clearBtn = document.getElementById('btn-clear-item-img');
+        if (url) {
+            img.src = url;
+            img.style.display = 'block';
+            clearBtn.style.display = 'inline-block';
+        } else {
+            img.removeAttribute('src');
+            img.style.display = 'none';
+            clearBtn.style.display = 'none';
+        }
+    }
+
+    function resetItemForm() {
+        if (itemBlobUrl) { URL.revokeObjectURL(itemBlobUrl); itemBlobUrl = null; }
+        document.getElementById('form-item').reset();
+        document.getElementById('item-publicid').value = '';
+        document.getElementById('item-imageurl').value = '';
+        setItemPreview(null);
+    }
+
+    document.getElementById('item-image-file').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (itemBlobUrl) URL.revokeObjectURL(itemBlobUrl);
+        itemBlobUrl = URL.createObjectURL(file);
+        setItemPreview(itemBlobUrl);
+    });
+
+    document.getElementById('btn-clear-item-img').addEventListener('click', () => {
+        if (itemBlobUrl) { URL.revokeObjectURL(itemBlobUrl); itemBlobUrl = null; }
+        document.getElementById('item-image-file').value = '';
+        document.getElementById('item-imageurl').value = '';
+        setItemPreview(null);
+    });
+
+    document.getElementById('btn-cancel-item').addEventListener('click', resetItemForm);
+
     function editItem(item) {
+        resetItemForm();
         document.getElementById('item-publicid').value = item.publicid;
         document.getElementById('item-name').value = item.name;
         document.getElementById('item-type').value = item.type;
         document.getElementById('item-value').value = item.value;
-        document.getElementById('item-emoji').value = item.emoji || '';
+        document.getElementById('item-imageurl').value = item.imageurl || '';
+        setItemPreview(item.imageurl || null);
     }
 
     async function deleteItem(publicid) {
@@ -185,18 +270,36 @@
 
     document.getElementById('form-item').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const body = {
-            publicid: document.getElementById('item-publicid').value,
-            name: document.getElementById('item-name').value,
-            type: document.getElementById('item-type').value,
-            value: document.getElementById('item-value').value,
-            emoji: document.getElementById('item-emoji').value
-        };
-        await fetch('/api/admin/pet/items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-        document.getElementById('form-item').reset();
-        document.getElementById('item-publicid').value = '';
-        await alert('Item salvo com sucesso!');
-        carregarTudo();
+        const btn = document.getElementById('btn-save-item');
+        btn.disabled = true;
+        try {
+            const file = document.getElementById('item-image-file').files[0];
+            const imageurl = file
+                ? await directUpload(file, { folder: 'pets/items' })
+                : (document.getElementById('item-imageurl').value || null);
+
+            const body = {
+                publicid: document.getElementById('item-publicid').value,
+                name: document.getElementById('item-name').value,
+                type: document.getElementById('item-type').value,
+                value: document.getElementById('item-value').value,
+                imageurl
+            };
+            const res = await fetch('/api/admin/pet/items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                await alert(data.error || 'Erro ao salvar item.', true);
+                return;
+            }
+            resetItemForm();
+            await alert('Item salvo com sucesso!');
+            carregarTudo();
+        } catch (err) {
+            console.error(err);
+            await alert('Erro ao enviar imagem ou salvar item.', true);
+        } finally {
+            btn.disabled = false;
+        }
     });
 
     document.addEventListener('DOMContentLoaded', carregarTudo);

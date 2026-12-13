@@ -88,10 +88,6 @@
         carregarBlogs();
     }
 
-    function processCustomTags(text) {
-        return text.replace(/\[color=([a-zA-Z0-9#]+)\](.*?)\[\/color\]/gs, '<span style="color: $1;">$2</span>');
-    }
-
     async function carregarBlogs() {
         try {
             const authorQuery = authorFilter ? `&author=${encodeURIComponent(authorFilter)}` : '';
@@ -111,7 +107,7 @@
                 }
 
                 container.innerHTML = data.blogs.map(b => {
-                    const rawContent = processCustomTags(b.content);
+                    const rawContent = UIUtils.processColorTags(b.content);
                     const htmlContent = DOMPurify.sanitize(marked.parse(rawContent));
 
                     if (b.fontfamily && b.fontfamily !== 'Inter') {

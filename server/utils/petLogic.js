@@ -1,10 +1,35 @@
+const CLAIM_RELEASE_HOUR = 15;
+const LOW_LEVEL_THRESHOLD = 30;
+const SLEEP_RECOVERY_PER_SECOND = 100 / (8 * 3600);
+const SLEEP_DECAY_FACTOR = 0.5;
+
+const STAT_CONFIG = [
+  { key: "fome", label: "Fome", deathCause: "fome", decayPerSecond: 100 / (24 * 3600) },
+  { key: "sede", label: "Sede", deathCause: "sede", decayPerSecond: 100 / (20 * 3600) },
+  { key: "limpeza", label: "Limpeza", deathCause: "limpeza", decayPerSecond: 100 / (36 * 3600) },
+  { key: "sono", label: "Sono", deathCause: null, decayPerSecond: 100 / (16 * 3600) },
+  { key: "diversao", label: "Diversão", deathCause: "loucura", decayPerSecond: 100 / (16 * 3600) }
+];
+
+const DECAY_BY_KEY = Object.fromEntries(STAT_CONFIG.map(s => [s.key, s.decayPerSecond]));
+
+const BRASILIA_FMT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  hourCycle: "h23"
+});
+
 const DEATH_MESSAGES = {
   fome: [
     "morreu de fome.",
-    "faleceu de inanição...",
-    "foi visitar a Venezuela e foi de fome fome fome do caralho.",
-    "não aguentou a barriga vazia e partiu.",
-    "virou estrelinha por falta de comida."
+    "passou fome por muito tempo...",
+    "foi visitar a Venezuela e foi de fome fome fome do caralho. 🕊️",
+    "só tinha raspa de parede pra comer :(.",
+    "virou estrelinha por falta de comida.",
+    "no céu tem pão e morreu"
   ],
   sede: [
     "morreu de sede.",
@@ -27,60 +52,160 @@ const DEATH_MESSAGES = {
   ]
 };
 
-function getDeathMessage(pet) {
-  if (!pet || !pet.deathCause) return "morreu.";
-  const messages = DEATH_MESSAGES[pet.deathCause];
-  if (!messages || !messages.length) return "morreu.";
-
-  // Usa o ID do pet para sempre retornar a mesma mensagem para o mesmo pet (determinístico)
-  const index = pet.id % messages.length;
-  return messages[index];
-}
-
-const STAT_CONFIG = [
-  { key: "fome", label: "fome" },
-  { key: "sede", label: "sede" },
-  { key: "limpeza", label: "limpeza" },
-  { key: "sono", label: "sono" },
-  { key: "diversao", label: "diversao" }
-];
-
-const DECAY_PER_SECOND = {
-  fome: 100 / (24 * 3600),
-  sede: 100 / (20 * 3600),
-  limpeza: 100 / (36 * 3600),
-  sono: 100 / (16 * 3600),
-  diversao: 100 / (16 * 3600)
+const SPEECH_LINES = {
+  sleeping: [
+    "Zzz... to não...",
+    "Zzz... só mais 5 minutinhos...",
+    "Zzz... mimindo gostoso...",
+    "Zzz... uber não chegou ainda...",
+    "Zzz... miwiwiwiwiwiw...",
+    "Zzz... snore snore..."
+  ],
+  critical: {
+    fome: [
+      "SOCORRO! To morrendo de fome!",
+      "Minha barriga tá roncando alto...",
+      "Poderia comer um cavalo agora slc 💀",
+      "Me dá comida carlh0",
+      "0 gramas na tela :sob:",
+      "To cagado de fome"
+    ],
+    sede: [
+      "MIM DÁ ÁGUA",
+      "To seco...",
+      "Minha garganta tá esturricada!",
+      "Colocaram datacenter na minha casa, me da agua"
+    ],
+    limpeza: [
+      "To pôdi...",
+      "To fazendo cosplay de cascão",
+      "To imundo, me deixa tomar banho",
+      "Me caguei todo"
+    ],
+    sono: [
+      "Caindo duro aqui de sono",
+      "D̮̝̞̐̅Ĕ̫̱̬͒S̫̑̍̍Ľ̘̰̩͌̿Ī̦̭G̜͑̂Ǎ̯͂ Ă̬̤ L̦̯̰̃̆U̘̎Z̥̐̌̂",
+      "Tô quase desmaiando de cansaço..."
+    ],
+    diversao: [
+      "Virei amigo das pedras",
+      "TAMO VIVENDO NUMA DITADU-",
+      "Eu to bem.... H̪̝̰̃̌A̬̿̃̂Ḧ̘̝̊A̪͗H̪̥̙̆S̤̐͒Ȃ̰Ĥ̖̫̓D̪͑S̬̠̖̐A̮̜̱̍H̦̮̬̍̂D̫̍̂̿S̠̘͗̊̄A̗̘̭̐̐S̗̮͊̍D̥͑͂͌"
+    ]
+  },
+  low: {
+    fome: [
+      "Nada pra comer nessa casa...",
+      "O que tem pra comer hoje?",
+      "Queria um papoi",
+      "Mequizinho agr era dentro",
+      "Bó bandecar?"
+    ],
+    sede: [
+      "Hmmm que sede",
+      "Me dá aguinha ai",
+      "Já ouviu falar em hidratação???"
+    ],
+    limpeza: [
+      "Tô precisando de um banhinho...",
+      "Tô meio sujinho",
+      "Cadê o sabão de coco?"
+    ],
+    sono: [
+      "*bocejo* Tô cansadinho...",
+      "Era só uma sonequinha de 30 minutos.",
+      "Já tá quase na hora de mimir..."
+    ],
+    diversao: [
+      "Tô meio entediado...",
+      "Bó jogar vavá?",
+      "Vem pro roblox!",
+      "Daria um among né?",
+      "Bora fazer alguma coisa!!!"
+    ]
+  },
+  happy: [
+    "Tô me sentindo muito bem hoje!",
+    "Obrigado por cuidar tão bem de mim <3",
+    "Que dia bom pra existir!",
+    "Tô felizão! >:)"
+  ],
+  neutral: [
+    "De boa",
+    "Tudo tranquilo no Boteco.",
+    "Ferb, o que vamos fazer hoje?",
+    "Tô de olho em você O_o"
+  ],
+  actions: {
+    food: ["Hummm, que delícia!", "Nham nham!", "Agora sim, buchin chei!", "Cuscus tá pronto!"],
+    water: ["Glub glub!", "Refrescante!", "Hidratado com sucesso!"],
+    soap: ["Cheirosinho e brilhando!", "Banho tomado!", "Agora tô limpinho!"],
+    toy: ["Ebaaa! Muito divertido!", "Haha, adorei brincar!", "Mais! Mais!"],
+    sleep: ["Boa noite... zzz", "Indo tirar um cochilo de 30min...", "Bons sonhos pra mim!"],
+    wake: ["Bom dia!", "OINHE BOM DIA!", "Acordei bbs!", "Dormi igual uma pedra!"],
+    claim: ["Oba, chegou encomenda da shopee!", "Mimos!", "*MERCADO LIVRE*"]
+  }
 };
-
-const SLEEP_RECOVERY_PER_SECOND = 100 / (8 * 3600);
-const SLEEP_DECAY_FACTOR = 0.5;
-
-const CLAIM_RELEASE_HOUR = 15;
-const LOW_LEVEL_THRESHOLD = 30;
 
 function clamp(value) {
   return Math.max(-100, Math.min(100, value));
 }
 
-function checkDeath(pet, now) {
-  if (pet.dead) return;
-  const checks = [
-    { key: 'fome', cause: 'fome' },
-    { key: 'sede', cause: 'sede' },
-    { key: 'limpeza', cause: 'limpeza' },
-    { key: 'diversao', cause: 'loucura' }
-  ];
+function getDeathMessage(pet) {
+  const messages = pet?.deathCause ? DEATH_MESSAGES[pet.deathCause] : null;
+  if (!messages?.length) return "morreu.";
+  return messages[pet.id % messages.length];
+}
 
-  for (const { key, cause } of checks) {
-    if (pet[key] <= -100) {
-      pet.dead = true;
-      pet.deathCause = cause;
-      pet.sleeping = false;
-      if (!pet.diedAt) pet.diedAt = now; // Fallback se applyDecay não definiu
-      return;
-    }
+function formatPetAge(createdAt, endDate = new Date()) {
+  if (!createdAt) return "recém-nascido";
+  const diffMs = Math.max(0, new Date(endDate).getTime() - new Date(createdAt).getTime());
+  const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
+  if (totalHours < 1) return "menos de 1 hora";
+  if (totalHours < 24) return `${totalHours} ${totalHours === 1 ? "hora" : "horas"}`;
+  const days = Math.floor(totalHours / 24);
+  return `${days} ${days === 1 ? "dia" : "dias"}`;
+}
+
+function getStatusText(pet) {
+  if (pet.dead) return `${pet.name} ${getDeathMessage(pet)}`;
+  if (pet.sleeping) return `${pet.name} está dormindo...`;
+  const values = STAT_CONFIG.map(({ key }) => pet[key]);
+  const avg = values.reduce((a, b) => a + b, 0) / values.length;
+  const lowest = Math.min(...values);
+  if (lowest < 25) return `${pet.name} precisa de atenção!`;
+  if (avg > 65) return `${pet.name} está ótimo!`;
+  return `${pet.name} está mais ou menos...`;
+}
+
+function pickRandom(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+/**
+ * Retorna uma fala coerente com a ação recém-feita ou com o estado atual do pet.
+ */
+function getSpeechLine(pet, actionKey = null) {
+  if (pet.dead) return null;
+  if (actionKey && SPEECH_LINES.actions[actionKey]) {
+    return pickRandom(SPEECH_LINES.actions[actionKey]);
   }
+  if (pet.sleeping) return pickRandom(SPEECH_LINES.sleeping);
+
+  const sorted = STAT_CONFIG
+    .map(({ key }) => ({ key, value: pet[key] }))
+    .sort((a, b) => a.value - b.value);
+
+  const worst = sorted[0];
+  if (worst.value < 10) {
+    return pickRandom(SPEECH_LINES.critical[worst.key] || SPEECH_LINES.neutral);
+  }
+  if (worst.value < LOW_LEVEL_THRESHOLD + 15) {
+    return pickRandom(SPEECH_LINES.low[worst.key] || SPEECH_LINES.neutral);
+  }
+
+  const avg = sorted.reduce((acc, s) => acc + s.value, 0) / sorted.length;
+  return pickRandom(avg > 65 ? SPEECH_LINES.happy : SPEECH_LINES.neutral);
 }
 
 function applyDecay(pet, now = new Date()) {
@@ -90,140 +215,96 @@ function applyDecay(pet, now = new Date()) {
   const elapsedSeconds = (now.getTime() - lastUpdateDate.getTime()) / 1000;
   if (elapsedSeconds <= 0) return pet;
 
-  // Calculando o tempo exato de morte
-  let earliestDeathTime = Infinity;
+  let earliestDeathSec = Infinity;
   let deathCause = null;
 
-  const checkExactDeath = (key, cause, initialValue, decayRate) => {
-    if (decayRate > 0) {
-      const secondsToDie = (initialValue - (-100)) / decayRate;
-      if (secondsToDie > 0 && secondsToDie <= elapsedSeconds) {
-        if (secondsToDie < earliestDeathTime) {
-          earliestDeathTime = secondsToDie;
-          deathCause = cause;
-        }
-      }
+  const trackDeath = (cause, initialValue, decayRate) => {
+    if (!cause || decayRate <= 0) return;
+    const secondsToDie = (initialValue + 100) / decayRate;
+    if (secondsToDie <= elapsedSeconds && secondsToDie < earliestDeathSec) {
+      earliestDeathSec = Math.max(0, secondsToDie);
+      deathCause = cause;
     }
   };
 
   if (pet.sleeping) {
-    pet.sono = clamp(pet.sono + SLEEP_RECOVERY_PER_SECOND * elapsedSeconds);
-    pet.fome = clamp(pet.fome - DECAY_PER_SECOND.fome * SLEEP_DECAY_FACTOR * elapsedSeconds);
-    pet.sede = clamp(pet.sede - DECAY_PER_SECOND.sede * SLEEP_DECAY_FACTOR * elapsedSeconds);
+    const oldFome = pet.fome;
+    const oldSede = pet.sede;
+    const fomeRate = DECAY_BY_KEY.fome * SLEEP_DECAY_FACTOR;
+    const sedeRate = DECAY_BY_KEY.sede * SLEEP_DECAY_FACTOR;
 
-    checkExactDeath('fome', 'fome', pet.fome + (DECAY_PER_SECOND.fome * SLEEP_DECAY_FACTOR * elapsedSeconds), DECAY_PER_SECOND.fome * SLEEP_DECAY_FACTOR);
-    checkExactDeath('sede', 'sede', pet.sede + (DECAY_PER_SECOND.sede * SLEEP_DECAY_FACTOR * elapsedSeconds), DECAY_PER_SECOND.sede * SLEEP_DECAY_FACTOR);
+    pet.sono = clamp(pet.sono + SLEEP_RECOVERY_PER_SECOND * elapsedSeconds);
+    pet.fome = clamp(oldFome - fomeRate * elapsedSeconds);
+    pet.sede = clamp(oldSede - sedeRate * elapsedSeconds);
+
+    trackDeath("fome", oldFome, fomeRate);
+    trackDeath("sede", oldSede, sedeRate);
 
     if (pet.sono >= 100) pet.sleeping = false;
   } else {
-    const oldFome = pet.fome;
-    const oldSede = pet.sede;
-    const oldLimpeza = pet.limpeza;
-    const oldDiversao = pet.diversao;
-
-    pet.fome = clamp(pet.fome - DECAY_PER_SECOND.fome * elapsedSeconds);
-    pet.sede = clamp(pet.sede - DECAY_PER_SECOND.sede * elapsedSeconds);
-    pet.limpeza = clamp(pet.limpeza - DECAY_PER_SECOND.limpeza * elapsedSeconds);
-    pet.sono = clamp(pet.sono - DECAY_PER_SECOND.sono * elapsedSeconds);
-    pet.diversao = clamp(pet.diversao - DECAY_PER_SECOND.diversao * elapsedSeconds);
-
-    checkExactDeath('fome', 'fome', oldFome, DECAY_PER_SECOND.fome);
-    checkExactDeath('sede', 'sede', oldSede, DECAY_PER_SECOND.sede);
-    checkExactDeath('limpeza', 'limpeza', oldLimpeza, DECAY_PER_SECOND.limpeza);
-    checkExactDeath('diversao', 'loucura', oldDiversao, DECAY_PER_SECOND.diversao);
+    for (const { key, deathCause: cause, decayPerSecond: rate } of STAT_CONFIG) {
+      const oldValue = pet[key];
+      pet[key] = clamp(oldValue - rate * elapsedSeconds);
+      trackDeath(cause, oldValue, rate);
+    }
   }
 
-  if (earliestDeathTime !== Infinity && !pet.dead) {
+  if (earliestDeathSec !== Infinity) {
     pet.dead = true;
-    pet.diedAt = new Date(lastUpdateDate.getTime() + earliestDeathTime * 1000);
+    pet.diedAt = new Date(lastUpdateDate.getTime() + earliestDeathSec * 1000);
     pet.deathCause = deathCause;
     pet.sleeping = false;
   }
 
   pet.lastUpdate = now;
-  checkDeath(pet, now); // Double check just in case
   return pet;
 }
 
-// Helpers de tempo
-function toIsoDateUTC(date = new Date()) { return date.toISOString().slice(0, 10); }
-
+// Helpers de tempo (horário de Brasília)
 function getBrasiliaDateParts(now = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
-  }).formatToParts(now);
   const map = {};
-  parts.forEach((part) => { if (part.type !== "literal") map[part.type] = part.value; });
-  return { year: Number(map.year), month: Number(map.month), day: Number(map.day), hour: Number(map.hour), minute: Number(map.minute), second: Number(map.second) };
+  for (const part of BRASILIA_FMT.formatToParts(now)) {
+    if (part.type !== "literal") map[part.type] = part.value;
+  }
+  return {
+    dateKey: `${map.year}-${map.month}-${map.day}`,
+    hour: Number(map.hour)
+  };
 }
 
 function shiftDateKey(dateKey, deltaDays) {
   const [y, m, d] = dateKey.split("-").map(Number);
-  const utc = new Date(Date.UTC(y, m - 1, d));
-  utc.setUTCDate(utc.getUTCDate() + deltaDays);
-  return String(utc.getUTCFullYear()) + "-" + String(utc.getUTCMonth() + 1).padStart(2, "0") + "-" + String(utc.getUTCDate()).padStart(2, "0");
-}
-
-function dateKeyToBrDateTime(dateKey, hour = CLAIM_RELEASE_HOUR) {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day, hour + 3, 0, 0));
-}
-
-function getClaimCycleKey(now = new Date()) {
-  const br = getBrasiliaDateParts(now);
-  const brKey = String(br.year) + "-" + String(br.month).padStart(2, "0") + "-" + String(br.day).padStart(2, "0");
-  return br.hour < CLAIM_RELEASE_HOUR ? shiftDateKey(brKey, -1) : brKey;
-}
-
-function getNextClaimAtFromNow(now = new Date()) {
-  const br = getBrasiliaDateParts(now);
-  const brKey = String(br.year) + "-" + String(br.month).padStart(2, "0") + "-" + String(br.day).padStart(2, "0");
-  const targetDateKey = br.hour < CLAIM_RELEASE_HOUR ? brKey : shiftDateKey(brKey, 1);
-  return dateKeyToBrDateTime(targetDateKey, CLAIM_RELEASE_HOUR);
+  return new Date(Date.UTC(y, m - 1, d + deltaDays)).toISOString().slice(0, 10);
 }
 
 function formatDateTimePtBr(dateLike) {
-  if (!dateLike) return "";
-  return new Date(dateLike).toLocaleString("pt-BR");
+  return dateLike ? new Date(dateLike).toLocaleString("pt-BR") : "";
 }
 
 function getClaimInfo(pet, now = new Date()) {
-  const cycleKey = getClaimCycleKey(now);
+  const { dateKey, hour } = getBrasiliaDateParts(now);
+  const cycleKey = hour < CLAIM_RELEASE_HOUR ? shiftDateKey(dateKey, -1) : dateKey;
   const canClaim = pet.lastDailyClaim !== cycleKey;
-  const nextClaimAt = getNextClaimAtFromNow(now);
-
-  const br = getBrasiliaDateParts(now);
-  const diaResgate = br.hour < CLAIM_RELEASE_HOUR ? "hoje" : "amanhã";
+  const diaResgate = hour < CLAIM_RELEASE_HOUR ? "hoje" : "amanhã";
 
   return {
     cycleKey,
     canClaim,
-    nextClaimAt,
-    nextClaimLabel: "",
     availabilityLabel: canClaim
-      ? "resgate disponivel"
-      : `resgate de novo ${diaResgate} às ${CLAIM_RELEASE_HOUR}h`
+      ? "Resgate disponível!"
+      : `Próximo resgate ${diaResgate} às ${CLAIM_RELEASE_HOUR}h`
   };
 }
 
 module.exports = {
-  DEATH_MESSAGES,
   STAT_CONFIG,
-  DECAY_PER_SECOND,
-  SLEEP_RECOVERY_PER_SECOND,
-  SLEEP_DECAY_FACTOR,
-  CLAIM_RELEASE_HOUR,
   LOW_LEVEL_THRESHOLD,
   clamp,
-  checkDeath,
   applyDecay,
-  toIsoDateUTC,
-  getBrasiliaDateParts,
-  shiftDateKey,
-  dateKeyToBrDateTime,
-  getClaimCycleKey,
-  getNextClaimAtFromNow,
   formatDateTimePtBr,
   getClaimInfo,
-  getDeathMessage
+  getDeathMessage,
+  formatPetAge,
+  getStatusText,
+  getSpeechLine
 };

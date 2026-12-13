@@ -1,22 +1,30 @@
 const express = require("express");
 const InicialRouter = express.Router();
+const { Op } = require("sequelize");
 const { renderStaticPage, renderPage } = require("../../utils/render");
-const { LegalDocument } = require("../../models");
+const { LegalDocument, ImagemDoDia, ImagemDoDiaBorder } = require("../../models");
 
 InicialRouter.get('/', async (req, res) => {
     try {
         const carouselConfigValue = req.systemConfig ? req.systemConfig.index_carousel : null;
-        
+
         let indexCarousel = [];
         if (carouselConfigValue) {
             try { indexCarousel = JSON.parse(carouselConfigValue); } catch(e){}
         }
 
+        const activeIotd = await ImagemDoDia.findOne({
+            where: { position: { [Op.gt]: 0 } },
+            order: [['position', 'DESC']],
+            include: [{ model: ImagemDoDiaBorder, as: 'border' }]
+        });
+
         renderPage(req, res, 'pages/index', {
             title: 'Site do Boteco - Início',
             description: 'Página inicial do Boteco',
             locals: {
-                indexCarousel: indexCarousel
+                indexCarousel,
+                imagemDoDia: activeIotd ? activeIotd.toJSON() : null
             }
         });
     } catch (err) {

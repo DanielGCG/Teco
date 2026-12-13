@@ -18,40 +18,10 @@
     <script>
         // Fallback global para imagens quebradas
         document.addEventListener('error', function(e) {
-            if (e.target && e.target.tagName === 'IMG') {
-                const fallback = '/images/placeholder.webp';
-                if (!e.target.src.includes('placeholder.webp')) {
-                    e.target.src = fallback;
-                }
+            if (e.target && e.target.tagName === 'IMG' && !e.target.src.includes('placeholder.webp')) {
+                e.target.src = '/images/placeholder.webp';
             }
-        }, true); // Capture = true intercepta erros de rede de recursos
-
-        // Intervenção imediata nas propriedades do DOM para 'null', 'undefined' e vazio
-        document.addEventListener('DOMContentLoaded', () => {
-            const checkFallback = (imgs) => {
-                imgs.forEach(img => {
-                    const src = img.getAttribute('src');
-                    if (!src || src === 'null' || src === 'undefined' || src === '') {
-                        if (!img.src.includes('placeholder.webp')) img.src = '/images/placeholder.webp';
-                    }
-                });
-            };
-            
-            checkFallback(document.querySelectorAll('img'));
-            
-            new MutationObserver(mutations => {
-                mutations.forEach(m => {
-                    if (m.type === 'childList') {
-                        m.addedNodes.forEach(n => {
-                            if (n.tagName === 'IMG') checkFallback([n]);
-                            else if (n.querySelectorAll) checkFallback(n.querySelectorAll('img'));
-                        });
-                    } else if (m.type === 'attributes') {
-                        checkFallback([m.target]);
-                    }
-                });
-            }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
-        });
+        }, true);
     </script>
 </head>
 <body>
@@ -60,39 +30,11 @@
     </div>
 
     <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/commons/ui.js"></script>
     <script src="/js/commons/modal-aviso.js"></script>
 
-    <!-- Modais globais retrô -->
+    <!-- Modais globais -->
     <%- include('../utils/modal-aviso') %>
     <%- include('../utils/modal-confirmacao') %>
-
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="/js/global/socket-connector.js"></script>
-    <script src="/js/global/socket-ui.js"></script>
-    <script>
-        // Inicializa conexão Socket.IO global
-        const notificationsSocket = SocketConnector.init();
-        window.appSocket = notificationsSocket;
-        
-        // Inicializa o gerenciador de UI de Socket
-        if (typeof SocketUI !== 'undefined') {
-            SocketUI.init(window.appSocket);
-        }
-        
-        // Função de reconexão - executada ao conectar/reconectar (mantém estado online)
-        function onSocketConnect() {
-            notificationsSocket.emit('joinUserRoom');
-        }
-
-        // Registra handler de reconexão
-        SocketConnector.onReconnect(onSocketConnect);
-
-        // Conexão inicial
-        onSocketConnect();
-    </script>
-    <script src="/js/global/user-context.js"></script>
-    <script src="/js/global/direct-upload.js"></script>
-    <script src="/js/commons/ui.js"></script>
-    <script src="/js/commons/posts.js"></script>
 </body>
 </html>

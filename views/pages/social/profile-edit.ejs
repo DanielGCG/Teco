@@ -72,8 +72,8 @@
                         </div>
 
                         <div>
-                            <label class="fs-xs text-muted d-block">Last.fm:</label>
-                            <input type="text" id="lastfmusername" class="inline-input fs-sm">
+                            <label class="fs-xs text-muted d-block">ListenBrainz:</label>
+                            <input type="text" id="listenbrainzusername" class="inline-input fs-sm">
                         </div>
                     </fieldset>
                 </div>
@@ -214,6 +214,13 @@
         return username.toLowerCase();
     }
 
+    const GLOBAL_BG = {
+        color: <%- JSON.stringify((locals.globalConfig && locals.globalConfig.global_bg_color) || '') %>,
+        image: <%- JSON.stringify((locals.globalConfig && locals.globalConfig.global_bg_image) || '') %>,
+        repeat: <%- JSON.stringify((locals.globalConfig && locals.globalConfig.global_bg_repeat) || 'cover') %>
+    };
+    let previewBgDataUrl = '';
+
     function atualizarPreviews(user) {
         const previewBannerImg = document.getElementById('preview-banner-img');
         const previewPf = document.getElementById('preview-pf');
@@ -226,18 +233,23 @@
         }
         if (user.backgroundcolor) {
             document.getElementById('backgroundcolor').value = user.backgroundcolor;
-            document.body.style.backgroundColor = user.backgroundcolor;
+            document.getElementById('clear_backgroundcolor').value = 'false';
+        } else {
+            document.getElementById('backgroundcolor').value = GLOBAL_BG.color || '#d9d7bf';
+            document.getElementById('clear_backgroundcolor').value = 'true';
         }
         if (user.backgroundfill) {
             document.getElementById('backgroundfill').value = user.backgroundfill;
         }
         if (user.backgroundimage) {
             document.getElementById('backgroundimage').value = user.backgroundimage;
+            document.getElementById('clear_backgroundimage').value = 'false';
             document.getElementById('current_bg_indicator').style.display = 'block';
             document.getElementById('btn-reset-bg').style.display = 'block';
-            document.body.style.backgroundImage = `url(${user.backgroundimage})`;
+        } else {
+            document.getElementById('clear_backgroundimage').value = 'true';
         }
-        aplicarModoFundo();
+        atualizarFundoPagina();
 
         if (user.profileimage) {
             previewPf.src = user.profileimage;
@@ -248,7 +260,7 @@
         document.getElementById('username').value = cleanUsername;
         document.getElementById('bio').value = user.bio || '';
         document.getElementById('pronouns').value = user.pronouns || '';
-        document.getElementById('lastfmusername').value = user.lastfmusername || '';
+        document.getElementById('listenbrainzusername').value = user.listenbrainzusername || '';
 
         if (previewPostCount) previewPostCount.textContent = user.postcount || 0;
         if (previewJoinedDate && user.createdat) {
@@ -267,16 +279,39 @@
         atualizarContadorBio();
     }
 
-    function aplicarModoFundo() {
-        const bgFill = document.getElementById('backgroundfill').value;
-        if (bgFill === 'repeat') {
-            document.body.style.backgroundSize = 'auto';
-            document.body.style.backgroundRepeat = 'repeat';
-            document.body.style.backgroundAttachment = 'scroll';
+    function atualizarFundoPagina() {
+        const customColor = document.getElementById('clear_backgroundcolor').value !== 'true'
+            ? document.getElementById('backgroundcolor').value
+            : '';
+        const customImage = document.getElementById('clear_backgroundimage').value !== 'true'
+            ? (previewBgDataUrl || document.getElementById('backgroundimage').value)
+            : '';
+
+        const useGlobal = !customColor && !customImage;
+        const color = useGlobal ? GLOBAL_BG.color : customColor;
+        const image = useGlobal ? GLOBAL_BG.image : customImage;
+        const fill = useGlobal ? GLOBAL_BG.repeat : document.getElementById('backgroundfill').value;
+
+        document.body.style.backgroundColor = color || 'var(--bg-page)';
+        if (image) {
+            document.body.style.backgroundImage = `url('${image}')`;
+            if (fill === 'repeat') {
+                document.body.style.backgroundSize = 'auto';
+                document.body.style.backgroundRepeat = 'repeat';
+                document.body.style.backgroundPosition = '';
+                document.body.style.backgroundAttachment = 'scroll';
+            } else {
+                document.body.style.backgroundSize = 'cover';
+                document.body.style.backgroundRepeat = 'no-repeat';
+                document.body.style.backgroundPosition = 'center center';
+                document.body.style.backgroundAttachment = 'fixed';
+            }
         } else {
-            document.body.style.backgroundSize = 'cover';
-            document.body.style.backgroundRepeat = 'no-repeat';
-            document.body.style.backgroundAttachment = 'fixed';
+            document.body.style.backgroundImage = 'none';
+            document.body.style.backgroundSize = '';
+            document.body.style.backgroundRepeat = '';
+            document.body.style.backgroundPosition = '';
+            document.body.style.backgroundAttachment = '';
         }
     }
 
@@ -313,24 +348,25 @@
     });
 
     document.getElementById('btn-reset-color').addEventListener('click', function () {
-        document.getElementById('backgroundcolor').value = '#d9d7bf';
+        document.getElementById('backgroundcolor').value = GLOBAL_BG.color || '#d9d7bf';
         document.getElementById('clear_backgroundcolor').value = 'true';
-        document.body.style.backgroundColor = 'var(--bg-page)';
+        atualizarFundoPagina();
     });
     document.getElementById('backgroundcolor').addEventListener('input', function () {
         document.getElementById('clear_backgroundcolor').value = 'false';
-        document.body.style.backgroundColor = this.value;
+        atualizarFundoPagina();
     });
-    document.getElementById('backgroundfill').addEventListener('change', aplicarModoFundo);
+    document.getElementById('backgroundfill').addEventListener('change', atualizarFundoPagina);
 
     document.getElementById('btn-reset-bg').addEventListener('click', function () {
         document.getElementById('backgroundimage').value = '';
         document.getElementById('background_file').value = '';
+        previewBgDataUrl = '';
         document.getElementById('clear_backgroundimage').value = 'true';
         this.style.display = 'none';
         document.getElementById('current_bg_indicator').style.display = 'none';
         document.getElementById('new_bg_indicator').style.display = 'none';
-        document.body.style.backgroundImage = 'none';
+        atualizarFundoPagina();
     });
     document.getElementById('background_file').addEventListener('change', function () {
         if (this.files.length > 0) {
@@ -340,7 +376,8 @@
             document.getElementById('btn-reset-bg').style.display = 'block';
             const reader = new FileReader();
             reader.onload = function (e) {
-                document.body.style.backgroundImage = `url(${e.target.result})`;
+                previewBgDataUrl = e.target.result;
+                atualizarFundoPagina();
             }
             reader.readAsDataURL(this.files[0]);
         }
@@ -373,7 +410,7 @@
             profileimage: uploadedProfile || document.getElementById('profileimage').value,
             bio: document.getElementById('bio').value,
             pronouns: document.getElementById('pronouns').value,
-            lastfmusername: document.getElementById('lastfmusername').value
+            listenbrainzusername: document.getElementById('listenbrainzusername').value
         };
 
         const btnSave = document.querySelector('#edit-profile-form button[type="submit"]');

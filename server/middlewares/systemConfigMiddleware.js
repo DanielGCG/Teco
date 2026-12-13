@@ -1,11 +1,9 @@
-const { SystemConfig, ImagemDoDia, ImagemDoDiaBorder } = require('../models');
-const { Op } = require('sequelize');
+const { SystemConfig } = require('../models');
 
 // Cache para evitar sobrecarga no banco de dados a cada requisição
 let systemConfigCache = null;
-let imagemDoDiaCache = null;
 let lastFetch = 0;
-const CACHE_TTL = 60000; // 1 minuto (60.000 ms)
+const CACHE_TTL = 60000;
 
 // Chaves que são estritamente visuais e podem ir para as views com segurança
 const PUBLIC_KEYS = [
@@ -20,7 +18,7 @@ const systemConfigMiddleware = async (req, res, next) => {
     try {
         const now = Date.now();
 
-        // Se o cache não for válido ou não existir, busca TUDO no banco
+        // Se o cache não for válido ou não existir
         if (!systemConfigCache || (now - lastFetch >= CACHE_TTL)) {
             const configsArray = await SystemConfig.findAll();
             
@@ -29,23 +27,14 @@ const systemConfigMiddleware = async (req, res, next) => {
             configsArray.forEach(config => {
                 systemConfigCache[config.key] = config.value;
             });
-            
-            // Busca também a Imagem do Dia para injetar globalmente
-            const activeIotd = await ImagemDoDia.findOne({
-                where: { position: { [Op.gt]: 0 } },
-                order: [['position', 'DESC']],
-                include: [{ model: ImagemDoDiaBorder, as: 'border' }]
-            });
-            
-            imagemDoDiaCache = activeIotd ? activeIotd.toJSON() : null;
 
             lastFetch = now;
         }
 
-        // 1. Disponibiliza o objeto COMPLETO apenas para o Backend (rotas e APIs)
+        // 1. Disponibiliza o objeto COMPLETO apenas para o Backend
         req.systemConfig = systemConfigCache;
         
-        // 2. Filtra e disponibiliza apenas as configurações VISUAIS para as Views (Frontend)
+        // 2. Filtra e disponibiliza apenas as configurações VISUAIS para as Views
         const publicConfigs = {};
         PUBLIC_KEYS.forEach(key => {
             if (systemConfigCache[key] !== undefined) {
@@ -56,10 +45,10 @@ const systemConfigMiddleware = async (req, res, next) => {
         res.locals.systemConfig = publicConfigs;
         res.locals.globalConfig = publicConfigs;
         
-        // Mantém atalhos para variáveis muito utilizadas nas views (Retrocompatibilidade)
+        // Mantém atalhos para variáveis muito utilizadas nas views
         res.locals.marqueeText = publicConfigs.marquee || "Bem-vindo ao Teco!";
 
-        // Faixas decorativas da navbar (esquerda e direita do marquee)
+        // Faixas decorativas da navbar
         const sanitizeBanner = (b) => {
             if (!b || typeof b.imageUrl !== 'string' || !b.imageUrl.trim()) return null;
             const rawLink = typeof b.linkUrl === 'string' ? b.linkUrl.trim() : '';
@@ -79,9 +68,6 @@ const systemConfigMiddleware = async (req, res, next) => {
             } catch {}
         }
         res.locals.navbarBanners = navbarBanners;
-        
-        // Injeta a Imagem do Dia para o EJS renderizar sem precisar de fetch() no frontend
-        res.locals.imagemDoDia = imagemDoDiaCache;
 
     } catch (err) {
         console.error("Erro no systemConfigMiddleware:", err);

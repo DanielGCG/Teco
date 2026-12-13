@@ -1,14 +1,15 @@
+<script src="/js/commons/posts.js"></script>
 <article class="window">
     <header class="window-header">
         <span>Visualizar Post</span>
         <a href="/">[Voltar]</a>
     </header>
-    <section class="window-content" id="retro-post-details">
+    <section class="window-content" id="post-details-container">
         <p class="text-center text-muted mb-0">Carregando post...</p>
     </section>
 </article>
 
-<article class="window" id="retro-comment-box" style="display: none;">
+<article class="window" id="comment-box" style="display: none;">
     <section class="window-content">
         <fieldset class="mb-0">
             <legend>Responder a este post</legend>
@@ -20,7 +21,7 @@
                         <i class="bi bi-image"></i> MÍDIA
                     </button>
                     <input type="file" id="comment-media-input" multiple accept="image/*,video/*" class="d-none">
-                    <button type="button" class="btn btn-sm text-danger" id="btn-rodinha-toggle-comment" onclick="RetroPosts.openRodinhaModal()" style="border-color: var(--color-danger);">
+                    <button type="button" class="btn btn-sm text-danger" id="btn-rodinha-toggle-comment" onclick="PostManager.openRodinhaModal()" style="border-color: var(--color-danger);">
                         RODINHA
                     </button>
                 </div>
@@ -35,7 +36,7 @@
 
 <article class="window">
     <header class="window-header">Comentários e Respostas</header>
-    <section class="window-content" id="retro-comments-list"></section>
+    <section class="window-content" id="comments-list"></section>
 </article>
 
 <%- include('../../utils/modal-rodinha') %>
@@ -44,7 +45,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         const postId = "<%= locals.postId %>";
 
-        RetroPosts.initHandlers(() => carregarPost());
+        PostManager.initHandlers(() => carregarPost());
 
         async function carregarPost() {
             try {
@@ -52,7 +53,7 @@
                 if (!res.ok) throw new Error('Falha ao carregar');
                 const post = await res.json();
 
-                document.getElementById('retro-comment-box').style.display = 'block';
+                document.getElementById('comment-box').style.display = 'block';
 
                 if (post.isrodinha) {
                     const btnCommentRodinha = document.getElementById('btn-rodinha-toggle-comment');
@@ -62,7 +63,7 @@
                 renderPostDetails(post);
                 carregarComentarios();
             } catch (e) {
-                document.getElementById('retro-post-details').innerHTML = '<p class="text-danger mb-0">Erro ao localizar post.</p>';
+                document.getElementById('post-details-container').innerHTML = '<p class="text-danger mb-0">Erro ao localizar post.</p>';
             }
         }
 
@@ -70,14 +71,14 @@
         const currentUserRole = parseInt("<%= locals.loggedUser ? locals.loggedUser.roleId : 20 %>");
 
         function renderPostDetails(post) {
-            document.getElementById('retro-post-details').innerHTML = RetroPosts.renderPost(post, currentUsername, currentUserRole);
+            document.getElementById('post-details-container').innerHTML = PostManager.renderPost(post, currentUsername, currentUserRole);
         }
 
         async function carregarComentarios() {
             try {
                 const res = await fetch(`/api/posts/${postId}/replies`);
                 const replies = await res.json();
-                const container = document.getElementById('retro-comments-list');
+                const container = document.getElementById('comments-list');
                 container.innerHTML = '';
 
                 if (replies.length === 0) {
@@ -86,12 +87,12 @@
                 }
 
                 replies.forEach(r => {
-                    container.insertAdjacentHTML('beforeend', RetroPosts.renderPost(r, currentUsername, currentUserRole));
+                    container.insertAdjacentHTML('beforeend', PostManager.renderPost(r, currentUsername, currentUserRole));
                 });
             } catch (e) { console.error(e); }
         }
 
-        window.handleRetroDelete = async (targetId) => {
+        window.handlePostDelete = async (targetId) => {
             const confirmed = await confirm('Tem certeza que deseja apagar esta mensagem?', 'Confirmar Exclusão');
             if (!confirmed) return;
 
@@ -109,7 +110,7 @@
             } catch (e) { console.error(e); }
         };
 
-        RetroPosts.setupNewPost({
+        PostManager.setupNewPost({
             textareaId: 'comment-textarea',
             mediaInputId: 'comment-media-input',
             previewId: 'comment-media-preview',

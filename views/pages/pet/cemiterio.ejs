@@ -1,90 +1,67 @@
 <style>
-  body {
-    background: #000;
-    color: #fff;
-    font-family: monospace;
-    margin: 0;
+  .cemetery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 8px;
   }
-  #cemetery-container {
-    max-width: 460px;
-    margin: 40px auto;
-    padding: 20px 16px 36px;
-  }
-  h1 {
-    font-size: 18px;
-    text-align: center;
-    margin-bottom: 16px;
-  }
-  a {
-    color: #fff;
-    text-decoration: none;
-    border: 1px solid #fff;
-    padding: 8px 10px;
-    display: inline-block;
-    margin-bottom: 14px;
-  }
-  #empty {
-    font-size: 12px;
-    color: #aaa;
-  }
-  .grave {
-    border: 1px solid #444;
-    padding: 10px;
-    margin-bottom: 8px;
-  }
-  .grave-name {
-    font-size: 14px;
-    margin-bottom: 4px;
-  }
-  .grave-cause {
-    color: #f66;
-    font-size: 12px;
-  }
-  .grave-date {
-    color: #999;
-    font-size: 11px;
-    margin-top: 4px;
+  .cemetery-thumb {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    object-fit: cover;
+    filter: grayscale(1);
   }
 </style>
 
-<div id="cemetery-container">
-<a href="/" style="display:inline-block; margin-bottom: 14px; color: #aaa; text-decoration: none; font-size: 12px;">← voltar pro boteco</a>
-<h1>cemiterio</h1>
-<a href="/pet">voltar para o pet</a>
-<div id="empty" style="display:none;">nenhum pet falecido (que bom!)</div>
-<div id="list"></div>
+<article class="window">
+  <header class="window-header">
+    <span><i class="bi bi-flower1 me-1"></i> Cemitério BoteGotchi</span>
+    <a href="/pet">[Voltar para o Pet]</a>
+  </header>
+  <section class="window-content">
+    <p id="cemetery-empty" class="text-center text-muted fs-md my-3" style="display: none;">
+      Nenhum pet falecido por aqui ainda.
+    </p>
+    <div id="cemetery-list" class="cemetery-grid"></div>
+  </section>
+</article>
 
 <script>
-const CEMETERY_API = "/api/pet/cemetery";
+document.addEventListener("DOMContentLoaded", async () => {
+  const list = document.getElementById("cemetery-list");
+  const empty = document.getElementById("cemetery-empty");
+  const esc = (v) => UIUtils.escapeHtml(v);
 
-function renderCemetery(data) {
-  const list = document.getElementById("list");
-  const empty = document.getElementById("empty");
+  try {
+    const res = await fetch("/api/pet/cemetery", { credentials: "include" });
+    if (!res.ok) throw new Error();
+    const { pets = [] } = await res.json();
 
-  if (!data.pets || !data.pets.length) {
-    empty.style.display = "block";
-    list.innerHTML = "";
-    return;
+    if (!pets.length) {
+      empty.style.display = "block";
+      list.style.display = "none";
+      return;
+    }
+
+    empty.style.display = "none";
+    list.style.display = "grid";
+    list.innerHTML = pets.map((pet) => `
+      <div class="bevel-in bg-white p-2 d-flex gap-2 align-items-center" style="min-width: 0;">
+        ${pet.imageurl
+          ? `<img src="${esc(pet.imageurl)}" class="border cemetery-thumb" alt="${esc(pet.name)}">`
+          : `<div class="border cemetery-thumb d-flex align-items-center justify-content-center text-muted" style="background: var(--bg-page);"><i class="bi bi-flower1 fs-lg"></i></div>`
+        }
+        <div class="flex-grow-1 overflow-hidden lh-sm" style="min-width: 0;">
+          <div class="fw-bold fs-base text-truncate">${esc(pet.name)}</div>
+          ${pet.owner ? `<div class="fs-xs text-muted">de <a href="/${esc(pet.owner)}">${esc(pet.owner)}</a></div>` : ""}
+          <div class="fs-sm text-danger">${esc(pet.deathText)}</div>
+          <div class="fs-xs text-muted mt-1">Viveu ${esc(pet.ageLabel || "-")} · ${esc(pet.diedAtLabel)}</div>
+        </div>
+      </div>
+    `).join("");
+  } catch (e) {
+    console.error("Erro ao carregar cemitério:", e);
+    list.innerHTML = '<div class="alert alert-danger mb-0">Erro ao carregar cemitério.</div>';
   }
-
-  empty.style.display = "none";
-  list.innerHTML = data.pets.map((pet) => {
-    return [
-      '<div class="grave">',
-      '<div class="grave-name">' + pet.name + '</div>',
-      '<div class="grave-cause">' + pet.deathText + '</div>',
-      '<div class="grave-date">em ' + pet.diedAtLabel + '</div>',
-      '</div>'
-    ].join("");
-  }).join("");
-}
-
-async function loadCemetery() {
-  const res = await fetch(CEMETERY_API);
-  const data = await res.json();
-  renderCemetery(data);
-}
-
-loadCemetery();
+});
 </script>
-</div>

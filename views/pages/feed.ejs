@@ -1,23 +1,24 @@
+<script src="/js/commons/posts.js"></script>
 <article class="window">
     <section class="window-content">
         <fieldset class="mb-0">
             <legend>Novo Post</legend>
-            <textarea id="retro-post-textarea" class="form-control" rows="3" placeholder="No que você está pensando agora?"></textarea>
-            <div id="retro-media-preview" class="d-flex flex-wrap gap-1 mt-1"></div>
+            <textarea id="post-textarea" class="form-control" rows="3" placeholder="No que você está pensando agora?"></textarea>
+            <div id="post-media-preview" class="d-flex flex-wrap gap-1 mt-1"></div>
             <footer class="d-flex justify-content-between align-items-center gap-2 mt-2">
                 <div class="d-flex align-items-center gap-1 flex-grow-1">
-                    <button type="button" onclick="document.getElementById('retro-post-media').click()" class="btn btn-sm">
+                    <button type="button" onclick="document.getElementById('post-media-input').click()" class="btn btn-sm">
                         <i class="bi bi-image"></i> MÍDIA
                     </button>
-                    <input type="file" id="retro-post-media" multiple accept="image/*,video/*" class="d-none">
-                    <button type="button" class="btn btn-sm text-danger" id="btn-rodinha-toggle" onclick="RetroPosts.openRodinhaModal()" style="border-color: var(--color-danger);">
+                    <input type="file" id="post-media-input" multiple accept="image/*,video/*" class="d-none">
+                    <button type="button" class="btn btn-sm text-danger" id="btn-rodinha-toggle" onclick="PostManager.openRodinhaModal()" style="border-color: var(--color-danger);">
                         RODINHA
                     </button>
                 </div>
-                <button id="btn-retro-postar" class="btn btn-primary btn-sm fw-bold px-3">POSTAR</button>
+                <button id="btn-postar" class="btn btn-primary btn-sm fw-bold px-3">POSTAR</button>
             </footer>
-            <div id="retro-upload-progress-container" class="upload-progress mt-2">
-                <div id="retro-upload-progress-bar" class="upload-progress-bar"></div>
+            <div id="post-upload-progress-container" class="upload-progress mt-2">
+                <div id="post-upload-progress-bar" class="upload-progress-bar"></div>
             </div>
         </fieldset>
     </section>
@@ -25,7 +26,7 @@
 
 <article class="window">
     <header class="window-header">Posts recentes</header>
-    <section class="window-content" id="retro-feed-container">
+    <section class="window-content" id="feed-container">
         <p class="text-center text-muted mb-0">Aguardando posts do servidor...</p>
     </section>
 </article>
@@ -34,7 +35,7 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        RetroPosts.initHandlers(() => loadPosts());
+        PostManager.initHandlers(() => loadPosts());
 
         let homeLazyReset = null;
 
@@ -43,7 +44,7 @@
                 const res = await fetch('/api/posts/feed?type=for-you&limit=20&offset=0', { credentials: 'include' });
                 if (res.ok) {
                     const posts = await res.json();
-                    const container = document.getElementById('retro-feed-container');
+                    const container = document.getElementById('feed-container');
                     container.innerHTML = '';
 
                     if (!posts || posts.length === 0) {
@@ -54,12 +55,12 @@
                     const currentUsername = "<%= locals.loggedUser ? locals.loggedUser.username : '' %>";
                     const currentUserRole = parseInt("<%= locals.loggedUser ? locals.loggedUser.roleId : 20 %>");
                     posts.forEach(post => {
-                        container.insertAdjacentHTML('beforeend', RetroPosts.renderPost(post, currentUsername, currentUserRole));
+                        container.insertAdjacentHTML('beforeend', PostManager.renderPost(post, currentUsername, currentUserRole));
                     });
 
                     if (!homeLazyReset) {
-                        homeLazyReset = RetroPosts.setupInfiniteScroll(
-                            'retro-feed-container',
+                        homeLazyReset = PostManager.setupInfiniteScroll(
+                            'feed-container',
                             '/api/posts/feed?type=for-you',
                             currentUsername
                         );
@@ -74,13 +75,13 @@
 
         loadPosts();
 
-        RetroPosts.setupNewPost({
-            textareaId: 'retro-post-textarea',
-            mediaInputId: 'retro-post-media',
-            previewId: 'retro-media-preview',
-            btnPostarId: 'btn-retro-postar',
-            progressContainerId: 'retro-upload-progress-container',
-            progressBarId: 'retro-upload-progress-bar',
+        PostManager.setupNewPost({
+            textareaId: 'post-textarea',
+            mediaInputId: 'post-media-input',
+            previewId: 'post-media-preview',
+            btnPostarId: 'btn-postar',
+            progressContainerId: 'post-upload-progress-container',
+            progressBarId: 'post-upload-progress-bar',
             callbackReload: loadPosts
         });
     });

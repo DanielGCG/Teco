@@ -24,10 +24,6 @@
 
     document.addEventListener('DOMContentLoaded', carregarBlog);
 
-    function processCustomTags(text) {
-        return text.replace(/\[color=([a-zA-Z0-9#]+)\](.*?)\[\/color\]/gs, '<span style="color: $1;">$2</span>');
-    }
-
     async function carregarBlog() {
         try {
             const res = await fetch(`/api/blog/${blogId}`);
@@ -44,7 +40,7 @@
                     document.getElementById('blog-actions').style.display = 'inline';
                 }
 
-                const rawContent = processCustomTags(b.content);
+                const rawContent = UIUtils.processColorTags(b.content);
                 const htmlContent = DOMPurify.sanitize(marked.parse(rawContent));
 
                 if (b.fontfamily && b.fontfamily.toLowerCase() !== 'inter') {

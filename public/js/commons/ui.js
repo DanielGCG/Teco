@@ -23,6 +23,21 @@ if (typeof window.UIUtils === 'undefined') {
             } catch {}
         }
 
+        function hideBackgroundModals(excludeEl) {
+            const hidden = [];
+            document.querySelectorAll('.window-modal, dialog.window[open]').forEach(el => {
+                if (el === excludeEl || window.getComputedStyle(el).display === 'none') return;
+                hidden.push({ el, prevDisplay: el.style.display });
+                el.style.display = 'none';
+            });
+            let restored = false;
+            return () => {
+                if (restored) return;
+                restored = true;
+                hidden.forEach(({ el, prevDisplay }) => { el.style.display = prevDisplay; });
+            };
+        }
+
         function getStatusColor(status) {
             if (status === 'online') return 'var(--status-online)';
             if (status === 'ausente') return 'var(--status-ausente)';
@@ -65,6 +80,19 @@ if (typeof window.UIUtils === 'undefined') {
             } catch {
                 return dataISO;
             }
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function processColorTags(text) {
+            return String(text ?? '').replace(/\[color=([a-zA-Z0-9#]+)\](.*?)\[\/color\]/gs, '<span style="color: $1;">$2</span>');
         }
 
         function debounce(func, wait) {
@@ -112,15 +140,14 @@ if (typeof window.UIUtils === 'undefined') {
             });
         }
 
-        return { playSound, getStatusColor, createAvatarWithStatus, formatarData, debounce, attachUserSearch };
+        return { playSound, hideBackgroundModals, getStatusColor, createAvatarWithStatus, formatarData, escapeHtml, processColorTags, debounce, attachUserSearch };
     })();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     const notificationsDropdownBtn = document.getElementById('notificationsDropdownBtn');
-    const notificationsListContainer = document.getElementById('retro-notifications-list');
+    const notificationsListContainer = document.getElementById('notifications-list');
     const notificationsList = document.getElementById('notificationsList');
-    const markAllReadBtn = document.getElementById('markAllReadBtn');
     const closeNotificationsBtn = document.getElementById('closeNotificationsBtn');
 
     if (notificationsDropdownBtn && notificationsListContainer) {
@@ -145,10 +172,5 @@ document.addEventListener('DOMContentLoaded', () => {
     closeNotificationsBtn?.addEventListener('click', (e) => {
         if (notificationsListContainer) notificationsListContainer.style.display = 'none';
         e.stopPropagation();
-    });
-
-    markAllReadBtn?.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        if (typeof markAllNotificationsAsRead === 'function') await markAllNotificationsAsRead();
     });
 });

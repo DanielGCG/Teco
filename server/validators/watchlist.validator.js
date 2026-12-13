@@ -27,7 +27,8 @@ const deleteMovieSchema = z.object({
 const updateMovieStatusSchema = z.object({
     publicid: z.string().uuid("ID do filme/série é obrigatório"),
     watched: z.boolean().optional(),
-    custom_rating: z.number().min(0).max(10).optional().nullable()
+    custom_rating: z.number().min(0).max(10).optional().nullable(),
+    watchedat: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida (use AAAA-MM-DD)").optional().nullable()
 });
 
 module.exports = {

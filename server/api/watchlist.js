@@ -109,7 +109,7 @@ watchlistRouter.delete('/watchlistdelete-movie', validate(deleteMovieSchema, 'qu
 });
 
 watchlistRouter.patch('/watchlistupdate-status', validate(updateMovieStatusSchema), async (req, res) => {
-    const { publicid, watched, custom_rating } = req.body;
+    const { publicid, watched, custom_rating, watchedat } = req.body;
 
     try {
         const movie = await Filme.findOne({ where: { publicid } });
@@ -119,7 +119,19 @@ watchlistRouter.patch('/watchlistupdate-status', validate(updateMovieStatusSchem
 
         if (watched !== undefined) {
             movie.iswatched = watched;
-            movie.watchedat = watched ? new Date() : null;
+            if (!watched) movie.watchedat = null;
+            else if (watchedat === undefined) movie.watchedat = movie.watchedat || new Date();
+        }
+        if (watchedat !== undefined) {
+            if (watchedat) {
+                const parsed = new Date(`${watchedat}T12:00:00`);
+                if (isNaN(parsed.getTime())) {
+                    return res.status(400).json({ success: false, message: 'Data inválida.' });
+                }
+                movie.watchedat = parsed;
+            } else {
+                movie.watchedat = null;
+            }
         }
         if (custom_rating !== undefined) movie.voteboteco = custom_rating;
 

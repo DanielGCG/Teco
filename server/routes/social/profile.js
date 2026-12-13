@@ -3,22 +3,22 @@ const PerfilRouter = express.Router();
 const { renderPage } = require("../../utils/render");
 const { User, Role } = require("../../models");
 
+const getPageBgLocals = (user) => {
+    const pageBgColor = user?.backgroundcolor || undefined;
+    const pageBgImage = user?.backgroundimage || undefined;
+    return {
+        pageBgColor,
+        pageBgImage,
+        pageBgRepeat: pageBgImage ? user.backgroundfill : undefined,
+        ignoreGlobalBg: Boolean(pageBgColor || pageBgImage)
+    };
+};
+
 PerfilRouter.get('/editar', async (req, res, next) => {
-    let pageBgColor, pageBgImage, pageBgRepeat;
-    if (req.user) {
-        pageBgColor = req.user.backgroundcolor;
-        pageBgImage = req.user.backgroundimage;
-        pageBgRepeat = req.user.backgroundfill;
-    }
     renderPage(req, res, 'pages/social/profile-edit', {
         title: 'Editar perfil',
         description: 'Edite seu perfil!',
-        locals: {
-            pageBgColor,
-            pageBgImage,
-            pageBgRepeat,
-            ignoreGlobalBg: true
-        }
+        locals: getPageBgLocals(req.user)
     });
 });
 
@@ -29,15 +29,9 @@ PerfilRouter.get('/:username', async (req, res, next) => {
     
     const targetUser = await User.findOne({
         where: { username: req.params.username },
-        attributes: ['publicid', 'username', 'bannerimage', 'backgroundimage', 'backgroundcolor', 'backgroundfill', 'profileimage', 'bio', 'pronouns', 'postcount', 'createdat', 'lastaccess', 'roleId', 'lastfmusername'],
+        attributes: ['publicid', 'username', 'bannerimage', 'backgroundimage', 'backgroundcolor', 'backgroundfill', 'profileimage', 'bio', 'pronouns', 'postcount', 'createdat', 'lastaccess', 'roleId', 'listenbrainzusername'],
         include: [{ model: Role, as: 'role', attributes: ['name'] }]
     });
-    let pageBgColor, pageBgImage, pageBgRepeat;
-    if (targetUser) {
-        pageBgColor = targetUser.backgroundcolor;
-        pageBgImage = targetUser.backgroundimage;
-        pageBgRepeat = targetUser.backgroundfill;
-    }
 
     renderPage(req, res, 'pages/social/profile', {
         title: 'Perfil',
@@ -45,10 +39,7 @@ PerfilRouter.get('/:username', async (req, res, next) => {
         locals: {
             username: req.params.username,
             initialProfile: targetUser ? targetUser.toJSON() : null,
-            pageBgColor,
-            pageBgImage,
-            pageBgRepeat,
-            ignoreGlobalBg: true
+            ...getPageBgLocals(targetUser)
         }
     });
 });

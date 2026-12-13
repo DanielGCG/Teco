@@ -2,7 +2,9 @@ const cron = require('node-cron');
 const { Pet, User, PushSubscription } = require('../models');
 const { sendPushToSubscriptions } = require('./webpush');
 const { createNotification } = require('../api/notifications');
-const { applyDecay, getDeathMessage, getClaimInfo } = require('./petLogic');
+const { STAT_CONFIG, LOW_LEVEL_THRESHOLD, applyDecay, getDeathMessage, getClaimInfo } = require('./petLogic');
+
+const NEED_LABELS = { fome: 'comida', sede: 'água', limpeza: 'banho', diversao: 'brincar', sono: 'dormir' };
 const { checkAndRotateImage } = require('./iotdLogic');
 const { runGarbageCollector } = require('./garbageCollector');
 
@@ -21,10 +23,9 @@ function startCronJobs(io) {
         }
     });
 
-    // 2. Monitor do BotecoGotchi (A cada 1 minuto)
-    cron.schedule('* * * * *', async () => {
+    // 2. Monitor do BoteGotchi (A cada 5 minutos)
+    cron.schedule('*/5 * * * *', async () => {
         try {
-            // Busca apenas pets que estão vivos
             const pets = await Pet.findAll({
                 where: { dead: false },
                 include: [{
@@ -40,97 +41,92 @@ function startCronJobs(io) {
             const now = new Date();
 
             for (const pet of pets) {
-                // 1. Aplica o decaimento para saber o status real
+                const wasSleeping = !!pet.sleeping;
                 applyDecay(pet, now);
 
                 // Se o pet morreu nesse tick
                 if (pet.dead) {
-                    await pet.save(); // Salva a morte com a data correta
+                    await pet.save();
+                    if (!pet.owner) continue;
 
                     const causeStr = getDeathMessage(pet);
 
-                    // Notifica in-app
                     await createNotification({
                         userId: pet.owner.id,
                         type: 'info',
-                        title: 'Seu BotecoGotchi faleceu 🪦',
+                        title: 'Seu BoteGotchi faleceu 🪦',
                         body: `O(a) ${pet.name} ${causeStr}`,
                         link: '/pet/cemiterio'
                     });
 
-                    // Notifica via Push
-                    const payload = JSON.stringify({
+                    await sendPushToUser(pet.owner, JSON.stringify({
                         title: 'Descanse em paz...',
                         body: `O(a) ${pet.name} ${causeStr} Ele agora descansa no cemitério.`,
                         icon: '/images/Teco.webp',
                         url: '/pet/cemiterio'
-                    });
-                    await sendPushToUser(pet.owner, payload);
-
-                    continue; // Pula pro próximo pet
+                    }));
+                    continue;
                 }
 
-                // 2. Verifica Resgate Diário
+                let dirty = wasSleeping && !pet.sleeping;
+
+                // Verifica Resgate Diário
                 const claimInfo = getClaimInfo(pet, now);
                 if (claimInfo.canClaim && pet.claimNotifiedFor !== claimInfo.cycleKey) {
                     pet.claimNotifiedFor = claimInfo.cycleKey;
-
-                    const payload = JSON.stringify({
-                        title: 'Presente para o seu BotecoGotchi!',
-                        body: `O resgate diário de suprimentos do ${pet.name} já está disponível!`,
-                        icon: '/images/Teco.webp',
-                        url: '/pet'
-                    });
-                    await sendPushToUser(pet.owner, payload);
+                    dirty = true;
+                    if (pet.owner) {
+                        await sendPushToUser(pet.owner, JSON.stringify({
+                            title: 'Presente para o seu BoteGotchi!',
+                            body: `O resgate diário de suprimentos do ${pet.name} já está disponível!`,
+                            icon: '/images/Teco.webp',
+                            url: '/pet'
+                        }));
+                    }
                 }
 
-                // 3. Verifica Níveis e Avisos
-                const stats = [pet.fome, pet.sede, pet.diversao, pet.sono];
-                const lowestStat = Math.min(...stats);
+                // Verifica Níveis e Avisos (urgência fatal só considera stats com deathCause)
+                const fatalStats = STAT_CONFIG.filter(s => s.deathCause).map(s => pet[s.key]);
+                const lowestFatal = Math.min(...fatalStats);
 
-                let necessidades = [];
-                if (pet.fome < 30) necessidades.push('comida');
-                if (pet.sede < 30) necessidades.push('água');
-                if (pet.diversao < 30) necessidades.push('brincar');
-                if (pet.sono < 30) necessidades.push('dormir');
+                const necessidades = STAT_CONFIG
+                    .filter(s => !(s.key === 'sono' && pet.sleeping) && pet[s.key] < LOW_LEVEL_THRESHOLD)
+                    .map(s => NEED_LABELS[s.key]);
 
                 let shouldWarn = false;
                 let newWarningsSent = pet.warningsSent;
 
-                if (lowestStat < -80 && pet.warningsSent < 3) {
-                    // Aviso final de morte iminente
+                if (lowestFatal < -80 && pet.warningsSent < 3) {
                     shouldWarn = true;
                     newWarningsSent = 3;
-                } else if (lowestStat < 0 && pet.warningsSent < 2) {
-                    // Segundo aviso (abaixo de 0)
+                } else if (lowestFatal < 0 && pet.warningsSent < 2) {
                     shouldWarn = true;
                     newWarningsSent = 2;
-                } else if (lowestStat < 30 && pet.warningsSent < 1) {
-                    // Primeiro aviso (abaixo de 30)
+                } else if (necessidades.length > 0 && pet.warningsSent < 1) {
                     shouldWarn = true;
                     newWarningsSent = 1;
-                } else if (lowestStat >= 30) {
-                    // Pet está saudável, reseta avisos
+                } else if (necessidades.length === 0) {
                     newWarningsSent = 0;
                 }
 
-                if (shouldWarn && necessidades.length > 0) {
-                    const urgencia = newWarningsSent === 3 ? "ÚLTIMO AVISO! " :
-                        newWarningsSent === 2 ? "AVISO CRÍTICO! " : "";
+                if (shouldWarn && necessidades.length > 0 && pet.owner) {
+                    const urgencia = newWarningsSent === 3 ? 'ÚLTIMO AVISO! '
+                        : newWarningsSent === 2 ? 'AVISO CRÍTICO! ' : '';
 
-                    const payload = JSON.stringify({
-                        title: `Seu BotecoGotchi precisa de você!`,
+                    await sendPushToUser(pet.owner, JSON.stringify({
+                        title: 'Seu BoteGotchi precisa de você!',
                         body: `${urgencia}O(a) ${pet.name} está precisando muito de: ${necessidades.join(', ')}.`,
                         icon: '/images/Teco.webp',
                         url: '/pet'
-                    });
-                    await sendPushToUser(pet.owner, payload);
+                    }));
                 }
 
-                pet.warningsSent = newWarningsSent;
+                if (newWarningsSent !== pet.warningsSent) {
+                    pet.warningsSent = newWarningsSent;
+                    dirty = true;
+                }
 
-                // Salva o novo status no banco a cada minuto
-                await pet.save();
+                if (dirty) await pet.save();
             }
         } catch (error) {
             console.error('[Cron Jobs] Erro na verificação dos pets:', error);

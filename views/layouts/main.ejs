@@ -29,6 +29,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             const checkFallback = (imgs) => {
                 imgs.forEach(img => {
+                    if (img.hasAttribute('data-no-placeholder')) return;
                     const src = img.getAttribute('src');
                     if (!src || src === 'null' || src === 'undefined' || src === '') {
                         if (!img.src.includes('placeholder.webp')) img.src = '/images/placeholder.webp';
@@ -73,7 +74,7 @@
             background-image: url('<%= locals.globalConfig.global_bg_image %>');
             <% } %>
             
-            <% if (locals.pageBgRepeat === 'repeat' || (useGlobal && locals.globalConfig.global_bg_repeat === 'repeat' && !locals.pageBgImage)) { %>
+            <% if ((locals.pageBgImage && locals.pageBgRepeat === 'repeat') || (useGlobal && locals.globalConfig.global_bg_repeat === 'repeat' && !locals.pageBgImage)) { %>
             background-size: auto;
             background-repeat: repeat;
             <% } else if (locals.pageBgImage || (useGlobal && locals.globalConfig.global_bg_image)) { %>
@@ -117,12 +118,12 @@
                 <% } %>
             </div>
             <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                <div id="retro-notifications-container" class="position-relative">
+                <div id="notifications-container" class="position-relative">
                     <a href="javascript:void(0)" id="notificationsDropdownBtn" class="notif-trigger" title="Notificações">
                         <i class="bi bi-bell-fill fs-md"></i>
                         <span id="notificationsBadge" class="notif-badge">0</span>
                     </a>
-                    <div id="retro-notifications-list" class="window notif-dropdown">
+                    <div id="notifications-list" class="window notif-dropdown">
                         <div class="window-header">
                             <span>Notificações</span>
                             <button type="button" id="closeNotificationsBtn">[Fechar]</button>
@@ -202,26 +203,6 @@
                         }
                     </script>
 
-                    <div class="window">
-                        <div class="window-header">Imagem do Dia</div>
-                        <div id="imagem-do-dia-retro" class="window-content text-center">
-                            <% if (locals.imagemDoDia) { %>
-                                <a href="/imagemdodia" class="text-decoration-none d-block position-relative mx-auto mb-1 overflow-hidden" style="width: 150px; height: 150px;">
-                                    <img id="retro-img-dia" src="<%= locals.imagemDoDia.url %>" class="w-100 h-100 d-block p-2 border">
-                                    <% if (locals.imagemDoDia.border && locals.imagemDoDia.border.url) { %>
-                                        <img id="retro-img-border" src="<%= locals.imagemDoDia.border.url %>" class="position-absolute top-0 start-0 w-100 h-100 d-block" style="pointer-events: none;">
-                                    <% } %>
-                                </a>
-                                <div id="retro-img-txt" class="fw-bold mb-1"><%= locals.imagemDoDia.text %></div>
-                            <% } else { %>
-                                <div class="fst-italic fs-sm mb-1">Nenhuma imagem hoje.</div>
-                            <% } %>
-                            <div>
-                                <a href="/imagemdodia/sugerir" class="fs-sm">[ Sugerir próxima Imagem do Dia ]</a>
-                            </div>
-                        </div>
-                    </div>
-
                     <% if (locals.loggedUser) { %>
                     <article class="window" id="sidebar-amigos-window" style="display: none;">
                         <header class="window-header">Amigos</header>
@@ -230,15 +211,15 @@
                     <% } %>
 
                     <div class="window">
-                        <div id="botecoanalytics" class="window-content text-center">
-                            <a href="https://altteco.sitedoboteco.com.br" target="_blank" class="d-block mb-1">
-                                <img id="botecoanalytics-img" src="/images/AltTeco.webp" class="w-100 d-block">
+                        <div id="botecoscrobble" class="window-content text-center">
+                            <a href="https://tecoscrobble.sitedoboteco.com.br" target="_blank" class="d-block mb-1">
+                                <img id="botecoscrobble-img" src="/images/boteco-scrobble.webp" class="w-100 d-block">
                             </a>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="app-main" id="retro-body-td">
+            <div class="app-main" id="app-main-body">
                 <%- body %>
             </div>
         </div>
@@ -268,6 +249,7 @@
     <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="/js/commons/modal-aviso.js"></script>
     <script src="/js/commons/follow-common.js"></script>
+    <script src="/js/commons/music-preview.js"></script>
 
     <script>
         (async function loadSidebarAmigos() {
@@ -358,7 +340,7 @@
                             notificationsList.innerHTML = '';
                             data.notifications.forEach(notification => {
                                 const isUnread = !notification.readat;
-                                const timeAgo = getTimeAgo(notification.createdat);
+                                const timeAgo = window.UIUtils?.formatarData(notification.createdat) || '';
 
                                 const itemDiv = document.createElement('div');
                                 itemDiv.className = `notif-item${isUnread ? ' unread' : ''}`;
@@ -419,23 +401,12 @@
                     }
                 });
 
-                function getTimeAgo(dateString) {
-                    const date = new Date(dateString);
-                    const now = new Date();
-                    const seconds = Math.floor((now - date) / 1000);
-                    if (seconds < 60) return 'Agora';
-                    if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
-                    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`;
-                    return date.toLocaleDateString('pt-BR');
-                }
-
                 // Emit Initial Count
                 onSocketConnect();
             </script>
             <script src="/js/global/user-context.js"></script>
             <script src="/js/global/direct-upload.js"></script>
             <script src="/js/commons/ui.js"></script>
-            <script src="/js/commons/posts.js"></script>
             <script src="/js/global/pwa.js?v=2"></script>
 </body>
 

@@ -32,7 +32,6 @@ window.UserContext = (() => {
 
                 currentUser = JSON.parse(decoded);
                 window.currentUser = currentUser;
-                console.log('[UserContext] Usuário carregado do cookie:', currentUser.username);
             } catch (e) {
                 console.error('[UserContext] Erro ao decodificar cookie de usuário:', e);
                 // Se falhar, tenta limpar o cookie malformado

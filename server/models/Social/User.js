@@ -105,7 +105,7 @@ const User = sequelize.define('User', {
     profileimage: {
         type: DataTypes.STRING(255)
     },
-    lastfmusername: {
+    listenbrainzusername: {
         type: DataTypes.STRING(64),
         allowNull: true
     },

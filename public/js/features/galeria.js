@@ -512,7 +512,7 @@ const GaleriaManager = {
         document.body.style.backgroundSize = '';
         document.body.style.backgroundAttachment = '';
         
-        const bgTarget = document.getElementById('retro-body-td') || el.closest('td') || el;
+        const bgTarget = document.getElementById('app-main-body') || el.closest('td') || el;
         
         Object.assign(bgTarget.style, {
             backgroundColor: s.backgroundcolor,
@@ -897,7 +897,7 @@ const GaleriaManager = {
                     const el = document.getElementById('conteudo-principal');
                     if (el) el.setAttribute('style', this.originalStyles);
                     
-                    const bgTarget = document.getElementById('retro-body-td') || (el ? el.closest('td') : null);
+                    const bgTarget = document.getElementById('app-main-body') || (el ? el.closest('td') : null);
                     if (bgTarget && bgTarget !== el) {
                         bgTarget.style.backgroundImage = '';
                         bgTarget.style.backgroundColor = '';

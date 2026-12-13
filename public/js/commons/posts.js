@@ -2,7 +2,7 @@
  * Utilitários de Posts
  */
 
-const RetroPosts = {
+const PostManager = {
     renderPost: function(post, currentUsername, currentUserRole = 20) {
         const date = new Date(post.createdat).toLocaleString();
         
@@ -53,9 +53,9 @@ const RetroPosts = {
         const isLiked = post.likes && post.likes.some(l => l.user && l.user.username === currentUsername);
         const likeColor = isLiked ? 'var(--color-danger)' : 'var(--color-link-hover)';
         const likeFontWeight = isLiked ? 'bold' : 'normal';
-        const deleteBtn = (isAuthor || isMod) ? `<a href="javascript:void(0)" onclick="handleRetroDelete('${post.publicid}')" class="text-danger">[DELETAR]</a>` : '';
+        const deleteBtn = (isAuthor || isMod) ? `<a href="javascript:void(0)" onclick="handlePostDelete('${post.publicid}')" class="text-danger">[DELETAR]</a>` : '';
         const rodinhaBadge = post.isrodinha ? `<span class="text-success fw-bold fs-md ms-1">[RODINHA]</span>` : '';
-        const repostBtn = post.isrodinha ? '' : `<a href="javascript:void(0)" onclick="handleRetroRepost('${post.publicid}')" class="text-muted">[REPOST ${post.repostcount || 0}]</a>`;
+        const repostBtn = post.isrodinha ? '' : `<a href="javascript:void(0)" onclick="handlePostRepost('${post.publicid}')" class="text-muted">[REPOST ${post.repostcount || 0}]</a>`;
 
         return `
             <div class="feed-post ${post.isrodinha ? 'is-rodinha' : ''}" id="post-${post.publicid}">
@@ -74,10 +74,10 @@ const RetroPosts = {
                 ${mediaHtml}
                 <div class="post-actions">
                     <a href="/${post.author.username}/status/${post.publicid}" class="fw-bold">[ABRIR]</a>
-                    <a href="javascript:void(0)" onclick="handleRetroLike('${post.publicid}')" style="color: ${likeColor}; font-weight: ${likeFontWeight};" id="retro-like-btn-${post.publicid}">[LIKE ${post.likecount || 0}]</a>
-                    <a href="javascript:void(0)" onclick="handleRetroReply('${post.publicid}', '${post.author.username}')" style="color: var(--color-primary);">[REPLY ${post.replycount || 0}]</a>
+                    <a href="javascript:void(0)" onclick="handlePostLike('${post.publicid}')" style="color: ${likeColor}; font-weight: ${likeFontWeight};" id="post-like-btn-${post.publicid}">[LIKE ${post.likecount || 0}]</a>
+                    <a href="javascript:void(0)" onclick="handlePostReply('${post.publicid}', '${post.author.username}')" style="color: var(--color-primary);">[REPLY ${post.replycount || 0}]</a>
                     ${repostBtn}
-                    <a href="javascript:void(0)" onclick="handleRetroCopyLink('${post.author.username}', '${post.publicid}')">[LINK]</a>
+                    <a href="javascript:void(0)" onclick="handlePostCopyLink('${post.author.username}', '${post.publicid}')">[LINK]</a>
                 </div>
             </div>
         `;
@@ -87,7 +87,7 @@ const RetroPosts = {
      * Handlers globais para ações de post (Delete, Like, Repost)
      */
     initHandlers: function(callbackReload) {
-        window.handleRetroDelete = async (postId) => {
+        window.handlePostDelete = async (postId) => {
             const confirmacao = await confirm('Tem certeza que deseja apagar esta mensagem permanentemente?', 'Confirmar Exclusão');
             if (!confirmacao) return;
             try {
@@ -98,12 +98,12 @@ const RetroPosts = {
             } catch (e) { console.error(e); }
         };
 
-        window.handleRetroLike = async (postId) => {
+        window.handlePostLike = async (postId) => {
             try {
                 const res = await fetch(`/api/posts/${postId}/like`, { method: 'POST' });
                 if (res.ok) {
                     const data = await res.json();
-                    const btn = document.getElementById(`retro-like-btn-${postId}`);
+                    const btn = document.getElementById(`post-like-btn-${postId}`);
                     if (btn) {
                         btn.style.color = data.liked ? 'var(--color-danger)' : 'var(--color-link-hover)';
                         btn.style.fontWeight = data.liked ? 'bold' : 'normal';
@@ -113,18 +113,18 @@ const RetroPosts = {
             } catch (e) { console.error(e); }
         };
 
-        window.handleRetroReply = (postId, username) => {
+        window.handlePostReply = (postId, username) => {
             window.location.href = `/${username}/status/${postId}`;
         };
 
-        window.handleRetroCopyLink = (username, postId) => {
+        window.handlePostCopyLink = (username, postId) => {
             const url = `${window.location.origin}/${username}/status/${postId}`;
             navigator.clipboard.writeText(url).then(async () => {
                 await alert('Link copiado para a área de transferência!');
             });
         };
 
-        window.handleRetroRepost = async (postId) => {
+        window.handlePostRepost = async (postId) => {
             const confirmed = await confirm('Deseja compartilhar este post em seu perfil?', 'Repostar');
             if (!confirmed) return;
             try {
@@ -366,7 +366,7 @@ const RetroPosts = {
                     type: item.type
                 }));
 
-                const isrodinha = RetroPosts.isRodinhaOn || false;
+                const isrodinha = PostManager.isRodinhaOn || false;
 
                 const payload = {
                     content,
@@ -402,8 +402,8 @@ const RetroPosts = {
                         selectedFiles = [];
                         
                         // Reseta a rodinha
-                        if (RetroPosts.isRodinhaOn) {
-                            RetroPosts.toggleRodinhaState();
+                        if (PostManager.isRodinhaOn) {
+                            PostManager.toggleRodinhaState();
                         }
                         
                         renderPreview();

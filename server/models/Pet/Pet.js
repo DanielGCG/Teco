@@ -6,6 +6,7 @@ const Pet = sequelize.define('Pet', {
     publicid: { type: DataTypes.STRING(36), allowNull: false, unique: true, defaultValue: DataTypes.UUIDV4 },
     userId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     name: { type: DataTypes.STRING(64), allowNull: false },
+    imageurl: { type: DataTypes.STRING(255), allowNull: true, defaultValue: null },
     
     // Stats
     fome:     { type: DataTypes.FLOAT, allowNull: false, defaultValue: 80 },

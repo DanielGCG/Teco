@@ -79,16 +79,12 @@
         document.getElementById('overlayRascunhos').style.display = 'none';
     }
 
-    function processCustomTags(text) {
-        return text.replace(/\[color=([a-zA-Z0-9#]+)\](.*?)\[\/color\]/gs, '<span style="color: $1;">$2</span>');
-    }
-
     document.addEventListener('DOMContentLoaded', async () => {
         easyMDE = new EasyMDE({
             element: document.getElementById('content'),
             spellChecker: false,
             previewRender: function(plainText) {
-                return this.parent.markdown(processCustomTags(plainText));
+                return this.parent.markdown(UIUtils.processColorTags(plainText));
             },
             autosave: {
                 enabled: !blogId,

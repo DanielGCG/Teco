@@ -28,8 +28,6 @@ const SocketUI = (() => {
 
 
 
-        console.log('[SocketUI] Sistema unificado inicializado');
-        
         // Se houver elementos de status na página ao carregar, solicita os status
         // Adiciona handler para solicitar os status sempre que conectar/reconectar
         if (typeof SocketConnector !== 'undefined') {

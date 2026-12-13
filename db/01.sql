@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS user (
     backgroundcolor VARCHAR(7) DEFAULT NULL,
     backgroundfill VARCHAR(10) DEFAULT 'cover',
     profileimage VARCHAR(255),
-    lastfmusername VARCHAR(64),
+    listenbrainzusername VARCHAR(64),
     postcount INT UNSIGNED NOT NULL DEFAULT 0,
     cutucadasRestantes INT NOT NULL DEFAULT 20,
     lastCutucadaReset DATETIME DEFAULT NULL,
@@ -558,6 +558,7 @@ CREATE TABLE `pet` (
   `publicid`       VARCHAR(36)   NOT NULL,
   `userId`         INT UNSIGNED  NOT NULL,
   `name`           VARCHAR(64)   NOT NULL,
+  `imageurl`       VARCHAR(255)  NULL DEFAULT NULL,
 
   -- Stats
   `fome`           FLOAT         NOT NULL DEFAULT 80,
