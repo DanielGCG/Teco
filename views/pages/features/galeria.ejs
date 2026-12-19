@@ -1,6 +1,5 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles/galeria.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 <div class="window mt-3 bg-transparent border-0 shadow-none" id="conteudo-principal"
     data-gallery-id="<%= (typeof galleryId !== 'undefined') ? galleryId : '' %>">
@@ -8,7 +7,6 @@
         <span id="gallery-title">Carregando...</span>
         <div class="d-flex flex-wrap gap-1 justify-content-end">
             <button type="button" onclick="GaleriaManager.copiarLink()"><i class="bi bi-link-45deg"></i> Copiar Link</button>
-            <button type="button" onclick="GaleriaManager.exportarImagem()"><i class="bi bi-download"></i> Exportar</button>
             <button type="button" onclick="GaleriaManager.openUploadModal()"><i class="bi bi-plus-lg"></i> Adicionar Mídia</button>
             <button type="button" id="btn-edit-mode" onclick="GaleriaManager.toggleEditMode()">Editar Layout</button>
             <button type="button" id="btn-save-layout" onclick="GaleriaManager.saveLayout()" style="display: none;">Salvar Layout</button>
@@ -30,7 +28,7 @@
     <div id="modalUpload" class="window window-modal" style="width: 600px;">
         <div class="window-header">
             <span>Adicionar Mídia</span>
-            <button type="button" onclick="document.getElementById('modalUpload').style.display='none'; document.getElementById('modalBackdrop').style.display='none';">[Fechar]</button>
+            <button type="button" onclick="GaleriaManager.closeModals()">[Fechar]</button>
         </div>
         <div class="window-content">
             <form id="formUpload" class="d-flex flex-column gap-2">
@@ -88,7 +86,7 @@
     <div id="modalConfig" class="window window-modal" style="width: 620px;">
         <div class="window-header">
             <span>Configurações</span>
-            <button type="button" onclick="document.getElementById('modalConfig').style.display='none'; document.getElementById('modalBackdrop').style.display='none';">[Fechar]</button>
+            <button type="button" onclick="GaleriaManager.closeModals()">[Fechar]</button>
         </div>
         <div class="window-content overflow-auto" style="max-height: 80vh;">
             <form id="formConfig" class="d-flex flex-column gap-2">
@@ -175,8 +173,7 @@
                 <footer class="d-flex justify-content-between flex-wrap gap-2">
                     <button type="button" onclick="GaleriaManager.deleteGallery()" class="btn btn-danger btn-sm">Excluir Galeria</button>
                     <div class="d-flex gap-1">
-                        <button type="button" class="btn btn-sm"
-                            onclick="document.getElementById('modalConfig').style.display='none'; document.getElementById('modalBackdrop').style.display='none';">Cancelar</button>
+                        <button type="button" class="btn btn-sm" onclick="GaleriaManager.closeModals()">Cancelar</button>
                         <button type="submit" class="btn btn-primary btn-sm fw-bold">Salvar</button>
                     </div>
                 </footer>
@@ -188,7 +185,7 @@
     <div id="modalEditItem" class="window window-modal" style="width: 420px;">
         <div class="window-header">
             <span>Editar Item</span>
-            <button type="button" onclick="document.getElementById('modalEditItem').style.display='none'; document.getElementById('modalBackdrop').style.display='none';">[Fechar]</button>
+            <button type="button" onclick="GaleriaManager.closeModals()">[Fechar]</button>
         </div>
         <div class="window-content">
             <form id="formEditItem" class="d-flex flex-column gap-2">
@@ -231,10 +228,9 @@
                 <hr class="my-1">
                 <div class="d-flex justify-content-between">
                     <button type="button" class="btn btn-danger btn-sm"
-                        onclick="event.stopPropagation(); GaleriaManager.deleteItem(document.getElementById('edit-item-id').value)">Excluir</button>
+                        onclick="GaleriaManager.deleteItem(document.getElementById('edit-item-id').value)">Excluir</button>
                     <div class="d-flex gap-1">
-                        <button type="button" class="btn btn-sm"
-                            onclick="document.getElementById('modalEditItem').style.display='none'; document.getElementById('modalBackdrop').style.display='none';">Cancelar</button>
+                        <button type="button" class="btn btn-sm" onclick="GaleriaManager.closeModals()">Cancelar</button>
                         <button type="submit" class="btn btn-primary btn-sm fw-bold">Salvar</button>
                     </div>
                 </div>
@@ -246,8 +242,7 @@
     <div id="modalMedia" class="window window-modal" style="width: fit-content; max-width: min(95vw, 1200px); max-height: 90vh;">
         <div class="window-header">
             <span id="modalMediaTitle">Visualizador</span>
-            <button type="button"
-                onclick="document.getElementById('modalMedia').style.display='none'; document.getElementById('modalBackdrop').style.display='none'; document.getElementById('media-container').innerHTML = '';">[Fechar]</button>
+            <button type="button" onclick="GaleriaManager.closeModals()">[Fechar]</button>
         </div>
         <div class="window-content text-center overflow-hidden d-flex flex-column align-items-center justify-content-center">
             <div id="media-container" style="max-width: 100%; max-height: 75vh;"></div>
@@ -255,9 +250,7 @@
         </div>
     </div>
 
-    <div id="modalBackdrop" class="modal-overlay"
-        onclick="document.querySelectorAll('.window[id^=\'modal\']').forEach(m => m.style.display='none'); this.style.display='none'; if(document.getElementById('media-container')) document.getElementById('media-container').innerHTML = '';">
-    </div>
+    <div id="modalBackdrop" class="modal-overlay" onclick="GaleriaManager.closeModals()"></div>
 </div>
 
 <script src="/js/features/galeria.js"></script>

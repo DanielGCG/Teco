@@ -1,30 +1,25 @@
 const express = require("express");
 const InicialRouter = express.Router();
-const { Op } = require("sequelize");
 const { renderStaticPage, renderPage } = require("../../utils/render");
-const { LegalDocument, ImagemDoDia, ImagemDoDiaBorder } = require("../../models");
+const imagemDoDiaService = require("../../services/imagemDoDiaService");
+const configService = require("../../services/configService");
 
 InicialRouter.get('/', async (req, res) => {
     try {
-        const carouselConfigValue = req.systemConfig ? req.systemConfig.index_carousel : null;
-
         let indexCarousel = [];
-        if (carouselConfigValue) {
-            try { indexCarousel = JSON.parse(carouselConfigValue); } catch(e){}
+        if (req.systemConfig?.index_carousel) {
+            try { indexCarousel = JSON.parse(req.systemConfig.index_carousel); } catch {}
         }
 
-        const activeIotd = await ImagemDoDia.findOne({
-            where: { position: { [Op.gt]: 0 } },
-            order: [['position', 'DESC']],
-            include: [{ model: ImagemDoDiaBorder, as: 'border' }]
-        });
+        const iotdRes = await imagemDoDiaService.obterAtual(req.app.get('io'));
+        const activeIotd = iotdRes.status === 200 ? iotdRes.body : null;
 
         renderPage(req, res, 'pages/index', {
             title: 'Site do Boteco - Início',
             description: 'Página inicial do Boteco',
             locals: {
                 indexCarousel,
-                imagemDoDia: activeIotd ? activeIotd.toJSON() : null
+                imagemDoDia: activeIotd ? (typeof activeIotd.toJSON === 'function' ? activeIotd.toJSON() : activeIotd) : null
             }
         });
     } catch (err) {
@@ -40,14 +35,12 @@ InicialRouter.get('/feed', renderStaticPage('pages/feed', {
 
 InicialRouter.get('/register', async (req, res) => {
     try {
-        const latestDoc = await LegalDocument.findOne({ order: [['version', 'DESC']], attributes: ['version'] });
-        const requireConsent = latestDoc ? true : false;
-        
+        const { body: doc } = await configService.obterDocumentoLegal();
         renderStaticPage('pages/auth/register', {
             title: 'Registro',
             description: 'Crie sua conta do Teco',
             layout: 'layouts/empty',
-            locals: { requireConsent }
+            locals: { requireConsent: Boolean(doc?.version) }
         })(req, res);
     } catch (err) {
         console.error(err);
@@ -63,14 +56,12 @@ InicialRouter.get('/login', renderStaticPage('pages/auth/login', {
 
 InicialRouter.get('/termos', async (req, res) => {
     try {
-        const latestDoc = await LegalDocument.findOne({ order: [['version', 'DESC']] });
-        const termsText = latestDoc ? latestDoc.termsText : "Nenhum termo cadastrado.";
-        
+        const { body: doc } = await configService.obterDocumentoLegal();
         renderPage(req, res, 'pages/institucional/termos', {
             title: 'Termos de Uso',
             description: 'Termos de Uso do Teco',
             layout: 'layouts/empty',
-            locals: { termsText }
+            locals: { termsText: doc?.termsText || "Nenhum termo cadastrado." }
         });
     } catch (err) {
         console.error(err);
@@ -80,14 +71,12 @@ InicialRouter.get('/termos', async (req, res) => {
 
 InicialRouter.get('/privacidade', async (req, res) => {
     try {
-        const latestDoc = await LegalDocument.findOne({ order: [['version', 'DESC']] });
-        const privacyText = latestDoc ? latestDoc.privacyText : "Nenhuma política de privacidade cadastrada.";
-        
+        const { body: doc } = await configService.obterDocumentoLegal();
         renderPage(req, res, 'pages/institucional/privacidade', {
             title: 'Política de Privacidade',
             description: 'Política de Privacidade do Teco',
             layout: 'layouts/empty',
-            locals: { privacyText }
+            locals: { privacyText: doc?.privacyText || "Nenhuma política de privacidade cadastrada." }
         });
     } catch (err) {
         console.error(err);
@@ -97,21 +86,18 @@ InicialRouter.get('/privacidade', async (req, res) => {
 
 InicialRouter.get('/consentimento', async (req, res) => {
     try {
-        const latestDoc = await LegalDocument.findOne({ order: [['version', 'DESC']] });
-        const currentConsentVersion = latestDoc ? latestDoc.version : 0;
+        const { body: doc } = await configService.obterDocumentoLegal();
+        const currentConsentVersion = doc?.version || 0;
 
         if (currentConsentVersion === 0 || (req.user && req.user.consentVersion >= currentConsentVersion)) {
             return res.redirect('/');
         }
 
-        const termsText = latestDoc.termsText;
-        const privacyText = latestDoc.privacyText;
-
         renderPage(req, res, 'pages/auth/consentimento', {
             title: 'Atualização de Termos',
             description: 'Novos Termos de Uso e Privacidade',
             layout: 'layouts/empty',
-            locals: { termsText, privacyText }
+            locals: { termsText: doc.termsText, privacyText: doc.privacyText }
         });
     } catch (err) {
         console.error(err);
@@ -120,7 +106,6 @@ InicialRouter.get('/consentimento', async (req, res) => {
 });
 
 InicialRouter.get('/verificar-email', async (req, res) => {
-    // Se o usuário já verificou ou é dono, manda pra home
     if (req.user.emailVerified || req.user.roleId == 1) {
         return res.redirect('/');
     }
@@ -129,7 +114,7 @@ InicialRouter.get('/verificar-email', async (req, res) => {
         title: 'Verifique seu E-mail',
         description: 'Verificação obrigatória anti-spam',
         layout: 'layouts/empty',
-        locals: { 
+        locals: {
             hasEmail: !!req.user.email,
             email: req.user.email
         }

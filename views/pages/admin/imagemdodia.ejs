@@ -3,9 +3,6 @@
         <span>Gerenciar Imagem do Dia</span>
         <a href="/admin">[ Voltar ao Painel ]</a>
     </div>
-    <div class="window-content">
-        <p class="m-0 text-muted fs-md">Controle a fila de exibição e as molduras disponíveis do site.</p>
-    </div>
 </div>
 
 <div class="row g-3 align-items-start">
@@ -32,24 +29,22 @@
         <div class="window">
             <div class="window-header">Molduras Padrão</div>
             <div class="window-content">
-                <div id="molduras-lista" class="bevel-in bg-white p-1 mb-3 overflow-auto" style="height: 200px;">
+                <div id="molduras-lista" class="bg-white p-1 mb-3 overflow-auto" style="height: 200px; border-bottom: 1px solid var(--border-dark);">
                     <div class="text-center text-muted p-2">Carregando molduras...</div>
                 </div>
 
-                <fieldset class="mb-0">
-                    <legend>Adicionar Nova Moldura</legend>
-                    <form id="formNovaMoldura" class="d-flex flex-column gap-2">
-                        <div>
-                            <label class="form-label fs-sm fw-bold mb-1">Nome da Moldura:</label>
-                            <input type="text" id="nomeMoldura" class="form-control form-control-sm" required>
-                        </div>
-                        <div>
-                            <label class="form-label fs-sm fw-bold mb-1">Arquivo PNG ou GIF (Transparente):</label>
-                            <input type="file" id="arquivoMoldura" accept="image/png, image/gif" class="form-control form-control-sm" required>
-                        </div>
-                        <button type="submit" class="btn btn-primary btn-sm fw-bold">Upload</button>
-                    </form>
-                </fieldset>
+                <form id="formNovaMoldura" class="d-flex flex-column gap-2">
+                    <div class="fw-bold fs-sm">Adicionar Nova Moldura</div>
+                    <div>
+                        <label class="form-label fs-xs fw-bold mb-1">Nome</label>
+                        <input type="text" id="nomeMoldura" class="form-control form-control-sm" required>
+                    </div>
+                    <div>
+                        <label class="form-label fs-xs fw-bold mb-1">PNG ou GIF (Transparente)</label>
+                        <input type="file" id="arquivoMoldura" accept="image/png, image/gif" class="form-control form-control-sm" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm fw-bold">Upload</button>
+                </form>
             </div>
         </div>
     </div>
@@ -72,8 +67,8 @@ async function carregarFila() {
             row.style.borderBottom = "1px dashed var(--border-dark)";
             row.innerHTML = `
                 <div class="d-flex align-items-center gap-2">
-                    <div class="position-relative bevel-in flex-shrink-0 bg-black" style="width: 60px; height: 60px;">
-                        <img src="${item.url}" class="w-100 h-100">
+                    <div class="position-relative flex-shrink-0" style="width: 60px; height: 60px;">
+                        <img src="${item.url}" class="w-100 h-100 bg-black">
                         ${item.border ? `<img src="${item.border.url}" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events: none;">` : ''}
                     </div>
                     <div>
@@ -110,8 +105,8 @@ async function carregarHistorico() {
         container.innerHTML = historico.slice(0, 10).map(item => `
             <div class="p-2 d-flex align-items-center justify-content-between gap-2" style="border-bottom: 1px dashed var(--border-dark);">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="position-relative bevel-in flex-shrink-0 bg-black" style="width: 40px; height: 40px;">
-                        <img src="${item.url}" class="w-100 h-100">
+                    <div class="position-relative flex-shrink-0" style="width: 40px; height: 40px;">
+                        <img src="${item.url}" class="w-100 h-100 bg-black">
                         ${item.border ? `<img src="${item.border.url}" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events: none;">` : ''}
                     </div>
                     <div>
@@ -137,7 +132,7 @@ async function carregarMolduras() {
         container.innerHTML = borders.map(b => `
             <div class="p-1 d-flex align-items-center justify-content-between gap-2" style="border-bottom: 1px dotted var(--border-subtle);">
                 <div class="d-flex align-items-center gap-2">
-                    <img src="${b.url}" class="bevel-in flex-shrink-0" style="width: 40px; height: 40px;">
+                    <img src="${b.url}" class="flex-shrink-0" style="width: 40px; height: 40px;">
                     <span class="fs-md fw-bold">${b.name}</span>
                 </div>
                 <button type="button" onclick="removerMoldura('${b.publicid}')" class="btn btn-danger btn-xs">Remover</button>

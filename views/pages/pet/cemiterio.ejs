@@ -1,67 +1,69 @@
 <style>
-  .cemetery-grid {
+  .cemiterio-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 8px;
   }
-  .cemetery-thumb {
+  .cemiterio-thumb {
     width: 52px;
     height: 52px;
     flex-shrink: 0;
     object-fit: cover;
+  }
+  img.cemiterio-thumb {
     filter: grayscale(1);
   }
 </style>
 
 <article class="window">
   <header class="window-header">
-    <span><i class="bi bi-flower1 me-1"></i> Cemitério BoteGotchi</span>
+    <span><i class="bi bi-flower1 me-1"></i> Cemitério</span>
     <a href="/pet">[Voltar para o Pet]</a>
   </header>
   <section class="window-content">
-    <p id="cemetery-empty" class="text-center text-muted fs-md my-3" style="display: none;">
-      Nenhum pet falecido por aqui ainda.
+    <p id="cemiterio-vazio" class="text-center text-muted fs-md my-3" style="display: none;">
+      Nenhum pet falecido por aqui (ainda bem).
     </p>
-    <div id="cemetery-list" class="cemetery-grid"></div>
+    <div id="cemiterio-lista" class="cemiterio-grid"></div>
   </section>
 </article>
 
 <script>
 document.addEventListener("DOMContentLoaded", async () => {
-  const list = document.getElementById("cemetery-list");
-  const empty = document.getElementById("cemetery-empty");
+  const lista = document.getElementById("cemiterio-lista");
+  const vazio = document.getElementById("cemiterio-vazio");
   const esc = (v) => UIUtils.escapeHtml(v);
 
   try {
-    const res = await fetch("/api/pet/cemetery", { credentials: "include" });
+    const res = await fetch("/api/pet/cemiterio", { credentials: "include" });
     if (!res.ok) throw new Error();
     const { pets = [] } = await res.json();
 
     if (!pets.length) {
-      empty.style.display = "block";
-      list.style.display = "none";
+      vazio.style.display = "block";
+      lista.style.display = "none";
       return;
     }
 
-    empty.style.display = "none";
-    list.style.display = "grid";
-    list.innerHTML = pets.map((pet) => `
+    vazio.style.display = "none";
+    lista.style.display = "grid";
+    lista.innerHTML = pets.map((pet) => `
       <div class="bevel-in bg-white p-2 d-flex gap-2 align-items-center" style="min-width: 0;">
         ${pet.imageurl
-          ? `<img src="${esc(pet.imageurl)}" class="border cemetery-thumb" alt="${esc(pet.name)}">`
-          : `<div class="border cemetery-thumb d-flex align-items-center justify-content-center text-muted" style="background: var(--bg-page);"><i class="bi bi-flower1 fs-lg"></i></div>`
+          ? `<img src="${pet.imageurl}" class="border cemiterio-thumb" alt="${esc(pet.nome)}">`
+          : `<div class="border cemiterio-thumb d-flex align-items-center justify-content-center" style="background: var(--bg-page); font-size: 24px;">🕊️</div>`
         }
         <div class="flex-grow-1 overflow-hidden lh-sm" style="min-width: 0;">
-          <div class="fw-bold fs-base text-truncate">${esc(pet.name)}</div>
-          ${pet.owner ? `<div class="fs-xs text-muted">de <a href="/${esc(pet.owner)}">${esc(pet.owner)}</a></div>` : ""}
-          <div class="fs-sm text-danger">${esc(pet.deathText)}</div>
-          <div class="fs-xs text-muted mt-1">Viveu ${esc(pet.ageLabel || "-")} · ${esc(pet.diedAtLabel)}</div>
+          <div class="fw-bold fs-base text-truncate">${esc(pet.nome)}</div>
+          ${pet.dono ? `<div class="fs-xs text-muted">de <a href="/${pet.dono}">${pet.dono}</a></div>` : ""}
+          <div class="fs-sm text-danger">${pet.textoMorte}</div>
+          <div class="fs-xs text-muted mt-1">Viveu ${pet.idadeTexto || "-"} · ${pet.morreuEmTexto}</div>
         </div>
       </div>
     `).join("");
   } catch (e) {
     console.error("Erro ao carregar cemitério:", e);
-    list.innerHTML = '<div class="alert alert-danger mb-0">Erro ao carregar cemitério.</div>';
+    lista.innerHTML = '<div class="alert alert-danger mb-0">Erro ao carregar cemitério.</div>';
   }
 });
 </script>

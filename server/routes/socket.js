@@ -7,6 +7,9 @@ const { Op } = require('sequelize');
 const onlineUsers = new Map();
 // Rastreia última atividade de cada usuário (userId -> timestamp)
 const userLastActivity = new Map();
+// Rastreia publicid e último status emitido em memória (evita queries periódicas)
+const userPublicIds = new Map();
+const userEmittedStatus = new Map();
 // Rastreia última emissão de status para evitar spam (userId -> timestamp)
 const lastStatusEmission = new Map();
 // Rastreia timeouts de desconexão pendentes (userId -> timeoutId)
@@ -46,21 +49,17 @@ async function emitStatusChange(io, userId, publicid, status) {
 }
 
 const setupSockets = (io) => {
-    // Timer para verificar mudanças de status por inatividade
-    setInterval(async () => {
+    // Timer para verificar mudanças de status por inatividade (sem queries no banco)
+    setInterval(() => {
         const now = Date.now();
         for (const [userId, sockets] of onlineUsers.entries()) {
-            if (sockets.size > 0) {
-                const lastActivity = userLastActivity.get(userId);
-                if (lastActivity) {
-                    const previousStatus = getUserStatus(userId);
-                    const inactiveMinutes = (now - lastActivity) / (1000 * 60);
-                    const newStatus = inactiveMinutes >= 5 ? 'ausente' : 'online';
-                    if (previousStatus !== newStatus) {
-                        const user = await User.findByPk(userId, { attributes: ['publicid'] });
-                        if (user) emitStatusChange(io, userId, user.publicid, newStatus);
-                    }
-                }
+            if (sockets.size === 0) continue;
+            const lastActivity = userLastActivity.get(userId);
+            if (!lastActivity) continue;
+            const newStatus = (now - lastActivity) / 60000 >= 5 ? 'ausente' : 'online';
+            if (userEmittedStatus.get(userId) !== newStatus) {
+                userEmittedStatus.set(userId, newStatus);
+                emitStatusChange(io, userId, userPublicIds.get(userId), newStatus);
             }
         }
     }, 60000);
@@ -105,11 +104,15 @@ const setupSockets = (io) => {
                 const wasOnline = onlineUsers.has(userId) && onlineUsers.get(userId).size > 0;
                 if (!onlineUsers.has(userId)) onlineUsers.set(userId, new Set());
                 onlineUsers.get(userId).add(socket.id);
+                userPublicIds.set(userId, publicid);
                 updateUserActivity(userId);
                 socket.userId = userId;
                 socket.publicid = publicid;
 
-                if (!wasOnline) emitStatusChange(io, userId, publicid, 'online');
+                if (!wasOnline || userEmittedStatus.get(userId) !== 'online') {
+                    userEmittedStatus.set(userId, 'online');
+                    emitStatusChange(io, userId, publicid, 'online');
+                }
             } catch (err) {}
         });
 
@@ -150,6 +153,9 @@ const setupSockets = (io) => {
                         const tid = setTimeout(async () => {
                             if (!onlineUsers.has(uid) || onlineUsers.get(uid).size === 0) {
                                 onlineUsers.delete(uid);
+                                userLastActivity.delete(uid);
+                                userEmittedStatus.delete(uid);
+                                userPublicIds.delete(uid);
                                 try {
                                     await User.update({ lastaccess: new Date() }, { where: { id: uid } });
                                     if (socket.publicid) io.emit('userStatusChanged', { userId: socket.publicid, status: 'offline' });

@@ -592,10 +592,10 @@ CREATE TABLE IF NOT EXISTS item (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     publicid VARCHAR(36) NOT NULL UNIQUE DEFAULT (UUID()),
     name VARCHAR(64) NOT NULL,
-    type ENUM('food', 'water', 'soap', 'toy') NOT NULL,
+    type ENUM('comida', 'bebida', 'sabao', 'brinquedo') NOT NULL,
     value INT NOT NULL,
-    emoji VARCHAR(10),
-    imageurl VARCHAR(255) NULL
+    imageurl VARCHAR(255) NULL,
+    soundurl VARCHAR(255) NULL
 );
 
 -- Cria o Inventário

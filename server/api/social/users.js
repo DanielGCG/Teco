@@ -1,539 +1,68 @@
 const express = require("express");
 const UsersRouter = express.Router();
-const { User, UserSession, Role, LegalDocument, UserConsentHistory, Galeria, GaleriaItem, GaleriaContributor } = require("../../models");
 const { authMiddleware, setUserCookie } = require("../../middlewares/authMiddleware");
 const validate = require("../../middlewares/validate");
-const bcrypt = require("bcrypt");
-const crypto = require("crypto");
-const { Op } = require("sequelize");
-const { Resend } = require('resend');
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
-
+const userService = require("../../services/userService");
 const {
-    registerSchema,
-    loginSchema,
-    updateProfileSchema,
-    updatePasswordSchema,
-    validateSessionSchema,
-    searchUsersSchema
+  registerSchema,
+  loginSchema,
+  updateProfileSchema,
+  updatePasswordSchema,
+  validateSessionSchema,
+  searchUsersSchema
 } = require("../../validators/users.validator");
 
-// Função para enviar email de verificação
-async function sendVerificationEmail(user, req) {
-    if (!process.env.RESEND_API_KEY) return;
-    
-    user.verificationToken = crypto.randomUUID();
-    user.verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    await user.save();
+const getBaseUrl = (req) => (process.env.APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
 
-    const baseUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
-    const link = `${baseUrl}/api/users/verify-email?token=${encodeURIComponent(user.verificationToken)}`;
-    const safeUsername = String(user.username || '').replace(/[<>&"']/g, '');
-    try {
-        await resend.emails.send({
-            from: 'Teco <noreply@sitedoboteco.com.br>',
-            to: user.email,
-            subject: 'Confirme seu e-mail no Teco',
-            html: `<p>Olá ${safeUsername},</p><p>Bem-vindo ao Teco! Por favor, confirme seu e-mail clicando no link abaixo:</p><p><a href="${link}">${link}</a></p><p>Válido por 24 horas.</p>`
-        });
-    } catch (err) { console.error("Erro envio e-mail:", err); }
-}
-
-// POST /api/users/validate-session - Validar sessão
-UsersRouter.post('/validate-session', validate(validateSessionSchema), async (req, res) => {
-    let cookie = req.body?.cookie;
-    if (!cookie && req.headers.cookie) {
-        const match = req.headers.cookie.match(/session=([^;]+)/);
-        if (match) cookie = match[1];
+const handle = (fn) => async (req, res) => {
+  try {
+    const result = await fn(req);
+    if (result.sessionCookie) {
+      res.cookie("session", result.sessionCookie, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+        domain: process.env.COOKIE_DOMAIN || undefined,
+        path: "/"
+      });
     }
-
-    if (!cookie) return res.status(400).json({ valid: false });
-
-    try {
-        const session = await UserSession.findOne({
-            where: {
-                cookie: cookie,
-                expiresat: { [Op.gt]: new Date() }
-            },
-            include: [{
-                model: User,
-                attributes: ['publicid', 'username', 'roleId']
-            }]
-        });
-
-        if (!session || !session.User) return res.json({ valid: false });
-
-        res.json({ 
-            valid: true, 
-            user: { 
-                publicid: session.User.publicid, 
-                username: session.User.username, 
-                roleId: session.User.roleId 
-            } 
-        });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ valid: false });
+    if (result.userCookie) setUserCookie(res, result.userCookie);
+    if (result.clearAuthCookies) {
+      const clearOpts = { domain: process.env.COOKIE_DOMAIN || undefined, path: "/" };
+      res.clearCookie("session", clearOpts);
+      res.clearCookie("teco_user", clearOpts);
     }
-});
-
-// GET /api/users/music-widget/:listenbrainzUser - Carregar widget de músicas do ListenBrainz
-UsersRouter.get('/music-widget/:listenbrainzUser', authMiddleware(20), async (req, res) => {
-    try {
-        const botecoUrl = process.env.BOTECOANALYTICS_URL;
-        const botecoToken = process.env.BOTECOANALYTICS_WIDGET_TOKEN;
-
-        if (!botecoUrl || !botecoToken) {
-            return res.status(500).json({ error: "Integração musical não configurada no servidor." });
-        }
-
-        const baseUrl = botecoUrl.replace(/\/$/, "");
-        const targetUrl = `${baseUrl}/api/widget/${encodeURIComponent(req.params.listenbrainzUser)}`.replace('localhost', '127.0.0.1');
-        
-        const response = await fetch(targetUrl, {
-            method: 'GET',
-            headers: {
-                'Accept': 'application/json',
-                'User-Agent': 'TecoApp/1.0',
-                'Authorization': `Bearer ${botecoToken}`
-            }
-        });
-
-        if (!response.ok) {
-            return res.status(response.status).json({ error: "Erro na API de músicas" });
-        }
-
-        const rawText = await response.text();
-        if (rawText.trim().startsWith('<')) {
-            return res.status(502).json({ error: "A API retornou HTML em vez de JSON." });
-        }
-
-        res.json(JSON.parse(rawText));
-    } catch (err) {
-        console.error("Erro interno no proxy widget:", err);
-        res.status(500).json({ error: "Falha na comunicação com o Analytics." });
-    }
-});
-
-// GET /api/users/me - Carregar perfil do próprio usuário
-UsersRouter.get('/me', authMiddleware(20), async (req, res) => {
-    try {
-        const user = await User.findByPk(req.user.id, {
-            attributes: ['publicid', 'username', 'roleId', 'bannerimage', 'backgroundimage', 'backgroundcolor', 'backgroundfill', 'profileimage', 'bio', 'pronouns', 'listenbrainzusername', 'postcount', 'createdat', 'email', 'emailVerified']
-        });
-
-        if (!user) return res.status(404).json({ message: "Usuário não encontrado" });
-
-        res.json(user);
-    } catch(err) {
-        console.error(err);
-        res.status(500).json({ message: "Erro ao carregar perfil" });
-    }
-});
-
-// PUT /api/users/me - Atualizar perfil do próprio usuário
-UsersRouter.put('/me', authMiddleware(20), validate(updateProfileSchema), async (req, res) => {
-    let { username, bannerimage, backgroundimage, backgroundcolor, backgroundfill, profileimage, bio, pronouns, listenbrainzusername } = req.body;
-    username = username
-        ? ('@' + username.trim().replace(/^@/, '')).slice(0, 16).toLowerCase()
-        : req.user.username;
-    
-    if (!backgroundcolor || backgroundcolor.trim() === "") backgroundcolor = null;
-
-    try {
-        // Verifica se já existe outro usuário com esse username
-        const existing = await User.findOne({
-            where: {
-                username,
-                id: { [Op.ne]: req.user.id }
-            }
-        });
-
-        if (existing) {
-            return res.status(409).json({ message: "Username já está em uso" });
-        }
-
-        if (backgroundimage === "") {
-            backgroundimage = null;
-        }
-
-        await User.update(
-            { username, bannerimage, backgroundimage, backgroundcolor, backgroundfill, profileimage, bio, pronouns, listenbrainzusername },
-            { where: { id: req.user.id } }
-        );
-
-        const updatedUser = await User.findByPk(req.user.id);
-        setUserCookie(res, updatedUser);
-
-        res.json({ message: "Perfil atualizado com sucesso", username, bannerimage, backgroundimage, backgroundcolor, backgroundfill, profileimage, bio, pronouns });
-    } catch (err) {
-        if (err.name === 'SequelizeUniqueConstraintError') {
-            return res.status(409).json({ message: "Username já está em uso" });
-        }
-        console.error(err);
-        res.status(500).json({ message: "Erro ao atualizar perfil" });
-    }
-});
-
-// PUT /api/users/me/password - Atualizar senha do próprio usuário
-UsersRouter.put('/me/password', authMiddleware(20), validate(updatePasswordSchema), async (req, res) => {
-    const { currentPassword, newPassword } = req.body;
-
-    try {
-        const user = await User.findByPk(req.user.id, {
-            attributes: ['id', 'passwordhash']
-        });
-
-        if (!user) {
-            return res.status(404).json({ message: "Usuário não encontrado" });
-        }
-
-        const valid = await bcrypt.compare(currentPassword, user.passwordhash);
-        if (!valid) {
-            return res.status(401).json({ message: "Senha atual está incorreta." });
-        }
-
-        const hash = await bcrypt.hash(newPassword, 10);
-        await user.update({ passwordhash: hash });
-
-        // Revoga todas as outras sessões ativas (mantém apenas a sessão atual)
-        const currentSessionCookie = req.cookies?.session;
-        await UserSession.destroy({
-            where: {
-                userId: req.user.id,
-                ...(currentSessionCookie ? { cookie: { [Op.ne]: currentSessionCookie } } : {})
-            }
-        });
-
-        res.json({ message: "Senha atualizada com sucesso!" });
-    } catch(err) {
-        console.error("Erro interno ao atualizar a senha:", err);
-        return res.status(500).json({ message: "Ocorreu um erro interno. Tente novamente mais tarde." });
-    }
-});
-
-// POST /api/users/login Para logar no site
-UsersRouter.post('/login', validate(loginSchema), async (req, res) => {
-    let { username, password } = req.body;
-    username = ('@' + username.trim().replace(/^@/, '')).toLowerCase();
-
-    try {
-        const user = await User.findOne({ 
-            where: { username },
-            attributes: ['id', 'username', 'passwordhash']
-        });
-
-        if (!user || !(await bcrypt.compare(password, user.passwordhash))) {
-            return res.status(401).json({ message: "Credenciais inválidas" });
-        }
-
-        const userId = user.id;
-        const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 dias
-
-        // Cria uma nova sessão exclusiva por login/dispositivo
-        const cookieValue = crypto.randomBytes(32).toString('hex');
-        await UserSession.create({
-            userId: userId,
-            cookie: cookieValue,
-            expiresat: expiresAt
-        });
-
-        res.cookie('session', cookieValue, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax',
-            maxAge: 7 * 24 * 60 * 60 * 1000,
-            domain: process.env.COOKIE_DOMAIN || undefined,
-            path: '/'
-        });
-        setUserCookie(res, user);
-
-        res.json({ message: "Login realizado com sucesso", expiresAt });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Erro ao fazer login" });
-    }
-});
-
-// POST /api/users/register - Para registrar no site
-UsersRouter.post('/register', validate(registerSchema), async (req, res) => {
-    let { username, password, bio, consent, email } = req.body;
-    username = ('@' + username.trim().replace(/^@/, '')).slice(0, 16).toLowerCase();
-
-    try {
-        const latestDoc = await LegalDocument.findOne({ order: [['version', 'DESC']], attributes: ['id', 'version'] });
-        const currentConsentVersion = latestDoc ? latestDoc.version : 0;
-
-        if (currentConsentVersion > 0 && !consent) {
-            return res.status(400).json({ message: "Você deve aceitar os Termos de Uso e a Política de Privacidade para se registrar." });
-        }
-
-        const existingEmail = await User.findOne({ where: { email } });
-        if (existingEmail) {
-            return res.status(409).json({ message: "E-mail já cadastrado." });
-        }
-
-        const existing = await User.findOne({ where: { username } });
-        if (existing) {
-            return res.status(409).json({ message: "Username já existe" });
-        }
-
-        const hashedPassword = await bcrypt.hash(password, 10);
-        
-        const newUser = await User.create({
-            username,
-            passwordhash: hashedPassword,
-            email,
-            emailVerified: false,
-            bio: bio,
-            consentVersion: currentConsentVersion
-        });
-
-        if (currentConsentVersion > 0 && latestDoc) {
-            await UserConsentHistory.create({ userId: newUser.id, legalDocumentId: latestDoc.id });
-        }
-
-        await sendVerificationEmail(newUser, req);
-        res.status(201).json({ message: "Conta criada. Verifique seu e-mail.", username });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Erro ao criar conta" });
-    }
-});
-
-// GET /api/users/verify-email?token=...
-UsersRouter.get('/verify-email', async (req, res) => {
-    try {
-        const user = await User.findOne({ where: { verificationToken: req.query.token || '' } });
-        if (!user || (user.verificationExpires && user.verificationExpires < new Date())) {
-            return res.send("Token inválido ou expirado. Faça login e solicite um novo envio.");
-        }
-
-        user.emailVerified = true;
-        user.verificationToken = null;
-        user.verificationExpires = null;
-        await user.save();
-        res.redirect('/');
-    } catch (err) { res.status(500).send("Erro ao verificar."); }
-});
-
-// POST /api/users/resend-verification
-UsersRouter.post('/resend-verification', authMiddleware(20), async (req, res) => {
-    try {
-        const user = await User.findByPk(req.user.id);
-        if (user.emailVerified || !user.email) return res.status(400).json({ message: "Inválido" });
-
-        // Cooldown de 60 segundos
-        if (user.verificationExpires) {
-            const timeSinceLastEmail = (24 * 60 * 60 * 1000) - (user.verificationExpires.getTime() - Date.now());
-            if (timeSinceLastEmail < 60000 && timeSinceLastEmail >= 0) {
-                const waitTime = Math.ceil((60000 - timeSinceLastEmail) / 1000);
-                return res.status(429).json({ message: `Aguarde ${waitTime} segundos antes de reenviar.` });
-            }
-        }
-
-        await sendVerificationEmail(user, req);
-        res.json({ message: "E-mail reenviado." });
-    } catch (err) { res.status(500).json({ message: "Erro." }); }
-});
-
-// POST /api/users/update-email (Para usuários existentes)
-UsersRouter.post('/update-email', authMiddleware(20), async (req, res) => {
-    const { email } = req.body;
-    if (!email || !email.includes('@')) return res.status(400).json({ message: "E-mail inválido." });
-
-    try {
-        const existing = await User.findOne({ where: { email } });
-        if (existing && existing.id !== req.user.id) return res.status(409).json({ message: "E-mail em uso." });
-
-        const user = await User.findByPk(req.user.id);
-        
-        // Cooldown de 60 segundos
-        if (user.verificationExpires) {
-            const timeSinceLastEmail = (24 * 60 * 60 * 1000) - (user.verificationExpires.getTime() - Date.now());
-            if (timeSinceLastEmail < 60000 && timeSinceLastEmail >= 0) {
-                const waitTime = Math.ceil((60000 - timeSinceLastEmail) / 1000);
-                return res.status(429).json({ message: `Aguarde ${waitTime} segundos antes de tentar novamente.` });
-            }
-        }
-
-        user.email = email;
-        user.emailVerified = false;
-        
-        await sendVerificationEmail(user, req);
-        res.json({ message: "E-mail atualizado. Verifique sua caixa de entrada." });
-    } catch (err) { res.status(500).json({ message: "Erro ao atualizar." }); }
-});
-
-// POST /api/users/logout - Para deslogar do site
-UsersRouter.post('/logout', async (req, res) => {
-    const cookieValue = req.cookies?.['session'];
-    if (cookieValue) {
-        try {
-            await UserSession.destroy({ where: { cookie: cookieValue } });
-        } catch (err) {
-            console.error(err);
-        }
-    }
-    const clearOpts = { domain: process.env.COOKIE_DOMAIN || undefined, path: '/' };
-    res.clearCookie('session', clearOpts);
-    res.clearCookie('teco_user', clearOpts);
-    res.json({ message: "Logout realizado com sucesso" });
-});
-
-// POST /api/users/consent - Consentimento de usuário logado
-UsersRouter.post('/consent', authMiddleware(20), async (req, res) => {
-    try {
-        const latestDoc = await LegalDocument.findOne({ order: [['version', 'DESC']] });
-        if (!latestDoc) {
-            return res.status(400).json({ message: "Não há termos cadastrados." });
-        }
-
-        await User.update({ consentVersion: latestDoc.version }, { where: { id: req.user.id } });
-        
-        await UserConsentHistory.create({
-            userId: req.user.id,
-            legalDocumentId: latestDoc.id
-        });
-
-        // Atualiza cookie local do frontend, não da session do DB, pois o authMiddleware vai refazer depois, ou recriar a sessão
-        res.json({ message: "Consentimento atualizado com sucesso." });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Erro ao atualizar consentimento." });
-    }
-});
-
-// DELETE /api/users/delete-account
-UsersRouter.delete('/delete-account', authMiddleware(20), async (req, res) => {
-    try {
-        const { password } = req.body || {};
-        if (!password || typeof password !== 'string') {
-            return res.status(400).json({ message: "Senha atual é obrigatória para deletar a conta." });
-        }
-
-        const user = await User.findByPk(req.user.id, { attributes: ['id', 'passwordhash'] });
-        if (!user || !(await bcrypt.compare(password, user.passwordhash))) {
-            return res.status(401).json({ message: "Senha incorreta." });
-        }
-
-        // Remover todas as sessões para deslogar
-        await UserSession.destroy({ where: { userId: req.user.id } });
-
-        // Exclusão em cascata de Galerias
-        const userGalleries = await Galeria.findAll({ where: { createdbyUserId: req.user.id } });
-        if (userGalleries.length > 0) {
-            const galleryIds = userGalleries.map(g => g.id);
-            await GaleriaItem.destroy({ where: { galleryId: { [Op.in]: galleryIds } } });
-            await GaleriaContributor.destroy({ where: { galleryId: { [Op.in]: galleryIds } } });
-            await Galeria.destroy({ where: { id: { [Op.in]: galleryIds } } });
-        }
-        await GaleriaContributor.destroy({ where: { userId: req.user.id } });
-        // ----------------------------------------
-
-        // Apagar completamente o usuário do banco de dados
-        await User.destroy({ where: { id: req.user.id } });
-
-        res.clearCookie('session', { domain: process.env.COOKIE_DOMAIN || undefined });
-        res.clearCookie('teco_user', { domain: process.env.COOKIE_DOMAIN || undefined });
-        res.json({ message: "Conta deletada com sucesso." });
-    } catch (err) {
-        console.error("Erro ao deletar conta:", err);
-        res.status(500).json({ message: "Erro interno ao deletar conta." });
-    }
-});
-
-UsersRouter.get('/buscar', authMiddleware(20), validate(searchUsersSchema, 'query'), async (req, res) => {
-    let { q = '', page = 1, limit = 10 } = req.query;
-    page = Math.max(1, parseInt(page) || 1);
-    limit = Math.max(1, Math.min(20, parseInt(limit) || 10)); // Cap limit at 20 max
-    const offset = (page - 1) * limit;
-
-    try {
-        let queryStr = q.toLowerCase();
-        if (!queryStr.startsWith('@')) queryStr = '@' + queryStr;
-        
-        const searchTerm = `${queryStr}%`;
-
-        const { count, rows: users } = await User.findAndCountAll({
-            where: {
-                username: { [Op.like]: searchTerm },
-                id: { [Op.ne]: req.user.id }
-            },
-            attributes: ['publicid', 'username', 'profileimage'],
-            order: [['username', 'ASC']],
-            limit,
-            offset
-        });
-
-        res.json({
-            users,
-            currentPage: page,
-            totalPages: Math.ceil(count / limit),
-            totalItems: count
-        });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Erro ao buscar usuários" });
-    }
-});
-
-UsersRouter.get('/music-top5/data', authMiddleware(20), async (req, res) => {
-    try {
-        const botecoUrl = process.env.BOTECOANALYTICS_URL ? process.env.BOTECOANALYTICS_URL.trim() : null;
-        const botecoToken = process.env.BOTECOANALYTICS_WIDGET_TOKEN;
-
-        if (!botecoUrl || !botecoToken) {
-            return res.status(500).json({ error: "Integração musical não configurada no servidor." });
-        }
-
-        const baseUrl = botecoUrl.replace(/\/$/, "");
-        const targetUrl = `${baseUrl}/api/top5`.replace('localhost', '127.0.0.1');
-        
-        const response = await fetch(targetUrl, {
-            method: 'GET',
-            headers: {
-                'Accept': 'application/json',
-                'User-Agent': 'TecoApp/1.0',
-                'Authorization': `Bearer ${botecoToken}`
-            }
-        });
-
-        if (!response.ok) {
-            return res.status(response.status).json({ error: "Erro na API de músicas" });
-        }
-
-        const rawText = await response.text();
-        if (rawText.trim().startsWith('<')) {
-            return res.status(502).json({ error: "A API retornou HTML em vez de JSON." });
-        }
-
-        res.json(JSON.parse(rawText));
-    } catch (err) {
-        console.error("Erro interno no proxy top5:", err);
-        res.status(500).json({ error: "Falha na comunicação com o Analytics." });
-    }
-});
-
-// GET /api/users/:username - Carregar perfil de um usuário
-UsersRouter.get('/:username', authMiddleware(20), async (req, res) => {
-    try {
-        let username = req.params.username;
-
-        const user = await User.findOne({
-            where: { username: username },
-            attributes: ['publicid', 'username', 'bannerimage', 'backgroundimage', 'backgroundcolor', 'backgroundfill', 'profileimage', 'bio', 'pronouns', 'postcount', 'createdat', 'lastaccess', 'roleId', 'listenbrainzusername'],
-            include: [{ model: Role, as: 'role', attributes: ['name'] }]
-        });
-        if (!user) return res.status(404).json({
-            message: "Usuário não encontrado"
-        });
-
-        res.json(user);
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Erro ao carregar perfil do usuário" });
-    }
-});
+    if (result.redirect) return res.redirect(result.redirect);
+    if (result.text !== undefined) return res.status(result.status || 200).send(result.text);
+    return res.status(result.status || 200).json(result.body);
+  } catch (err) {
+    console.error("[Users] Erro interno:", err);
+    return res.status(500).json({ message: "Erro interno no servidor." });
+  }
+};
+
+// Sessão & Autenticação
+UsersRouter.post("/validate-session", validate(validateSessionSchema), handle((req) => {
+  const cookie = req.body?.cookie || req.headers.cookie?.match(/session=([^;]+)/)?.[1];
+  return userService.validarSessao(cookie);
+}));
+UsersRouter.post("/login",               validate(loginSchema),                                handle((req) => userService.fazerLogin(req.body)));
+UsersRouter.post("/register",            validate(registerSchema),                             handle((req) => userService.registrarUsuario(req.body, getBaseUrl(req))));
+UsersRouter.post("/logout",                                                                    handle((req) => userService.fazerLogout(req.cookies?.session)));
+UsersRouter.get("/verify-email",                                                               handle((req) => userService.verificarEmail(req.query.token)));
+UsersRouter.post("/resend-verification", authMiddleware(20),                                   handle((req) => userService.reenviarVerificacao(req.user.id, getBaseUrl(req))));
+UsersRouter.post("/update-email",        authMiddleware(20),                                   handle((req) => userService.atualizarEmail(req.user.id, req.body?.email, getBaseUrl(req))));
+UsersRouter.post("/consent",             authMiddleware(20),                                   handle((req) => userService.aceitarTermos(req.user.id)));
+UsersRouter.delete("/delete-account",    authMiddleware(20),                                   handle((req) => userService.deletarConta(req.user.id, req.body?.password)));
+
+// Perfil, Busca & Música
+UsersRouter.get("/me",                                 authMiddleware(20),                                 handle((req) => userService.obterMeuPerfil(req.user.id)));
+UsersRouter.put("/me",                                 authMiddleware(20), validate(updateProfileSchema),  handle((req) => userService.atualizarMeuPerfil(req.user, req.body)));
+UsersRouter.put("/me/password",                        authMiddleware(20), validate(updatePasswordSchema), handle((req) => userService.atualizarSenha(req.user.id, req.body, req.cookies?.session)));
+UsersRouter.get("/buscar",                             authMiddleware(20), validate(searchUsersSchema, "query"), handle((req) => userService.buscarUsuarios(req.user.id, req.query)));
+UsersRouter.get("/music-widget/:listenbrainzUser",     authMiddleware(20),                                 handle((req) => userService.obterWidgetMusica(req.params.listenbrainzUser)));
+UsersRouter.get("/music-top5/data",                    authMiddleware(20),                                 handle(()    => userService.obterTop5Musica()));
+UsersRouter.get("/:username",                          authMiddleware(20),                                 handle((req) => userService.obterPerfilPublico(req.params.username)));
 
 module.exports = UsersRouter;

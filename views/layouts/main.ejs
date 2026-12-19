@@ -325,9 +325,27 @@
                     }
                 }
 
+                // Fecha notificações locais do Service Worker neste dispositivo
+                function closeLocalNotifications(tag = null) {
+                    if (!('serviceWorker' in navigator)) return;
+                    navigator.serviceWorker.ready.then((reg) =>
+                        reg.getNotifications(tag ? { tag } : undefined).then((list) => list.forEach((n) => n.close()))
+                    ).catch(() => {});
+                }
+
                 // Listen for count updates
                 notificationsSocket.on('notificationsCount', (data) => {
                     updateNotificationsBadge(data.count);
+                    if (data.count === 0) closeLocalNotifications();
+                });
+
+                // Sincroniza leitura feita em outro dispositivo/aba
+                notificationsSocket.on('notificationsRead', async (data) => {
+                    notificationsSocket.emit('getNotificationsCount');
+                    closeLocalNotifications(data?.all ? null : (data?.publicid || null));
+                    if (notificationsListContainer && notificationsListContainer.style.display === 'block') {
+                        await loadNotifications();
+                    }
                 });
 
                 // Load notifications from API

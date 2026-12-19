@@ -6,74 +6,150 @@
 
     <div class="window-content">
         <div class="row g-3">
+            <!-- Itens -->
             <div class="col-md-6">
                 <fieldset class="mb-0">
-                    <legend>Catálogo de Itens</legend>
-                    <form id="form-item" class="d-flex flex-column gap-2 mb-3 bevel-in p-2">
+                    <legend>Itens</legend>
+                    <form id="form-item" class="d-flex flex-column gap-2 mb-2 pb-2" style="border-bottom: 1px solid var(--border-dark);">
                         <input type="hidden" id="item-publicid">
-                        <div>
-                            <label class="form-label fs-sm fw-bold mb-1">Nome do Item:</label>
-                            <input type="text" id="item-name" required placeholder="Ex: Bolo de Chocolate" class="form-control form-control-sm">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label fs-xs fw-bold mb-1">Nome</label>
+                                <input type="text" id="item-name" required class="form-control form-control-sm">
+                            </div>
+                            <div class="col-3">
+                                <label class="form-label fs-xs fw-bold mb-1">Tipo</label>
+                                <select id="item-type" required class="form-select form-select-sm">
+                                    <option value="comida">Comida</option>
+                                    <option value="bebida">Bebida</option>
+                                    <option value="sabao">Sabão</option>
+                                    <option value="brinquedo">Brinquedo</option>
+                                </select>
+                            </div>
+                            <div class="col-3">
+                                <label class="form-label fs-xs fw-bold mb-1">Valor</label>
+                                <input type="number" id="item-value" min="1" max="100" required class="form-control form-control-sm">
+                            </div>
                         </div>
                         <div>
-                            <label class="form-label fs-sm fw-bold mb-1">Tipo:</label>
-                            <select id="item-type" required class="form-select form-select-sm">
-                                <option value="food">Comida</option>
-                                <option value="water">Bebida</option>
-                                <option value="soap">Sabão</option>
-                                <option value="toy">Brinquedo</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="form-label fs-sm fw-bold mb-1">Poder de Recuperação:</label>
-                            <input type="number" id="item-value" required placeholder="Ex: 30" class="form-control form-control-sm">
-                        </div>
-                        <div>
-                            <label class="form-label fs-sm fw-bold mb-1">Imagem do Item:</label>
+                            <label class="form-label fs-xs fw-bold mb-1">Imagem</label>
                             <div class="d-flex align-items-center gap-2">
-                                <img id="item-image-preview" data-no-placeholder width="32" height="32" class="bevel-in bg-white flex-shrink-0" style="object-fit: contain; display: none;" alt="">
+                                <img id="item-image-preview" data-no-placeholder width="30" height="30" class="bg-white flex-shrink-0" style="object-fit: contain; display: none;" alt="">
                                 <input type="file" id="item-image-file" accept="image/*" class="form-control form-control-sm">
-                                <button type="button" id="btn-clear-item-img" class="btn btn-xs" style="display: none;" title="Remover imagem">X</button>
+                                <button type="button" id="btn-clear-item-img" class="btn btn-xs" style="display: none;" title="Remover">X</button>
                             </div>
                             <input type="hidden" id="item-imageurl">
                         </div>
-                        <div class="d-flex gap-2 mt-1">
-                            <button type="submit" id="btn-save-item" class="btn btn-primary btn-sm fw-bold">Salvar Item</button>
-                            <button type="button" id="btn-cancel-item" class="btn btn-sm">Cancelar</button>
+                        <div>
+                            <label class="form-label fs-xs fw-bold mb-1">Som (opcional)</label>
+                            <div class="d-flex align-items-center gap-2">
+                                <input type="file" id="item-sound-file" accept="audio/*" class="form-control form-control-sm">
+                                <button type="button" id="btn-play-item-sound" class="btn btn-xs" style="display: none;" title="Testar"><i class="bi bi-play-fill"></i></button>
+                                <button type="button" id="btn-clear-item-sound" class="btn btn-xs" style="display: none;" title="Remover">X</button>
+                            </div>
+                            <input type="hidden" id="item-soundurl">
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" id="btn-save-item" class="btn btn-primary btn-sm fw-bold">Salvar</button>
+                            <button type="button" id="btn-cancel-item" class="btn btn-sm">Limpar</button>
                         </div>
                     </form>
-
-                    <div id="items-list" class="bevel-in p-1 overflow-auto" style="max-height: 250px;"></div>
+                    <div id="items-list" class="overflow-auto" style="max-height: 240px;"></div>
                 </fieldset>
             </div>
 
+            <!-- Pacote Diário -->
             <div class="col-md-6">
                 <fieldset class="mb-0">
-                    <legend>Pacote de Resgate Diário</legend>
-                    <p class="fs-sm mb-2">Configure quais itens os usuários ganham no pacote diário.</p>
-
-                    <div class="row g-2 align-items-end mb-2 bevel-in p-2 mx-0">
+                    <legend>Pacote Diário</legend>
+                    <div class="row g-2 align-items-end mb-2 pb-2 mx-0" style="border-bottom: 1px solid var(--border-dark);">
                         <div class="col-7">
-                            <label class="form-label fs-sm fw-bold mb-1">Item:</label>
-                            <select id="builder-item-select" class="form-select form-select-sm"></select>
+                            <label class="form-label fs-xs fw-bold mb-1">Item</label>
+                            <select id="pkg-item-select" class="form-select form-select-sm"></select>
                         </div>
                         <div class="col-2">
-                            <label class="form-label fs-sm fw-bold mb-1">Qtd:</label>
-                            <input type="number" id="builder-item-qty" value="1" min="1" class="form-control form-control-sm">
+                            <label class="form-label fs-xs fw-bold mb-1">Qtd</label>
+                            <input type="number" id="pkg-item-qty" value="1" min="1" class="form-control form-control-sm">
                         </div>
                         <div class="col-3">
-                            <button type="button" id="add-to-package-btn" class="btn btn-sm fw-bold w-100">Adicionar</button>
+                            <button type="button" id="btn-add-pkg" class="btn btn-sm fw-bold w-100">Adicionar</button>
                         </div>
                     </div>
+                    <div id="package-list" class="bg-white p-1 mb-2 overflow-auto" style="min-height: 150px; max-height: 240px;"></div>
+                    <button type="button" id="btn-save-pkg" class="btn btn-primary btn-sm fw-bold">Salvar Pacote</button>
+                </fieldset>
+            </div>
 
-                    <div id="package-list" class="bevel-in bg-white p-2 mb-2 overflow-auto" style="min-height: 150px; max-height: 200px;"></div>
-
-                    <div class="d-flex gap-2 justify-content-between">
-                        <button type="button" id="save-package-btn" class="btn btn-primary btn-sm fw-bold">Salvar Pacote</button>
-                        <button type="button" id="view-json-btn" class="btn btn-sm">Ver JSON Interno</button>
+            <!-- Presente Extra -->
+            <div class="col-12">
+                <fieldset class="mb-0">
+                    <legend>Presente Extra (até o próximo ciclo)</legend>
+                    <div class="row g-2 align-items-end mb-2 pb-2 mx-0" style="border-bottom: 1px solid var(--border-dark);">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fs-xs fw-bold mb-1">Destinatário</label>
+                            <div class="position-relative d-flex gap-1">
+                                <input type="text" id="bonus-user-search" placeholder="Todos os pets vivos (ou busque @user)" class="form-control form-control-sm" autocomplete="off">
+                                <button type="button" id="btn-clear-bonus-user" class="btn btn-xs" style="display: none;" title="Voltar para todos">X</button>
+                                <div id="bonus-user-results" class="window user-search-dropdown"></div>
+                            </div>
+                            <input type="hidden" id="bonus-user-publicid">
+                        </div>
+                        <div class="col-7 col-md-4">
+                            <label class="form-label fs-xs fw-bold mb-1">Item</label>
+                            <select id="bonus-item-select" class="form-select form-select-sm"></select>
+                        </div>
+                        <div class="col-2 col-md-2">
+                            <label class="form-label fs-xs fw-bold mb-1">Qtd</label>
+                            <input type="number" id="bonus-item-qty" value="1" min="1" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-3 col-md-2">
+                            <button type="button" id="btn-add-bonus" class="btn btn-sm fw-bold w-100">Adicionar</button>
+                        </div>
                     </div>
+                    <div id="bonus-list" class="bg-white p-1 mb-2 overflow-auto" style="min-height: 70px; max-height: 180px;"></div>
+                    <button type="button" id="btn-send-bonus" class="btn btn-primary btn-sm fw-bold">Liberar Presente Extra</button>
+                </fieldset>
+            </div>
 
-                    <textarea id="claim-config" class="form-control form-control-sm mt-2" style="display: none; font-family: var(--font-mono); height: 60px;" readonly></textarea>
+            <!-- Falas -->
+            <div class="col-12">
+                <fieldset class="mb-0">
+                    <legend>Falas</legend>
+                    <div class="row g-2 align-items-end mb-2 pb-2 mx-0" style="border-bottom: 1px solid var(--border-dark);">
+                        <div class="col-12 col-md-3">
+                            <label class="form-label fs-xs fw-bold mb-1">Categoria</label>
+                            <select id="speech-category" class="form-select form-select-sm"></select>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fs-xs fw-bold mb-1">Fala</label>
+                            <input type="text" id="speech-text" maxlength="160" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label fs-xs fw-bold mb-1">Som (opcional)</label>
+                            <input type="file" id="speech-sound-file" accept="audio/*" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-12 col-md-2">
+                            <button type="button" id="btn-add-speech" class="btn btn-sm fw-bold w-100">Adicionar</button>
+                        </div>
+                    </div>
+                    <div id="speeches-list" class="bg-white p-1 mb-2 overflow-auto" style="min-height: 90px; max-height: 220px;"></div>
+                    <button type="button" id="btn-save-speeches" class="btn btn-primary btn-sm fw-bold">Salvar Falas</button>
+                </fieldset>
+            </div>
+
+            <!-- Pets -->
+            <div class="col-12">
+                <fieldset class="mb-0">
+                    <legend>Pets (<span id="pets-overview-count">0</span>)</legend>
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                        <select id="pets-filter" class="form-select form-select-sm" style="width: auto;">
+                            <option value="vivos">Vivos</option>
+                            <option value="mortos">Mortos</option>
+                            <option value="todos">Todos</option>
+                        </select>
+                        <button type="button" id="btn-refresh-pets" class="btn btn-xs">Atualizar</button>
+                    </div>
+                    <div id="pets-overview-list" class="bg-white overflow-auto" style="max-height: 220px;"></div>
                 </fieldset>
             </div>
         </div>
@@ -81,226 +157,438 @@
 </div>
 
 <script>
-    let globalItems = [];
-    let packageItems = [];
+(() => {
+    const $ = (id) => document.getElementById(id);
     const esc = (v) => UIUtils.escapeHtml(v);
+    const API = '/api/admin/pet';
 
-    async function carregarTudo() {
-        await loadItems();
-        await loadClaimConfig();
-        renderPackageList();
+    const state = { itens: [], pacote: [], bonusItens: [], falas: {}, categorias: [], pets: [] };
+    let audioAtual = null;
+
+    function tocarAudio(url) {
+        if (!url) return;
+        if (audioAtual) { audioAtual.pause(); audioAtual.currentTime = 0; }
+        audioAtual = new Audio(url);
+        audioAtual.play().catch(() => {});
     }
 
-    async function loadItems() {
-        try {
-            const res = await fetch('/api/admin/pet/items');
-            globalItems = await res.json();
+    async function apiRequest(path, method = 'GET', body = null) {
+        const opts = { method };
+        if (body !== null) {
+            opts.headers = { 'Content-Type': 'application/json' };
+            opts.body = JSON.stringify(body);
+        }
+        const res = await fetch(`${API}${path}`, opts);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.erro || 'Erro na operação.');
+        return data;
+    }
 
-            const container = document.getElementById('items-list');
-            if (!globalItems.length) {
-                container.innerHTML = '<div class="text-muted text-center p-2">Nenhum item criado.</div>';
-            } else {
-                container.innerHTML = globalItems.map(item => `
-                    <div class="p-2 d-flex justify-content-between align-items-center gap-2" style="border-bottom: 1px dashed var(--border-dark);">
-                        <div class="d-flex align-items-center gap-2">
-                            ${item.imageurl
-                                ? `<img src="${esc(item.imageurl)}" width="28" height="28" class="border bg-white flex-shrink-0" style="object-fit: contain;" alt="">`
-                                : `<i class="bi bi-box-seam fs-lg text-muted"></i>`
-                            }
-                            <div>
-                                <strong>${esc(item.name)}</strong><br>
-                                <small class="text-muted">Tipo: ${esc(item.type)} | Recupera: ${item.value}</small>
-                            </div>
-                        </div>
-                        <div class="d-flex gap-1">
-                            <button type="button" class="btn btn-xs" data-edit-id="${esc(item.publicid)}">Editar</button>
-                            <button type="button" class="btn btn-danger btn-xs" data-delete-id="${esc(item.publicid)}">Excluir</button>
+    function criarCampoArquivo({ inputId, hiddenId, clearBtnId, onUrlChange }) {
+        let blobUrl = null;
+        const revogar = () => { if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; } };
+
+        const definir = (url) => {
+            $(clearBtnId).style.display = url ? 'inline-block' : 'none';
+            onUrlChange(url || null);
+        };
+
+        $(inputId).addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            revogar();
+            blobUrl = URL.createObjectURL(file);
+            definir(blobUrl);
+        });
+
+        $(clearBtnId).addEventListener('click', () => {
+            revogar();
+            $(inputId).value = '';
+            $(hiddenId).value = '';
+            definir(null);
+        });
+
+        return {
+            arquivo: () => $(inputId).files[0] || null,
+            valorAtual: () => $(hiddenId).value || null,
+            carregar(url) {
+                revogar();
+                $(inputId).value = '';
+                $(hiddenId).value = url || '';
+                definir(url || null);
+            }
+        };
+    }
+
+    // ==================== 1. Itens ====================
+
+    const campoImagem = criarCampoArquivo({
+        inputId: 'item-image-file',
+        hiddenId: 'item-imageurl',
+        clearBtnId: 'btn-clear-item-img',
+        onUrlChange(url) {
+            const img = $('item-image-preview');
+            if (url) { img.src = url; img.style.display = 'block'; }
+            else { img.removeAttribute('src'); img.style.display = 'none'; }
+        }
+    });
+
+    const campoSom = criarCampoArquivo({
+        inputId: 'item-sound-file',
+        hiddenId: 'item-soundurl',
+        clearBtnId: 'btn-clear-item-sound',
+        onUrlChange(url) {
+            const btn = $('btn-play-item-sound');
+            btn.dataset.url = url || '';
+            btn.style.display = url ? 'inline-block' : 'none';
+        }
+    });
+
+    function limparItem() {
+        $('form-item').reset();
+        $('item-publicid').value = '';
+        campoImagem.carregar(null);
+        campoSom.carregar(null);
+    }
+
+    function editarItem(item) {
+        limparItem();
+        $('item-publicid').value = item.publicid;
+        $('item-name').value = item.nome;
+        $('item-type').value = item.tipo;
+        $('item-value').value = item.valor;
+        campoImagem.carregar(item.imageurl);
+        campoSom.carregar(item.soundurl);
+    }
+
+    function renderizarItens() {
+        const list = $('items-list');
+        list.innerHTML = state.itens.length
+            ? state.itens.map((item) => `
+                <div class="p-2 d-flex justify-content-between align-items-center gap-2" style="border-bottom: 1px dashed var(--border-dark);">
+                    <div class="d-flex align-items-center gap-2">
+                        ${item.imageurl
+                            ? `<img src="${item.imageurl}" width="28" height="28" class="border bg-white flex-shrink-0" style="object-fit: contain;" alt="">`
+                            : '<i class="bi bi-box-seam fs-lg text-muted"></i>'
+                        }
+                        <div>
+                            <strong>${esc(item.nome)}</strong>${item.soundurl ? ' <i class="bi bi-volume-up-fill text-primary fs-xs" title="Com som"></i>' : ''}<br>
+                            <small class="text-muted">${item.tipoRotulo} · +${item.valor}</small>
                         </div>
                     </div>
-                `).join('');
-            }
-
-            const select = document.getElementById('builder-item-select');
-            select.innerHTML = '<option value="">-- Selecione um item --</option>' +
-                globalItems.map(item => `<option value="${esc(item.publicid)}">${esc(item.name)}</option>`).join('');
-        } catch (err) { console.error('Erro ao carregar itens', err); }
-    }
-
-    async function loadClaimConfig() {
-        try {
-            const res = await fetch('/api/admin/pet/claim-config');
-            const data = await res.json();
-            const configText = data.configJson || '[]';
-            document.getElementById('claim-config').value = configText;
-            packageItems = JSON.parse(configText);
-        } catch { packageItems = []; }
-    }
-
-    function renderPackageList() {
-        const listDiv = document.getElementById('package-list');
-        document.getElementById('claim-config').value = JSON.stringify(packageItems);
-        if (packageItems.length === 0) {
-            listDiv.innerHTML = '<div class="text-muted text-center p-2">Pacote vazio.</div>';
-            return;
-        }
-        listDiv.innerHTML = packageItems.map((pkgItem, index) => {
-            const catalogItem = globalItems.find(i => (pkgItem.publicid && i.publicid === pkgItem.publicid) || i.name === pkgItem.name);
-            const displayName = catalogItem ? catalogItem.name : pkgItem.name;
-            const imgHtml = catalogItem?.imageurl
-                ? `<img src="${esc(catalogItem.imageurl)}" width="20" height="20" class="border bg-white flex-shrink-0" style="object-fit: contain;" alt="">`
-                : '';
-            return `
-                <div class="d-flex justify-content-between align-items-center border p-2 mb-1" style="background: var(--bg-page);">
-                    <div class="d-flex align-items-center gap-2">${imgHtml}<strong>${esc(displayName)}</strong> <span class="fs-sm">(x${pkgItem.quantity})</span></div>
-                    <button type="button" class="btn btn-danger btn-xs" data-remove-pkg="${index}">Remover</button>
+                    <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-xs" data-edit-id="${item.publicid}">Editar</button>
+                        <button type="button" class="btn btn-danger btn-xs" data-delete-id="${item.publicid}">Excluir</button>
+                    </div>
                 </div>
-            `;
-        }).join('');
+            `).join('')
+            : '<div class="text-muted text-center p-2">Nenhum item.</div>';
+
+        const optionsHtml = '<option value="">Selecione...</option>' +
+            state.itens.map((i) => `<option value="${i.publicid}">${esc(i.nome)} (${i.tipoRotulo})</option>`).join('');
+        $('pkg-item-select').innerHTML = optionsHtml;
+        $('bonus-item-select').innerHTML = optionsHtml;
     }
 
-    document.getElementById('add-to-package-btn').addEventListener('click', async () => {
-        const publicid = document.getElementById('builder-item-select').value;
-        const qty = parseInt(document.getElementById('builder-item-qty').value, 10);
-        if (!publicid) return await alert('Selecione um item primeiro.', true);
-        if (qty < 1) return await alert('A quantidade deve ser no mínimo 1.', true);
-
-        const item = globalItems.find(i => i.publicid === publicid);
-        if (!item) return;
-
-        const existing = packageItems.find(p => p.publicid === publicid || (!p.publicid && p.name === item.name));
-        if (existing) {
-            existing.publicid = item.publicid;
-            existing.name = item.name;
-            existing.quantity += qty;
-        } else {
-            packageItems.push({ publicid: item.publicid, name: item.name, quantity: qty });
-        }
-        renderPackageList();
-    });
-
-    document.getElementById('package-list').addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-remove-pkg]');
-        if (!btn) return;
-        packageItems.splice(Number(btn.dataset.removePkg), 1);
-        renderPackageList();
-    });
-
-    document.getElementById('items-list').addEventListener('click', (e) => {
-        const editBtn = e.target.closest('button[data-edit-id]');
-        if (editBtn) {
-            const item = globalItems.find(i => i.publicid === editBtn.dataset.editId);
-            if (item) editItem(item);
-            return;
-        }
-        const delBtn = e.target.closest('button[data-delete-id]');
-        if (delBtn) deleteItem(delBtn.dataset.deleteId);
-    });
-
-    document.getElementById('save-package-btn').addEventListener('click', async () => {
-        try {
-            const res = await fetch('/api/admin/pet/claim-config', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ configJson: JSON.stringify(packageItems) })
-            });
-            await alert(res.ok ? 'Pacote de resgate salvo com sucesso!' : 'Erro ao salvar o pacote.', !res.ok);
-        } catch { await alert('Erro de conexão ao salvar pacote.', true); }
-    });
-
-    document.getElementById('view-json-btn').addEventListener('click', () => {
-        const ta = document.getElementById('claim-config');
-        ta.style.display = ta.style.display === 'none' ? 'block' : 'none';
-    });
-
-    let itemBlobUrl = null;
-    function setItemPreview(url) {
-        const img = document.getElementById('item-image-preview');
-        const clearBtn = document.getElementById('btn-clear-item-img');
-        if (url) {
-            img.src = url;
-            img.style.display = 'block';
-            clearBtn.style.display = 'inline-block';
-        } else {
-            img.removeAttribute('src');
-            img.style.display = 'none';
-            clearBtn.style.display = 'none';
-        }
-    }
-
-    function resetItemForm() {
-        if (itemBlobUrl) { URL.revokeObjectURL(itemBlobUrl); itemBlobUrl = null; }
-        document.getElementById('form-item').reset();
-        document.getElementById('item-publicid').value = '';
-        document.getElementById('item-imageurl').value = '';
-        setItemPreview(null);
-    }
-
-    document.getElementById('item-image-file').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        if (itemBlobUrl) URL.revokeObjectURL(itemBlobUrl);
-        itemBlobUrl = URL.createObjectURL(file);
-        setItemPreview(itemBlobUrl);
-    });
-
-    document.getElementById('btn-clear-item-img').addEventListener('click', () => {
-        if (itemBlobUrl) { URL.revokeObjectURL(itemBlobUrl); itemBlobUrl = null; }
-        document.getElementById('item-image-file').value = '';
-        document.getElementById('item-imageurl').value = '';
-        setItemPreview(null);
-    });
-
-    document.getElementById('btn-cancel-item').addEventListener('click', resetItemForm);
-
-    function editItem(item) {
-        resetItemForm();
-        document.getElementById('item-publicid').value = item.publicid;
-        document.getElementById('item-name').value = item.name;
-        document.getElementById('item-type').value = item.type;
-        document.getElementById('item-value').value = item.value;
-        document.getElementById('item-imageurl').value = item.imageurl || '';
-        setItemPreview(item.imageurl || null);
-    }
-
-    async function deleteItem(publicid) {
-        if (!(await confirm('Tem certeza que deseja excluir este item? Ele sumirá do banco.', 'Atenção'))) return;
-        await fetch(`/api/admin/pet/items/${publicid}`, { method: 'DELETE' });
-        carregarTudo();
-    }
-
-    document.getElementById('form-item').addEventListener('submit', async (e) => {
+    async function salvarItem(e) {
         e.preventDefault();
-        const btn = document.getElementById('btn-save-item');
+        const btn = $('btn-save-item');
         btn.disabled = true;
         try {
-            const file = document.getElementById('item-image-file').files[0];
-            const imageurl = file
-                ? await directUpload(file, { folder: 'pets/items' })
-                : (document.getElementById('item-imageurl').value || null);
+            const imgFile = campoImagem.arquivo();
+            const sndFile = campoSom.arquivo();
+            const [imageurl, soundurl] = await Promise.all([
+                imgFile ? directUpload(imgFile, { folder: 'pets/items' }) : campoImagem.valorAtual(),
+                sndFile ? directUpload(sndFile, { folder: 'pets/sounds' }) : campoSom.valorAtual()
+            ]);
 
-            const body = {
-                publicid: document.getElementById('item-publicid').value,
-                name: document.getElementById('item-name').value,
-                type: document.getElementById('item-type').value,
-                value: document.getElementById('item-value').value,
-                imageurl
-            };
-            const res = await fetch('/api/admin/pet/items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                await alert(data.error || 'Erro ao salvar item.', true);
-                return;
-            }
-            resetItemForm();
-            await alert('Item salvo com sucesso!');
-            carregarTudo();
+            await apiRequest('/itens', 'POST', {
+                publicid: $('item-publicid').value,
+                nome: $('item-name').value,
+                tipo: $('item-type').value,
+                valor: $('item-value').value,
+                imageurl,
+                soundurl
+            });
+            limparItem();
+            await carregarTudo();
         } catch (err) {
-            console.error(err);
-            await alert('Erro ao enviar imagem ou salvar item.', true);
+            await alert(err.message, true);
         } finally {
             btn.disabled = false;
         }
-    });
+    }
 
-    document.addEventListener('DOMContentLoaded', carregarTudo);
+    // ==================== 2. Pacote Diário e Presente Extra ====================
+
+    function renderizarListaItensPacote(containerId, lista, attrName, vazioTexto) {
+        const list = $(containerId);
+        if (!lista.length) {
+            list.innerHTML = `<div class="text-muted text-center p-2">${vazioTexto}</div>`;
+            return;
+        }
+        list.innerHTML = lista.map((p, idx) => {
+            const cat = state.itens.find((i) => (p.publicid && i.publicid === p.publicid) || i.nome === (p.nome || p.name));
+            const img = cat?.imageurl ? `<img src="${cat.imageurl}" width="20" height="20" class="border bg-white flex-shrink-0" style="object-fit: contain;" alt="">` : '';
+            return `
+                <div class="d-flex justify-content-between align-items-center p-2" style="border-bottom: 1px dashed var(--border-dark);">
+                    <div class="d-flex align-items-center gap-2">${img}<strong>${esc(cat?.nome || p.nome || p.name)}</strong> <span class="fs-sm">x${p.quantidade ?? p.quantity}</span></div>
+                    <button type="button" class="btn btn-danger btn-xs" data-${attrName}="${idx}">Remover</button>
+                </div>`;
+        }).join('');
+    }
+
+    function adicionarItemEmLista(selectId, qtyId, lista, onRender) {
+        const publicid = $(selectId).value;
+        const quantidade = parseInt($(qtyId).value, 10);
+        const item = state.itens.find((i) => i.publicid === publicid);
+        if (!item || quantidade < 1) return;
+
+        const existente = lista.find((p) => p.publicid === publicid || (!p.publicid && (p.nome || p.name) === item.nome));
+        if (existente) {
+            existente.publicid = item.publicid;
+            existente.nome = item.nome;
+            existente.quantidade = (existente.quantidade ?? existente.quantity ?? 0) + quantidade;
+        } else {
+            lista.push({ publicid: item.publicid, nome: item.nome, quantidade });
+        }
+        onRender();
+    }
+
+    const renderizarPacote = () => renderizarListaItensPacote('package-list', state.pacote, 'remove-pkg', 'Pacote vazio.');
+    const renderizarBonus = () => renderizarListaItensPacote('bonus-list', state.bonusItens, 'remove-bonus', 'Nenhum item adicionado ao presente extra.');
+
+    // ==================== 3. Falas ====================
+
+    function atualizarCategorias() {
+        const select = $('speech-category');
+        const atual = select.value;
+        select.innerHTML = state.categorias
+            .map((c) => `<option value="${c.chave}">${c.rotulo} (${(state.falas[c.chave] || []).length})</option>`)
+            .join('');
+        if (atual && state.categorias.some((c) => c.chave === atual)) select.value = atual;
+    }
+
+    function renderizarFalas() {
+        atualizarCategorias();
+        const cat = $('speech-category').value;
+        const lista = state.falas[cat] || [];
+        const list = $('speeches-list');
+
+        list.innerHTML = lista.length
+            ? lista.map((f, idx) => `
+                <div class="d-flex justify-content-between align-items-center gap-2 p-2" style="border-bottom: 1px dashed var(--border-dark);">
+                    <div class="overflow-hidden">
+                        <span class="fw-bold">${esc(f.texto)}</span>
+                        ${f.somUrl
+                            ? `<button type="button" class="btn btn-xs ms-1" data-play-speech="${f.somUrl}" title="Ouvir"><i class="bi bi-play-fill"></i></button>`
+                            : '<span class="fs-xs text-muted ms-1">(Voz sintética)</span>'
+                        }
+                    </div>
+                    <button type="button" class="btn btn-danger btn-xs flex-shrink-0" data-remove-speech="${idx}">Remover</button>
+                </div>
+            `).join('')
+            : '<div class="text-muted text-center p-2">Nenhuma fala nesta categoria.</div>';
+    }
+
+    async function adicionarFala() {
+        const btn = $('btn-add-speech');
+        const cat = $('speech-category').value;
+        const texto = $('speech-text').value.trim();
+        if (!cat || !texto) return;
+
+        btn.disabled = true;
+        try {
+            const soundFile = $('speech-sound-file').files[0];
+            const somUrl = soundFile ? await directUpload(soundFile, { folder: 'pets/sounds' }) : null;
+            if (!state.falas[cat]) state.falas[cat] = [];
+            state.falas[cat].push({ texto, somUrl });
+            $('speech-text').value = '';
+            $('speech-sound-file').value = '';
+            renderizarFalas();
+        } catch (err) {
+            await alert(err.message || 'Erro ao enviar som.', true);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    const ICONES_STATUS = [
+        ['fome', 'bi-egg-fried', 'Fome'],
+        ['sede', 'bi-droplet-fill', 'Sede'],
+        ['limpeza', 'bi-stars', 'Limpeza'],
+        ['sono', 'bi-moon-stars-fill', 'Sono'],
+        ['diversao', 'bi-controller', 'Diversão']
+    ];
+
+    function renderizarPetsOverview() {
+        const filtro = $('pets-filter').value;
+        const filtrados = state.pets.filter((p) => filtro === 'todos' || (filtro === 'mortos' ? p.morto : !p.morto));
+        $('pets-overview-count').textContent = filtrados.length;
+        const list = $('pets-overview-list');
+        if (!filtrados.length) {
+            list.innerHTML = '<div class="text-muted text-center p-2">Nenhum pet encontrado.</div>';
+            return;
+        }
+        list.innerHTML = filtrados.map((p) => {
+            const resumoHtml = p.morto
+                ? `<span class="text-danger">${p.textoMorte || 'morreu'}</span>`
+                : ICONES_STATUS.map(([k, ic, label]) => {
+                    const v = p.status[k];
+                    return `<span class="${v < 25 ? 'text-danger fw-bold' : 'text-muted'}" title="${label}"><i class="bi ${ic}"></i> ${v}</span>`;
+                }).join(' ');
+            const invHtml = p.inventario.length
+                ? p.inventario.map((i) => `<span class="d-inline-flex align-items-center gap-1 me-2">${i.imageurl ? `<img src="${i.imageurl}" width="16" height="16" style="object-fit:contain;" alt="">` : '<i class="bi bi-box-seam"></i>'}${esc(i.nome)} <small class="text-muted">x${i.quantidade}</small></span>`).join('')
+                : '<span class="text-muted">Inventário vazio</span>';
+            return `
+                <details style="border-bottom: 1px dashed var(--border-dark);">
+                    <summary class="px-2 py-1 d-flex flex-wrap justify-content-between align-items-center gap-2" style="cursor: pointer; list-style: none;">
+                        <span>
+                            <strong>${esc(p.nome)}</strong>
+                            ${p.dormindo ? '<span class="fs-xs text-primary ms-1">zzz</span>' : ''}
+                            ${p.morto ? '<span class="fs-xs text-danger ms-1">🕊️</span>' : ''}
+                        </span>
+                        <span class="d-flex flex-wrap gap-2 fs-xs">${resumoHtml}</span>
+                    </summary>
+                    <div class="px-2 pb-2 pt-1 fs-xs" style="background: var(--bg-page);">
+                        <div class="mb-1"><strong>Dono:</strong> <a href="/${p.dono}">${p.dono}</a> · <strong>Idade:</strong> ${p.idadeTexto}</div>
+                        <div class="d-flex flex-wrap align-items-center">${invHtml}</div>
+                    </div>
+                </details>`;
+        }).join('');
+    }
+
+    async function carregarPetsOverview() {
+        try {
+            const { pets = [] } = await apiRequest('/pets');
+            state.pets = pets;
+            renderizarPetsOverview();
+        } catch (err) {
+            console.error('Erro ao carregar pets:', err);
+        }
+    }
+
+    // ==================== Inicialização e Eventos ====================
+
+    async function carregarTudo() {
+        try {
+            const [itens, pkgData, speechData, overview] = await Promise.all([
+                apiRequest('/itens'),
+                apiRequest('/pacote'),
+                apiRequest('/falas'),
+                apiRequest('/pets')
+            ]);
+            state.itens = itens;
+            state.pacote = pkgData.itens || [];
+            state.falas = speechData.falas || {};
+            state.categorias = speechData.categorias || [];
+            state.pets = overview.pets || [];
+
+            renderizarPetsOverview();
+            renderizarItens();
+            renderizarPacote();
+            renderizarBonus();
+            renderizarFalas();
+        } catch (err) {
+            console.error('Erro ao carregar dados do BoteGotchi:', err);
+        }
+    }
+
+    function setupEvents() {
+        $('btn-refresh-pets').addEventListener('click', carregarPetsOverview);
+        $('pets-filter').addEventListener('change', renderizarPetsOverview);
+        $('form-item').addEventListener('submit', salvarItem);
+        $('btn-cancel-item').addEventListener('click', limparItem);
+        $('btn-play-item-sound').addEventListener('click', (e) => tocarAudio(e.currentTarget.dataset.url));
+
+        $('items-list').addEventListener('click', async (e) => {
+            const editBtn = e.target.closest('button[data-edit-id]');
+            if (editBtn) {
+                const item = state.itens.find((i) => i.publicid === editBtn.dataset.editId);
+                if (item) editarItem(item);
+                return;
+            }
+            const delBtn = e.target.closest('button[data-delete-id]');
+            if (delBtn && await confirm('Excluir este item?')) {
+                await apiRequest(`/itens/${delBtn.dataset.deleteId}`, 'DELETE');
+                carregarTudo();
+            }
+        });
+
+        $('btn-add-pkg').addEventListener('click', () => adicionarItemEmLista('pkg-item-select', 'pkg-item-qty', state.pacote, renderizarPacote));
+        $('package-list').addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-remove-pkg]');
+            if (!btn) return;
+            state.pacote.splice(Number(btn.dataset.removePkg), 1);
+            renderizarPacote();
+        });
+        $('btn-save-pkg').addEventListener('click', async () => {
+            try {
+                await apiRequest('/pacote', 'POST', { itens: state.pacote });
+                await alert('Pacote salvo!');
+            } catch (err) { await alert(err.message, true); }
+        });
+
+        UIUtils.attachUserSearch($('bonus-user-search'), $('bonus-user-results'), (u) => {
+            $('bonus-user-publicid').value = u.publicid;
+            $('bonus-user-search').value = u.username;
+            $('btn-clear-bonus-user').style.display = 'inline-block';
+        }, { minLength: 2 });
+
+        $('btn-clear-bonus-user').addEventListener('click', () => {
+            $('bonus-user-publicid').value = '';
+            $('bonus-user-search').value = '';
+            $('btn-clear-bonus-user').style.display = 'none';
+        });
+
+        $('btn-add-bonus').addEventListener('click', () => adicionarItemEmLista('bonus-item-select', 'bonus-item-qty', state.bonusItens, renderizarBonus));
+        $('bonus-list').addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-remove-bonus]');
+            if (!btn) return;
+            state.bonusItens.splice(Number(btn.dataset.removeBonus), 1);
+            renderizarBonus();
+        });
+        $('btn-send-bonus').addEventListener('click', async () => {
+            if (!state.bonusItens.length) return await alert('Adicione pelo menos 1 item.', true);
+            const usuarioAlvoPublicId = $('bonus-user-publicid').value || null;
+            const destino = usuarioAlvoPublicId ? $('bonus-user-search').value : 'todos os pets vivos';
+            if (!(await confirm(`Liberar presente extra para ${destino} até o próximo ciclo?`))) return;
+
+            const btn = $('btn-send-bonus');
+            btn.disabled = true;
+            try {
+                const data = await apiRequest('/presente-extra', 'POST', { usuarioAlvoPublicId, itens: state.bonusItens });
+                state.bonusItens = [];
+                renderizarBonus();
+                await alert(data.mensagem || 'Presente extra liberado!');
+            } catch (err) {
+                await alert(err.message, true);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        $('speech-category').addEventListener('change', renderizarFalas);
+        $('btn-add-speech').addEventListener('click', adicionarFala);
+        $('speeches-list').addEventListener('click', (e) => {
+            const playBtn = e.target.closest('button[data-play-speech]');
+            if (playBtn) return tocarAudio(playBtn.dataset.playSpeech);
+            const remBtn = e.target.closest('button[data-remove-speech]');
+            if (!remBtn) return;
+            state.falas[$('speech-category').value]?.splice(Number(remBtn.dataset.removeSpeech), 1);
+            renderizarFalas();
+        });
+        $('btn-save-speeches').addEventListener('click', async () => {
+            try {
+                await apiRequest('/falas', 'POST', { falas: state.falas });
+                await alert('Falas salvas!');
+            } catch (err) { await alert(err.message, true); }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        setupEvents();
+        carregarTudo();
+    });
+})();
 </script>

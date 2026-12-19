@@ -1,48 +1,12 @@
 const express = require("express");
 const AdminStampsRouter = express.Router();
-const { Stamp } = require("../../models");
+const { createHandler } = require("../../utils/routeHandler");
+const cartinhaService = require("../../services/cartinhaService");
 
-// GET /admin/stamps - Listar selos
-AdminStampsRouter.get('/', async (req, res) => {
-    try {
-        const stamps = await Stamp.findAll({ order: [['createdat', 'DESC']] });
-        res.json(stamps);
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Erro ao carregar stamps" });
-    }
-});
+const handle = createHandler("Admin Stamps", { message: "Erro interno ao gerenciar selos." });
 
-// POST /admin/stamps - Criar selo
-AdminStampsRouter.post('/', async (req, res) => {
-    const { name } = req.body;
-    let { image_url } = req.body;
-
-    try {
-        if (!name) return res.status(400).json({ message: "Nome do selo é obrigatório" });
-
-        if (!image_url) return res.status(400).json({ message: "Imagem é obrigatória" });
-
-        const stamp = await Stamp.create({ name, image_url });
-        res.status(201).json(stamp);
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Erro ao criar stamp" });
-    }
-});
-
-// DELETE /admin/stamps/:publicid - Deletar selo
-AdminStampsRouter.delete('/:publicid', async (req, res) => {
-    try {
-        const stamp = await Stamp.findOne({ where: { publicid: req.params.publicid } });
-        if (!stamp) return res.status(404).json({ message: "Stamp não encontrado" });
-
-        await stamp.destroy();
-        res.json({ message: "Stamp deletado com sucesso" });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Erro ao deletar stamp" });
-    }
-});
+AdminStampsRouter.get("/",            handle(()    => cartinhaService.listarStamps()));
+AdminStampsRouter.post("/",           handle((req) => cartinhaService.criarStamp(req.body)));
+AdminStampsRouter.delete("/:publicid", handle((req) => cartinhaService.deletarStamp(req.params.publicid)));
 
 module.exports = AdminStampsRouter;

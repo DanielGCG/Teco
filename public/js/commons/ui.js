@@ -8,19 +8,23 @@ if (typeof window.UIUtils === 'undefined') {
             error: '/sounds/error.mp3',
             notify: '/sounds/notify.mp3',
             friend: '/sounds/friend.mp3',
-            follow: '/sounds/friend.mp3'
+            follow: '/sounds/friend.mp3',
+            cutucado: '/sounds/poke.mp3'
         };
         const audioCache = {};
 
-        function playSound(name = 'notify', volume = 0.3) {
-            const src = SOUNDS[name] || SOUNDS.notify;
+        function playSound(nameOrUrl = 'notify', volume = 0.3) {
+            const src = SOUNDS[nameOrUrl] || (/^(https?:\/\/|\/)/.test(nameOrUrl) ? nameOrUrl : SOUNDS.notify);
             try {
                 if (!audioCache[src]) audioCache[src] = new Audio(src);
                 const audio = audioCache[src];
                 audio.volume = volume;
                 audio.currentTime = 0;
                 audio.play().catch(() => {});
-            } catch {}
+                return audio;
+            } catch {
+                return null;
+            }
         }
 
         function hideBackgroundModals(excludeEl) {

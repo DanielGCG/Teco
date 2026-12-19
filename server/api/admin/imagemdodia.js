@@ -1,100 +1,15 @@
-const express = require('express');
-const { ImagemDoDia, ImagemDoDiaBorder, User } = require("../../models");
-const { activateImage } = require('../../utils/iotdLogic');
-const router = express.Router();
+const express = require("express");
+const AdminImagemDoDiaRouter = express.Router();
+const { createHandler } = require("../../utils/routeHandler");
+const imagemDoDiaService = require("../../services/imagemDoDiaService");
 
-// Fila de Imagens (Somente as que estão com posição 0, ou seja, aguardando ativação)
-router.get('/fila', async (req, res) => {
-    try {
-        const fila = await ImagemDoDia.findAll({
-            where: { position: 0 },
-            order: [['createdat', 'ASC']],
-            include: [
-                { model: User, as: 'requester', attributes: ['username', 'publicid'] },
-                { model: ImagemDoDiaBorder, as: 'border' }
-            ]
-        });
-        res.json(fila);
-    } catch (error) {
-        res.status(500).json({ message: 'Erro ao buscar fila.' });
-    }
-});
+const handle = createHandler("ImagemDoDia Admin", { message: "Erro interno ao gerenciar Imagem do Dia." });
 
-router.get('/fila/count', async (req, res) => {
-    try {
-        const count = await ImagemDoDia.count({ where: { position: 0 } });
-        res.json({ count });
-    } catch (error) {
-        res.status(500).json({ message: 'Erro ao contar fila.' });
-    }
-});
+AdminImagemDoDiaRouter.get("/fila",               handle(()    => imagemDoDiaService.listarFila()));
+AdminImagemDoDiaRouter.get("/fila/count",         handle(()    => imagemDoDiaService.contarFila()));
+AdminImagemDoDiaRouter.post("/next",              handle((req) => imagemDoDiaService.ativarProxima(req.app.get("io"))));
+AdminImagemDoDiaRouter.post("/borders",           handle((req) => imagemDoDiaService.adicionarMoldura(req.user.id, req.body)));
+AdminImagemDoDiaRouter.delete("/borders/:publicid", handle((req) => imagemDoDiaService.removerMoldura(req.params.publicid)));
+AdminImagemDoDiaRouter.delete("/:publicid",       handle((req) => imagemDoDiaService.removerImagem(req.params.publicid)));
 
-// Remove uma imagem (da fila ou do histórico)
-router.delete('/:publicid', async (req, res) => {
-    try {
-        const imagem = await ImagemDoDia.findOne({ where: { publicid: req.params.publicid } });
-        if (!imagem) return res.status(404).json({ message: 'Imagem não encontrada.' });
-
-
-        await imagem.destroy();
-        res.json({ message: 'Removida com sucesso.' });
-    } catch (error) {
-        res.status(500).json({ message: 'Erro ao remover.' });
-    }
-});
-
-// Ativa a próxima imagem da fila
-router.post('/next', async (req, res) => {
-    try {
-        const proxima = await ImagemDoDia.findOne({
-            where: { position: 0 },
-            order: [['createdat', 'ASC']]
-        });
-
-        if (!proxima) {
-            return res.status(404).json({ message: 'Nenhuma imagem na fila de espera.' });
-        }
-
-        await activateImage(proxima, req.app.get('io'));
-
-        res.json({ message: 'Imagem ativada com sucesso!', imagem: proxima });
-    } catch (error) {
-        res.status(500).json({ message: 'Erro ao ativar próxima imagem.' });
-    }
-});
-
-// Adiciona nova moldura padrão
-router.post('/borders', async (req, res) => {
-    if (!req.body.url || !req.body.nome) {
-        return res.status(400).json({ message: 'Campos obrigatórios: file, nome.' });
-    }
-
-    try {
-        const url = req.body.url;
-        const novaBorder = await ImagemDoDiaBorder.create({
-            url,
-            name: req.body.nome,
-            createdbyUserId: req.user.id
-        });
-        res.status(201).json(novaBorder);
-    } catch (error) {
-        console.error('[ImagemDoDia Admin] Erro ao adicionar moldura:', error);
-        res.status(500).json({ message: 'Erro ao adicionar moldura.' });
-    }
-});
-
-// Remove uma moldura
-router.delete('/borders/:publicid', async (req, res) => {
-    try {
-        const border = await ImagemDoDiaBorder.findOne({ where: { publicid: req.params.publicid } });
-        if (!border) return res.status(404).json({ message: 'Moldura não encontrada.' });
-
-
-        await border.destroy();
-        res.json({ message: 'Moldura removida com sucesso.' });
-    } catch (error) {
-        res.status(500).json({ message: 'Erro ao remover moldura.' });
-    }
-});
-
-module.exports = router;
+module.exports = AdminImagemDoDiaRouter;

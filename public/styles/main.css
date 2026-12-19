@@ -440,6 +440,8 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="
     box-shadow: none;
 }
 
+.form-select { padding-right: 2rem; }
+
 textarea:focus,
 select:focus,
 .form-control:focus,

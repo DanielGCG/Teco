@@ -174,23 +174,4 @@ const authMiddleware = (minRole = 20, refresh = true) => {
     };
 };
 
-const limparSessoesExpiradas = async () => {
-    try {
-        const result = await UserSession.destroy({
-            where: {
-                expiresat: { [Op.lt]: new Date() }
-            }
-        });
-
-        console.log(`[Sessoes] ${result} sessão(ões) expiradas removida(s)`);
-    } catch (err) {
-        console.error("Erro ao limpar sessões expiradas:", err);
-    }
-};
-
-// Limpa sessões expiradas a cada hora
-setInterval(() => {
-    limparSessoesExpiradas();
-}, 60 * 60 * 1000); // 60 minutos   
-
 module.exports = { authMiddleware, setUserCookie, clearConsentCache };

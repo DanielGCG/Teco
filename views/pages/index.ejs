@@ -266,8 +266,8 @@
             </header>
             <section id="imagem-do-dia-frame" class="window-content text-center p-3">
                 <% if (locals.imagemDoDia) { %>
-                    <a href="/imagemdodia" class="text-decoration-none d-block position-relative mx-auto mb-2 overflow-hidden bg-black" style="width: 100%; max-width: 275px; aspect-ratio: 1 / 1;">
-                        <img id="img-dia-photo" src="<%= locals.imagemDoDia.url %>" class="w-100 h-100 d-block p-2 border" alt="Imagem do Dia">
+                    <a href="/imagemdodia" class="text-decoration-none d-block position-relative mx-auto mb-2 p-2 overflow-hidden" style="width: 100%; max-width: 275px; aspect-ratio: 1 / 1;">
+                        <img id="img-dia-photo" src="<%= locals.imagemDoDia.url %>" class="w-100 h-100 d-block border bg-black" alt="Imagem do Dia">
                         <% if (locals.imagemDoDia.border && locals.imagemDoDia.border.url) { %>
                             <img id="img-dia-border" src="<%= locals.imagemDoDia.border.url %>" class="position-absolute top-0 start-0 w-100 h-100 d-block" style="pointer-events: none;" alt="">
                         <% } %>

@@ -13,7 +13,6 @@
   }
   .pet-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .pet-stage.is-sleeping img { filter: brightness(0.65) saturate(0.7); }
-  .pet-stage.is-danger { outline: 2px solid var(--color-danger); }
   .pet-stage.is-dead img { filter: grayscale(1) brightness(0.75); }
   .pet-speech-wrap {
     min-height: 44px;
@@ -73,7 +72,7 @@
 </style>
 
 <!-- 1. TELA DE ADOÇÃO -->
-<article id="create-form" class="window" style="display: none;">
+<article id="create-form" class="window mx-auto" style="display: none; max-width: 720px;">
   <header class="window-header">
     <span>Adotar Novo BoteGotchi</span>
     <a href="/pet/cemiterio">[Cemitério]</a>
@@ -117,9 +116,9 @@
 </article>
 
 <!-- 2. TELA PRINCIPAL DO PET VIVO -->
-<article id="pet-view" class="window" style="display: none;">
+<article id="pet-view" class="window mx-auto" style="display: none; max-width: 720px;">
   <header class="window-header">
-    <span id="pet-header-name">BoteGotchi</span>
+    <span>BoteGotchi</span>
     <nav class="d-flex gap-2">
       <a href="javascript:void(0)" id="btn-toggle-edit">[Editar]</a>
       <a href="/pet/cemiterio">[Cemitério]</a>
@@ -127,8 +126,6 @@
   </header>
 
   <section class="window-content">
-    <div id="msg" class="alert py-2 px-3 fs-md mb-3" style="display: none;"></div>
-
     <!-- Painel retrátil de edição de nome/imagem -->
     <div id="edit-pet-panel" class="mb-3" style="display: none;">
       <fieldset class="mb-0">
@@ -177,14 +174,19 @@
           <div id="pet-age" class="fs-xs text-muted mt-1"></div>
         </div>
 
-        <fieldset class="mb-0">
-          <legend>Cuidados</legend>
+        <div>
           <button type="button" id="btn-sleep" class="btn w-100 fw-bold mb-2"> Dormir <i class="bi bi-moon-stars-fill me-1"></i></button>
           <button type="button" id="btn-claim" class="btn btn-primary w-100 fw-bold">
             <i class="bi bi-gift me-1"></i> Resgatar pacote diário
           </button>
           <div id="claim-info" class="fs-xs text-muted text-center mt-1"></div>
-        </fieldset>
+          <div id="bonus-claim-wrap" class="mt-2" style="display: none;">
+            <button type="button" id="btn-claim-bonus" class="btn btn-warning w-100 fw-bold">
+              <i class="bi bi-stars me-1"></i> Resgatar presente extra
+            </button>
+            <div id="bonus-claim-info" class="fs-xs text-muted text-center mt-1"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Coluna Direita: Barras de Status + Inventário -->
@@ -204,7 +206,7 @@
 </article>
 
 <!-- 3. TELA DE MORTE -->
-<article id="death-view" class="window" style="display: none;">
+<article id="death-view" class="window mx-auto" style="display: none; max-width: 520px;">
   <header class="window-header" style="background: var(--color-danger);">
     <span><i class="bi bi-emoji-dizzy me-1"></i> Seu BoteGotchi faleceu</span>
     <a href="/pet/cemiterio">[Cemitério]</a>
@@ -227,16 +229,17 @@
 
 <script>
 const API_BASE = "/api/pet/";
-const STAT_ICONS = {
+const ICONES_STATUS = {
   fome: "bi-egg-fried",
   sede: "bi-droplet-fill",
   limpeza: "bi-stars",
   sono: "bi-moon-stars-fill",
   diversao: "bi-controller"
 };
+const $ = (id) => document.getElementById(id);
 const esc = (v) => UIUtils.escapeHtml(v);
 
-function setOptionalImg(imgEl, url, placeholderEl = null) {
+function definirImagemOpcional(imgEl, url, placeholderEl = null) {
   if (url) {
     if (imgEl.getAttribute("src") !== url) imgEl.src = url;
     imgEl.style.display = "block";
@@ -248,59 +251,137 @@ function setOptionalImg(imgEl, url, placeholderEl = null) {
   }
 }
 
-let currentPet = null;
-let currentUi = null;
-let msgTimeout = null;
-let initialSpeechShown = false;
-let speechHideTimer = null;
+let petAtual = null;
+let uiAtual = null;
+let falaInicialExibida = false;
+let timerFala = null;
+let timerDigitacao = null;
+let timerInicioFala = null;
 
-function createImagePicker({ inputId, previewId, placeholderId = null, resetBtnId = null }) {
+// Sintetizador
+const PetAudio = (() => {
+  let ctx = null;
+
+  function getCtx() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ctx) ctx = new AudioCtx();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx.state === "running" ? ctx : null;
+  }
+
+  function tocarNota(freq, { dur = 0.05, delay = 0, type = "triangle", vol = 0.09, slideTo = null } = {}) {
+    const c = getCtx();
+    if (!c) return;
+    const t0 = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    const filter = c.createBiquadFilter();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1900, t0);
+
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(vol, t0 + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(c.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.01);
+  }
+
+  function falarLetra(ch) {
+    if (!/[a-zA-ZÀ-ÿ0-9]/.test(ch)) return;
+    const code = ch.toLowerCase().charCodeAt(0);
+    const base = 440 + ((code * 37) % 240);
+    tocarNota(base, { dur: 0.048, type: "triangle", vol: 0.075, slideTo: base * 1.08 });
+  }
+
+  function tocarAcao(acao) {
+    if (acao === "resgatar") {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tocarNota(f, { dur: 0.11, delay: i * 0.07, vol: 0.1 }));
+    } else if (acao === "dormir") {
+      tocarNota(440, { dur: 0.14, delay: 0, type: "sine", vol: 0.08 });
+      tocarNota(330, { dur: 0.22, delay: 0.12, type: "sine", vol: 0.08 });
+    } else if (acao === "acordar") {
+      tocarNota(392, { dur: 0.1, delay: 0, type: "sine", vol: 0.09 });
+      tocarNota(587.33, { dur: 0.16, delay: 0.09, type: "sine", vol: 0.09 });
+    } else if (acao) {
+      tocarNota(520, { dur: 0.08, type: "sine", vol: 0.09, slideTo: 720 });
+    }
+  }
+
+  function tocarItem(url, onEnd) {
+    const audio = UIUtils.playSound(url, 0.5);
+    if (!audio) return onEnd();
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      audio.removeEventListener("ended", finish);
+      audio.removeEventListener("error", finish);
+      onEnd();
+    };
+    audio.addEventListener("ended", finish, { once: true });
+    audio.addEventListener("error", finish, { once: true });
+  }
+
+  return { desbloquear: getCtx, falarLetra, tocarAcao, tocarItem };
+})();
+
+function criarSeletorImagem({ inputId, previewId, placeholderId = null, resetBtnId = null }) {
   const input = document.getElementById(inputId);
   const preview = document.getElementById(previewId);
   const placeholder = placeholderId ? document.getElementById(placeholderId) : null;
   const resetBtn = resetBtnId ? document.getElementById(resetBtnId) : null;
-  let file = null;
+  let arquivo = null;
   let blobUrl = null;
-  let cleared = false;
+  let removido = false;
 
-  const revoke = () => {
+  const revogar = () => {
     if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
   };
 
-  const reset = (fallbackSrc = null) => {
-    revoke();
-    file = null;
-    cleared = false;
+  const resetar = (urlAtual = null) => {
+    revogar();
+    arquivo = null;
+    removido = false;
     input.value = "";
-    setOptionalImg(preview, fallbackSrc, placeholder);
-    if (resetBtn) resetBtn.style.display = fallbackSrc ? "inline-block" : "none";
+    definirImagemOpcional(preview, urlAtual, placeholder);
+    if (resetBtn) resetBtn.style.display = urlAtual ? "inline-block" : "none";
   };
 
   input.addEventListener("change", (e) => {
-    const picked = e.target.files[0];
-    if (!picked) return;
-    revoke();
-    file = picked;
-    cleared = false;
-    blobUrl = URL.createObjectURL(picked);
-    setOptionalImg(preview, blobUrl, placeholder);
+    const escolhido = e.target.files[0];
+    if (!escolhido) return;
+    revogar();
+    arquivo = escolhido;
+    removido = false;
+    blobUrl = URL.createObjectURL(escolhido);
+    definirImagemOpcional(preview, blobUrl, placeholder);
     if (resetBtn) resetBtn.style.display = "inline-block";
   });
 
   if (resetBtn) resetBtn.addEventListener("click", () => {
-    reset(null);
-    cleared = true;
+    resetar(null);
+    removido = true;
   });
 
-  return { getFile: () => file, isCleared: () => cleared, reset };
+  return { obterArquivo: () => arquivo, foiRemovido: () => removido, resetar };
 }
 
-async function uploadPetImage(file, progId, barId) {
+async function enviarImagemPet(arquivo, progId, barId) {
   const prog = document.getElementById(progId);
   const bar = document.getElementById(barId);
   prog.style.display = "block";
   try {
-    return await directUpload(file, {
+    return await directUpload(arquivo, {
       folder: "pets",
       onProgress: (pct) => { bar.style.width = `${pct}%`; }
     });
@@ -310,60 +391,62 @@ async function uploadPetImage(file, progId, barId) {
   }
 }
 
-const createPicker = createImagePicker({
+const seletorCriacao = criarSeletorImagem({
   inputId: "create-image-file",
   previewId: "create-preview-img",
   placeholderId: "create-preview-placeholder",
   resetBtnId: "btn-create-reset-img"
 });
-const editPicker = createImagePicker({
+const seletorEdicao = criarSeletorImagem({
   inputId: "edit-image-file",
   previewId: "edit-preview-img",
   resetBtnId: "btn-edit-reset-img"
 });
 
-function showSpeech(text, durationMs = 5000) {
-  const bubble = document.getElementById("pet-speech-bubble");
-  if (!bubble || !text) return;
-  bubble.textContent = text;
+function mostrarFala(texto, duracaoMs = 5000, speechSound = null) {
+  const bubble = $("pet-speech-bubble");
+  if (!bubble || !texto) return;
+
+  clearInterval(timerDigitacao);
+  clearTimeout(timerFala);
+  bubble.textContent = "";
   bubble.classList.add("is-visible");
-  clearTimeout(speechHideTimer);
-  speechHideTimer = setTimeout(() => {
-    bubble.classList.remove("is-visible");
-  }, durationMs);
+  if (speechSound) UIUtils.playSound(speechSound, 0.5);
+
+  const chars = Array.from(texto);
+  let i = 0;
+  timerDigitacao = setInterval(() => {
+    const ch = chars[i++];
+    bubble.textContent += ch;
+    if (!speechSound) PetAudio.falarLetra(ch);
+    if (i >= chars.length) {
+      clearInterval(timerDigitacao);
+      timerFala = setTimeout(() => bubble.classList.remove("is-visible"), duracaoMs);
+    }
+  }, 42);
 }
 
-function showMsg(text, type = "danger") {
-  const el = document.getElementById("msg");
-  el.className = `alert alert-${type} py-2 px-3 fs-md mb-3`;
-  el.textContent = text;
-  el.style.display = "block";
-  clearTimeout(msgTimeout);
-  msgTimeout = setTimeout(() => { el.style.display = "none"; }, 3500);
-}
-
-function renderStats(stats) {
-  const el = document.getElementById("stats");
-  el.innerHTML = (stats || []).map((stat) => {
-    const icon = STAT_ICONS[stat.key] || "bi-bar-chart";
-    const fillClass = stat.isLow ? "is-low" : (stat.value < 55 ? "is-warn" : "");
+function renderizarStatus(listaStatus) {
+  $("stats").innerHTML = (listaStatus || []).map((st) => {
+    const icone = ICONES_STATUS[st.chave] || "bi-bar-chart";
+    const classeBarra = st.baixo ? "is-low" : (st.valor < 55 ? "is-warn" : "");
     return `
       <div>
         <div class="d-flex justify-content-between align-items-center fs-md mb-1">
-          <span class="fw-bold"><i class="bi ${icon} me-1"></i>${esc(stat.label)}</span>
-          <span class="fs-sm ${stat.isLow ? "text-danger fw-bold" : "text-muted"}">${esc(stat.valueLabel)}</span>
+          <span class="fw-bold"><i class="bi ${icone} me-1"></i>${st.rotulo}</span>
+          <span class="fs-sm ${st.baixo ? "text-danger fw-bold" : "text-muted"}">${st.valorTexto}</span>
         </div>
         <div class="pet-bar-track bevel-in">
-          <div class="pet-bar-fill ${fillClass}" style="width: ${Math.max(0, Math.min(100, stat.value))}%"></div>
+          <div class="pet-bar-fill ${classeBarra}" style="width: ${Math.max(0, Math.min(100, st.valor))}%"></div>
         </div>
       </div>
     `;
   }).join("");
 }
 
-function renderInventory(buttons) {
-  const container = document.getElementById("inventory-buttons");
-  if (!buttons || !buttons.length) {
+function renderizarInventario(itens) {
+  const container = $("inventory-buttons");
+  if (!itens || !itens.length) {
     container.innerHTML = `
       <div class="col-12">
         <div class="bevel-in bg-white p-3 text-center fs-md text-muted">
@@ -374,143 +457,158 @@ function renderInventory(buttons) {
     return;
   }
 
-  container.innerHTML = buttons.map((btn) => {
-    const iconHtml = btn.imageurl
-      ? `<img src="${esc(btn.imageurl)}" alt="">`
+  container.innerHTML = itens.map((item) => {
+    const iconeHtml = item.imageurl
+      ? `<img src="${item.imageurl}" alt="">`
       : `<i class="bi bi-box-seam"></i>`;
     return `
       <div class="col-12 col-sm-6">
-        <button type="button" class="btn w-100 pet-inv-btn" data-itemid="${esc(btn.id)}" ${btn.disabled ? "disabled" : ""} title="${esc(btn.disabledReason || btn.effectText)}">
+        <button type="button" class="btn w-100 pet-inv-btn" data-itemid="${item.id}" ${item.desabilitado ? "disabled" : ""} title="${item.motivoDesabilitado || item.efeitoTexto}">
           <div class="d-flex align-items-center gap-2 overflow-hidden">
-            ${iconHtml}
+            ${iconeHtml}
             <div class="overflow-hidden lh-sm">
-              <div class="fw-bold fs-md text-truncate">${esc(btn.name)}</div>
-              <div class="fs-xs text-muted text-truncate">${esc(btn.disabled ? btn.disabledReason : btn.effectText)}</div>
+              <div class="fw-bold fs-md text-truncate">${esc(item.nome)}</div>
+              <div class="fs-xs text-muted text-truncate">${item.desabilitado ? item.motivoDesabilitado : item.efeitoTexto}</div>
             </div>
           </div>
-          <span class="badge border text-dark fs-xs flex-shrink-0" style="background: var(--bg-page);">x${btn.stock}</span>
+          <span class="badge border text-dark fs-xs flex-shrink-0" style="background: var(--bg-page);">x${item.quantidade}</span>
         </button>
       </div>
     `;
   }).join("");
 }
 
-function showView(viewId) {
+function mostrarTela(idTela) {
   ["create-form", "pet-view", "death-view"].forEach(id => {
-    document.getElementById(id).style.display = id === viewId ? "block" : "none";
+    document.getElementById(id).style.display = id === idTela ? "block" : "none";
   });
 }
 
-function showCreateForm(deadCount) {
-  currentPet = null;
-  currentUi = null;
-  showView("create-form");
+function mostrarTelaAdocao(qtdFalecidos) {
+  petAtual = null;
+  uiAtual = null;
+  mostrarTela("create-form");
   const hint = document.getElementById("create-hint");
-  if (deadCount > 0) {
-    hint.textContent = `Você já teve ${deadCount} ${deadCount === 1 ? "pet falecido" : "pets falecidos"} no cemitério. Cuide bem do próximo!`;
+  if (qtdFalecidos > 0) {
+    hint.textContent = `Você já teve ${qtdFalecidos} ${qtdFalecidos === 1 ? "pet falecido" : "pets falecidos"} no cemitério. Cuide bem do próximo!`;
     hint.style.display = "block";
   } else {
     hint.style.display = "none";
   }
 }
 
-function renderPet(pet, ui) {
-  currentPet = pet;
-  currentUi = ui;
+function renderizarPet(pet, ui) {
+  petAtual = pet;
+  uiAtual = ui;
 
-  if (ui?.isDead) {
-    showView("death-view");
-    setOptionalImg(document.getElementById("death-pet-img"), ui.imageurl);
-    document.getElementById("death-pet-stage").style.display = ui.imageurl ? "flex" : "none";
-    document.getElementById("death-cause-text").textContent = ui.deathCauseText || "Seu pet morreu.";
-    document.getElementById("death-date-text").textContent = `${ui.deathDateText || ""}${ui.ageLabel ? ` · Viveu por ${ui.ageLabel}` : ""}`;
+  if (ui?.morto) {
+    mostrarTela("death-view");
+    definirImagemOpcional($("death-pet-img"), ui.imageurl);
+    $("death-pet-stage").style.display = ui.imageurl ? "flex" : "none";
+    $("death-cause-text").textContent = ui.textoCausaMorte || "Seu pet morreu.";
+    $("death-date-text").textContent = `${ui.textoDataMorte || ""}${ui.idadeTexto ? ` · Viveu por ${ui.idadeTexto}` : ""}`;
     return;
   }
 
-  showView("pet-view");
+  mostrarTela("pet-view");
 
-  document.getElementById("pet-header-name").textContent = `BoteGotchi: ${pet.name}`;
-  document.getElementById("pet-name-display").textContent = pet.name;
-  document.getElementById("status").textContent = ui.statusText;
-  document.getElementById("pet-age").textContent = `Vivo há ${ui.ageLabel}`;
-  document.getElementById("pet-zzz").style.display = ui.isSleeping ? "inline-block" : "none";
+  $("pet-name-display").textContent = pet.nome;
+  $("status").textContent = ui.textoStatus;
+  $("pet-age").textContent = `Idade: ${ui.idadeTexto}`;
+  $("pet-zzz").style.display = ui.dormindo ? "inline-block" : "none";
 
-  setOptionalImg(
-    document.getElementById("pet-image"),
-    ui.imageurl,
-    document.getElementById("pet-no-image")
-  );
+  definirImagemOpcional($("pet-image"), ui.imageurl, $("pet-no-image"));
+  $("pet-stage").classList.toggle("is-sleeping", !!ui.dormindo);
 
-  const stage = document.getElementById("pet-stage");
-  stage.classList.toggle("is-sleeping", !!ui.isSleeping);
-  stage.classList.toggle("is-danger", !!ui.isDanger);
+  renderizarStatus(ui.status || []);
+  renderizarInventario(ui.inventario || []);
 
-  renderStats(ui.stats || []);
-  renderInventory(ui.inventory || []);
+  const btnSleep = $("btn-sleep");
+  btnSleep.innerHTML = `${ui.dormindo ? "Acordar" : "Dormir"} <i class="bi ${ui.dormindo ? "bi-sun-fill" : "bi-moon-stars-fill"} me-1"></i>`;
+  btnSleep.title = ui.dormindo ? "Encerra a soneca" : "Recupera sono e desacelera fome/sede";
 
-  const btnSleep = document.getElementById("btn-sleep");
-  btnSleep.innerHTML = `${ui.isSleeping ? "Acordar" : "Dormir"} <i class="bi ${ui.isSleeping ? "bi-sun-fill" : "bi-moon-stars-fill"} me-1"></i>`;
-  btnSleep.title = ui.isSleeping ? "Encerra a soneca" : "Recupera sono e desacelera fome/sede";
+  const btnClaim = $("btn-claim");
+  btnClaim.innerHTML = `<i class="bi bi-gift me-1"></i> ${ui.resgate.rotulo}`;
+  btnClaim.disabled = !!ui.resgate.desabilitado;
+  $("claim-info").textContent = ui.resgate.disponibilidadeTexto || "";
 
-  const btnClaim = document.getElementById("btn-claim");
-  btnClaim.innerHTML = `<i class="bi bi-gift me-1"></i> ${esc(ui.claim.label)}`;
-  btnClaim.disabled = !!ui.claim.disabled;
-  document.getElementById("claim-info").textContent = ui.claim.availabilityLabel || "";
+  const bonusWrap = $("bonus-claim-wrap");
+  if (ui.presenteExtra?.disponivel) {
+    bonusWrap.style.display = "block";
+    const btnBonus = $("btn-claim-bonus");
+    btnBonus.disabled = false;
+    btnBonus.innerHTML = `<i class="bi bi-stars me-1"></i> ${ui.presenteExtra.rotulo}`;
+    $("bonus-claim-info").textContent = ui.presenteExtra.disponibilidadeTexto || "";
+  } else {
+    bonusWrap.style.display = "none";
+  }
 
-  if (ui.speech && (ui.isSpeechReaction || !initialSpeechShown)) {
-    initialSpeechShown = true;
-    showSpeech(ui.speech, ui.isSpeechReaction ? 4500 : 5000);
+  const falar = () => {
+    if (ui.fala && (ui.ehReacao || !falaInicialExibida)) {
+      falaInicialExibida = true;
+      mostrarFala(ui.fala, ui.ehReacao ? 4500 : 5000, ui.somFala || null);
+    }
+  };
+
+  if (ui.acao) {
+    clearTimeout(timerInicioFala);
+    if (ui.somAcao) {
+      PetAudio.tocarItem(ui.somAcao, falar);
+    } else {
+      PetAudio.tocarAcao(ui.acao);
+      timerInicioFala = setTimeout(falar, 280);
+    }
+  } else {
+    falar();
   }
 }
 
-function applyApiResponse(data) {
-  if (data.error) showMsg(data.error, "danger");
-  else if (data.message) showMsg(data.message, "success");
+function aplicarRespostaApi(dados) {
+  if (dados.erro) alert(dados.erro, true);
 
-  if (!data.exists && !data.pet) {
-    showCreateForm(data.deadCount || 0);
+  if (!dados.existe && !dados.pet) {
+    mostrarTelaAdocao(dados.qtdMortos || 0);
     return;
   }
-  if (data.pet) {
-    renderPet(data.pet, data.ui);
-  }
+  if (dados.pet) renderizarPet(dados.pet, dados.ui);
 }
 
-async function fetchPet() {
+async function carregarPet() {
   try {
     const res = await fetch(API_BASE, { credentials: "include" });
-    applyApiResponse(await res.json());
+    aplicarRespostaApi(await res.json());
   } catch (e) {
     console.error("Erro ao carregar pet:", e);
   }
 }
 
-async function postAction(path, btn) {
+async function enviarAcao(caminho, btn) {
   if (btn?.disabled) return;
+  PetAudio.desbloquear();
   if (btn) btn.disabled = true;
   try {
-    const res = await fetch(API_BASE + path, { method: "POST", credentials: "include" });
-    applyApiResponse(await res.json());
+    const res = await fetch(API_BASE + caminho, { method: "POST", credentials: "include" });
+    aplicarRespostaApi(await res.json());
   } catch (e) {
     console.error("Erro na ação do pet:", e);
-    showMsg("Erro de conexão ao comunicar com o servidor.", "danger");
+    alert("Erro de conexão ao comunicar com o servidor.", true);
     if (btn && btn.isConnected) btn.disabled = false;
   } finally {
     if (btn && btn.isConnected && btn.id !== "btn-claim") btn.disabled = false;
   }
 }
 
-async function submitPetForm({ method, nameInputId, btnId, picker, progId, barId, onSuccess, errorMsg }) {
-  const name = document.getElementById(nameInputId).value.trim();
-  if (!name) return;
+async function enviarFormularioPet({ method, nameInputId, btnId, seletor, progId, barId, aoSalvar, msgErro }) {
+  const nome = $(nameInputId).value.trim();
+  if (!nome) return;
 
-  const btn = document.getElementById(btnId);
+  const btn = $(btnId);
   btn.disabled = true;
   try {
-    const payload = { name };
-    const file = picker.getFile();
-    if (file) payload.imageurl = await uploadPetImage(file, progId, barId);
-    else if (method === "POST" || picker.isCleared()) payload.imageurl = null;
+    const payload = { nome };
+    const arquivo = seletor.obterArquivo();
+    if (arquivo) payload.imageurl = await enviarImagemPet(arquivo, progId, barId);
+    else if (method === "POST" || seletor.foiRemovido()) payload.imageurl = null;
 
     const res = await fetch(API_BASE, {
       method,
@@ -518,13 +616,12 @@ async function submitPetForm({ method, nameInputId, btnId, picker, progId, barId
       credentials: "include",
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
-    onSuccess(data);
-    applyApiResponse(data);
+    const dados = await res.json();
+    aoSalvar(dados);
+    aplicarRespostaApi(dados);
   } catch (err) {
     console.error(err);
-    if (method === "POST") alert(errorMsg, true);
-    else showMsg(errorMsg, "danger");
+    alert(msgErro, true);
   } finally {
     btn.disabled = false;
   }
@@ -532,69 +629,65 @@ async function submitPetForm({ method, nameInputId, btnId, picker, progId, barId
 
 document.getElementById("pet-create-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  submitPetForm({
+  enviarFormularioPet({
     method: "POST",
     nameInputId: "name-input",
     btnId: "btn-create",
-    picker: createPicker,
+    seletor: seletorCriacao,
     progId: "create-upload-progress",
     barId: "create-upload-bar",
-    onSuccess: () => createPicker.reset(null),
-    errorMsg: "Erro ao enviar imagem ou criar o pet."
+    aoSalvar: () => seletorCriacao.resetar(null),
+    msgErro: "Erro ao enviar imagem ou criar o pet."
   });
 });
 
-// Edição de nome/imagem do pet vivo
 document.getElementById("btn-toggle-edit").addEventListener("click", () => {
   const panel = document.getElementById("edit-pet-panel");
-  const willOpen = panel.style.display === "none";
-  if (willOpen && currentPet) {
-    document.getElementById("edit-name-input").value = currentPet.name || "";
+  const abrir = panel.style.display === "none";
+  if (abrir && petAtual) {
+    $("edit-name-input").value = petAtual.nome || "";
   }
-  editPicker.reset(currentUi?.imageurl || null);
-  panel.style.display = willOpen ? "block" : "none";
+  seletorEdicao.resetar(uiAtual?.imageurl || null);
+  panel.style.display = abrir ? "block" : "none";
 });
 
 document.getElementById("btn-cancel-edit").addEventListener("click", () => {
   document.getElementById("edit-pet-panel").style.display = "none";
-  editPicker.reset(currentUi?.imageurl || null);
+  seletorEdicao.resetar(uiAtual?.imageurl || null);
 });
 
 document.getElementById("pet-edit-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  submitPetForm({
+  enviarFormularioPet({
     method: "PUT",
     nameInputId: "edit-name-input",
     btnId: "btn-save-edit",
-    picker: editPicker,
+    seletor: seletorEdicao,
     progId: "edit-upload-progress",
     barId: "edit-upload-bar",
-    onSuccess: (data) => {
-      editPicker.reset(data.ui?.imageurl || null);
+    aoSalvar: (data) => {
+      seletorEdicao.resetar(data.ui?.imageurl || null);
       document.getElementById("edit-pet-panel").style.display = "none";
     },
-    errorMsg: "Erro ao salvar alterações do pet."
+    msgErro: "Erro ao salvar alterações do pet."
   });
 });
 
-// Ações do jogo
-document.getElementById("btn-create-after-death").addEventListener("click", () => showCreateForm(0));
-document.getElementById("btn-sleep").addEventListener("click", (e) => postAction("sleep", e.currentTarget));
-document.getElementById("btn-claim").addEventListener("click", (e) => postAction("claim", e.currentTarget));
+$("btn-create-after-death").addEventListener("click", () => mostrarTelaAdocao(0));
+$("btn-sleep").addEventListener("click", (e) => enviarAcao("dormir", e.currentTarget));
+$("btn-claim").addEventListener("click", (e) => enviarAcao("resgatar", e.currentTarget));
+$("btn-claim-bonus").addEventListener("click", (e) => enviarAcao("resgatar-extra", e.currentTarget));
 
-document.getElementById("inventory-buttons").addEventListener("click", (event) => {
+$("inventory-buttons").addEventListener("click", (event) => {
   const btn = event.target.closest("button[data-itemid]");
   if (!btn || btn.disabled) return;
-  postAction("use-item/" + encodeURIComponent(btn.dataset.itemid), btn);
+  enviarAcao("usar-item/" + encodeURIComponent(btn.dataset.itemid), btn);
 });
 
 document.addEventListener("DOMContentLoaded", () => {
-  fetchPet();
-  setInterval(() => {
-    if (!document.hidden && currentPet && !currentUi?.isDead) fetchPet();
-  }, 30000);
+  carregarPet();
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && currentPet && !currentUi?.isDead) fetchPet();
+    if (!document.hidden && petAtual && !uiAtual?.morto) carregarPet();
   });
 });
 </script>

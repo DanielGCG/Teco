@@ -8,71 +8,76 @@
         vertical-align: middle;
         margin-right: 6px;
     }
+    .admin-section-title {
+        font-weight: bold;
+        font-size: var(--fs-md);
+        padding-bottom: 4px;
+        margin-bottom: 6px;
+        border-bottom: 1px solid var(--border-dark);
+    }
 </style>
 
 <div class="window">
     <div class="window-header">
         <span>Painel de Administração</span>
+        <span class="fs-xs">
+            <span class="role-dono ms-2"><span class="role-dot"></span>Dono</span>
+            <span class="role-admin ms-2"><span class="role-dot"></span>Admin</span>
+            <span class="role-mod ms-2"><span class="role-dot"></span>Moderador</span>
+        </span>
     </div>
 
     <div class="window-content">
-        <div class="bevel-in bg-white p-2 mb-3 fs-sm text-center">
-            <strong>Legenda de Acesso:</strong>
-            <span class="role-dono mx-2"><span class="role-dot"></span>Dono</span>
-            <span class="role-admin mx-2"><span class="role-dot"></span>Admin</span>
-            <span class="role-mod mx-2"><span class="role-dot"></span>Moderador</span>
+        <div class="row g-4">
+            <div class="col-md-6 d-flex flex-column gap-3">
+                <% if (loggedUser.roleId <= 5) { %>
+                <div>
+                    <div class="admin-section-title">Usuários</div>
+                    <ul class="list-unstyled ps-1 mb-0 lh-lg">
+                        <li><span class="role-admin role-dot"></span><a href="/admin/editar-usuario">Gerenciar Usuário</a></li>
+                        <li><span class="role-admin role-dot"></span><a href="/admin/resetar-senha-usuario">Resetar Senha de Usuário</a></li>
+                    </ul>
+                </div>
+                <% } %>
+
+                <div>
+                    <div class="admin-section-title">Conteúdo &amp; Comunidade</div>
+                    <ul class="list-unstyled ps-1 mb-0 lh-lg">
+                        <% if (loggedUser.roleId <= 5) { %>
+                            <li><span class="role-admin role-dot"></span><a href="/admin/gerenciar-stamps">Gerenciar Stamps</a></li>
+                        <% } %>
+                        <li><span class="role-mod role-dot"></span><a href="/admin/editar-cartinha">Moderar Cartinhas</a></li>
+                        <li><span class="role-mod role-dot"></span><a href="/admin/imagemdodia">Gerenciar Imagem do Dia</a></li>
+                        <li><span class="role-mod role-dot"></span><a href="/admin/badges">Gerenciar Badges</a></li>
+                        <li><span class="role-mod role-dot"></span><a href="/admin/carrossel">Gerenciar Carrossel de Fotos</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-md-6 d-flex flex-column gap-3">
+                <div>
+                    <div class="admin-section-title">Recursos &amp; Engajamento</div>
+                    <ul class="list-unstyled ps-1 mb-0 lh-lg">
+                        <li><span class="role-mod role-dot"></span><a href="/admin/notificacoes">Notificações Broadcast</a></li>
+                        <% if (loggedUser.roleId <= 5) { %>
+                            <li><span class="role-admin role-dot"></span><a href="/admin/pet">Gerenciar BoteGotchi</a></li>
+                        <% } %>
+                    </ul>
+                </div>
+
+                <div>
+                    <div class="admin-section-title">Sistema &amp; Global</div>
+                    <ul class="list-unstyled ps-1 mb-0 lh-lg">
+                        <li><span class="role-mod role-dot"></span><a href="/admin/marquee">Letreiro &amp; Faixas da Navbar</a></li>
+                        <% if (loggedUser.roleId <= 5) { %>
+                            <li><span class="role-admin role-dot"></span><a href="/admin/config">Fundo Global &amp; Sistema de Arquivos</a></li>
+                        <% } %>
+                        <% if (loggedUser.roleId === 1) { %>
+                            <li><span class="role-dono role-dot"></span><a href="/admin/editar-termos">Editar Termos &amp; Privacidade</a></li>
+                        <% } %>
+                    </ul>
+                </div>
+            </div>
         </div>
-
-        <% if (loggedUser.roleId <= 5) { %>
-        <fieldset>
-            <legend>Gestão de Usuários</legend>
-            <ul class="list-unstyled ps-3 mb-0 lh-lg">
-                <li><span class="role-admin role-dot"></span><a href="/admin/editar-usuario">Gerenciar Usuário</a></li>
-                <li><span class="role-admin role-dot"></span><a href="/admin/resetar-senha-usuario">Resetar Senha de Usuário</a></li>
-            </ul>
-        </fieldset>
-        <% } %>
-
-        <fieldset>
-            <legend>Comunidades &amp; Conteúdo</legend>
-            <ul class="list-unstyled ps-3 mb-0 lh-lg">
-                <% if (loggedUser.roleId <= 5) { %>
-                    <li><span class="role-admin role-dot"></span><a href="/admin/gerenciar-stamps">Gerenciar Stamps</a></li>
-                <% } %>
-                <li><span class="role-mod role-dot"></span><a href="/admin/editar-cartinha">Moderar Cartinhas</a></li>
-                <li><span class="role-mod role-dot"></span><a href="/admin/imagemdodia">Gerenciar Imagem do Dia</a></li>
-                <li><span class="role-mod role-dot"></span><a href="/admin/badges">Gerenciar Badges</a></li>
-                <li><span class="role-mod role-dot"></span><a href="/admin/carrossel">Gerenciar Carrossel de Fotos</a></li>
-            </ul>
-        </fieldset>
-
-        <fieldset>
-            <legend>Notificações &amp; Engajamento</legend>
-            <ul class="list-unstyled ps-3 mb-0 lh-lg">
-                <li><span class="role-mod role-dot"></span><a href="/admin/notificacoes">Notificações Broadcast</a></li>
-            </ul>
-        </fieldset>
-
-        <% if (loggedUser.roleId <= 5) { %>
-        <fieldset>
-            <legend>BoteGotchi</legend>
-            <ul class="list-unstyled ps-3 mb-0 lh-lg">
-                <li><span class="role-admin role-dot"></span><a href="/admin/pet">Gerenciar BoteGotchi</a></li>
-            </ul>
-        </fieldset>
-        <% } %>
-
-        <fieldset class="mb-0">
-            <legend>Sistema &amp; Global</legend>
-            <ul class="list-unstyled ps-3 mb-0 lh-lg">
-                <li><span class="role-mod role-dot"></span><a href="/admin/marquee">Letreiro &amp; Faixas da Navbar</a></li>
-                <% if (loggedUser.roleId <= 5) { %>
-                    <li><span class="role-admin role-dot"></span><a href="/admin/config">Fundo Global &amp; Sistema de Arquivos</a></li>
-                <% } %>
-                <% if (loggedUser.roleId === 1) { %>
-                    <li><span class="role-dono role-dot"></span><a href="/admin/editar-termos">Editar Termos &amp; Privacidade</a></li>
-                <% } %>
-            </ul>
-        </fieldset>
     </div>
 </div>

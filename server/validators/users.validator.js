@@ -1,5 +1,5 @@
 const { z } = require('zod');
-const { isHttpUrl, isHexColor } = require('../utils/sanitize');
+const { isSafeUrl, isHexColor } = require('../utils/sanitize');
 
 // ==================== Validadores de Usuários ====================
 
@@ -22,7 +22,7 @@ const loginSchema = z.object({
 });
 
 const safeUrlField = z.string()
-    .refine(val => !val || isHttpUrl(val) || (val.startsWith('/') && !/['")]/.test(val)), "URL inválida")
+    .refine(val => !val || isSafeUrl(val), "URL inválida")
     .optional().nullable().or(z.literal(''));
 
 const hexColorField = z.string()

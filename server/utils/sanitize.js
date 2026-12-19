@@ -48,11 +48,15 @@ function isHttpUrl(url) {
     return typeof url === 'string' && /^https?:\/\//i.test(url) && !/['")]/.test(url);
 }
 
+function isSafeUrl(url) {
+    return typeof url === 'string' && !/['")]/.test(url) && (/^https?:\/\//i.test(url) || /^\/(?!\/)/.test(url));
+}
+
 function sanitizeImageUrl(url) {
     if (typeof url !== 'string') return null;
     const trimmed = url.trim();
     if (!trimmed || trimmed.length > 255) return null;
-    return (trimmed.startsWith('/') || isHttpUrl(trimmed)) ? trimmed : null;
+    return isSafeUrl(trimmed) ? trimmed : null;
 }
 
 function isHexColor(val) {
@@ -63,6 +67,7 @@ module.exports = {
     sanitizeObject,
     sanitizeFilename,
     isHttpUrl,
+    isSafeUrl,
     sanitizeImageUrl,
     isHexColor
 };

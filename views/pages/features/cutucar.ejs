@@ -1,4 +1,4 @@
-<article class="window">
+<article class="window mx-auto" style="max-width: 600px;">
     <header class="window-header">
         <span>Cutucar</span>
         <a href="/">[Voltar]</a>
@@ -110,11 +110,12 @@
             const data = await res.json();
 
             if (data.success) {
-                await alert('Cutucada enviada com sucesso!');
+                document.getElementById('mensagem').value = '';
                 if (data.remaining !== undefined) {
                     remainingNormal = data.remaining;
                     document.getElementById('individualCounter').innerText = data.remaining;
                 }
+                resetAndLoadHistory();
             } else {
                 if (data.code === 'PUSH_REQUIRED') {
                     hasPushEnabled = false;
@@ -154,7 +155,8 @@
 
             if (data.success) {
                 remainingGlobal = 0;
-                await alert('Cutucar Geral enviada com sucesso!');
+                document.getElementById('mensagemGeral').value = '';
+                resetAndLoadHistory();
             } else {
                 if (data.code === 'PUSH_REQUIRED') {
                     hasPushEnabled = false;
@@ -214,6 +216,13 @@
             }
             loadingEl.style.display = 'block';
         }
+    }
+
+    function resetAndLoadHistory() {
+        currentHistoryPage = 1;
+        hasMoreHistory = true;
+        document.getElementById('historyList').innerHTML = '';
+        loadHistory();
     }
 
     loadHistory();

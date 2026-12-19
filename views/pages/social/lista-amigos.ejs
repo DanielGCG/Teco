@@ -1,248 +1,164 @@
-<article class="window mb-2">
-    <header class="window-header">Painel Social</header>
-    <section class="window-content">
-        <table class="table text-center mb-0">
-            <tr>
-                <td style="width: 33%;">
-                    <div class="fs-xs text-muted">Amigos</div>
-                    <b id="stat-friends" class="fs-base">0</b>
-                </td>
-                <td style="width: 33%;">
-                    <div class="fs-xs text-muted">Seguindo</div>
-                    <b id="stat-following" class="fs-base">0</b>
-                </td>
-                <td style="width: 34%;">
-                    <div class="fs-xs text-muted">Seguidores</div>
-                    <b id="stat-followers" class="fs-base">0</b>
-                </td>
-            </tr>
-        </table>
-    </section>
-</article>
-
-<article class="window mb-2">
-    <header class="window-header">Buscar Usuários</header>
-    <section class="window-content">
-        <div class="d-flex gap-1">
-            <input type="text" id="user-search-input" class="form-control form-control-sm flex-grow-1" placeholder="Digite o nome...">
-            <button id="btn-search" class="btn btn-primary btn-sm fw-bold">BUSCAR</button>
-            <button id="btn-clear-search" class="btn btn-xs" style="display: none;">[Fechar]</button>
-        </div>
-    </section>
-</article>
-
-<article id="search-results-section" class="mb-2" style="display: none;">
-    <div class="alert alert-info mb-1">
-        <b>Resultados da busca:</b>
-    </div>
-    <div class="window mb-0">
-        <section class="window-content p-0">
-            <div id="search-list-container"></div>
-        </section>
-    </div>
-</article>
-
 <article class="window">
-    <header class="window-header">Conexões</header>
+    <header class="window-header flex-wrap gap-2">
+        <span>Amigos</span>
+        <span class="fs-xs">
+            Amigos: <strong id="stat-friends">0</strong> ·
+            Seguindo: <strong id="stat-following">0</strong> ·
+            Seguidores: <strong id="stat-followers">0</strong>
+        </span>
+    </header>
+
     <section class="window-content">
-        <nav id="tabs-container" class="teco-tabs">
-            <button type="button" class="btn teco-tab active" data-type="following" onclick="changeSection('following')">Seguindo</button>
-            <button type="button" class="btn teco-tab" data-type="followers" onclick="changeSection('followers')">Seguidores</button>
+        <form id="user-search-form" class="d-flex gap-1 mb-2">
+            <input type="search" id="user-search-input" class="form-control form-control-sm flex-grow-1" placeholder="Buscar usuário...">
+            <button type="submit" id="btn-search" class="btn btn-primary btn-sm fw-bold">Buscar</button>
+            <button type="button" id="btn-clear-search" class="btn btn-sm" style="display: none;">Limpar</button>
+        </form>
+
+        <nav id="tabs-container" class="teco-tabs mb-2">
+            <button type="button" class="btn teco-tab active" data-type="friends">Amigos</button>
+            <button type="button" class="btn teco-tab" data-type="following">Seguindo</button>
+            <button type="button" class="btn teco-tab" data-type="followers">Seguidores</button>
         </nav>
-        <div id="social-list-container">
-            <div class="text-center p-3">
-                <p class="fs-sm text-muted mb-0">Carregando dados sociais...</p>
-            </div>
+
+        <div id="social-list-container" class="bg-white">
+            <div class="text-center p-3 fs-sm text-muted">Carregando...</div>
         </div>
     </section>
 </article>
 
 <script src="/js/commons/follow-common.js"></script>
 <script>
-    let currentSection = 'following';
-    let isSearching = false;
-    let loggedUser = null;
-    let dataCache = { following: [], followers: [], friends: new Set(), search: [] };
+(() => {
+    const $ = (id) => document.getElementById(id);
+    const loggedPublicId = "<%= locals.loggedUser?.publicid || '' %>";
 
-    document.addEventListener('DOMContentLoaded', async () => {
-        try {
-            loggedUser = {
-                publicid: "<%= locals.loggedUser?.publicid || '' %>",
-                username: "<%= locals.loggedUser?.username || '' %>",
-                roleId: <%= locals.loggedUser?.roleId || 20 %>
-            };
-
-            await loadAllData();
-
-            const searchInput = document.getElementById('user-search-input');
-            const searchBtn = document.getElementById('btn-search');
-            const clearBtn = document.getElementById('btn-clear-search');
-
-            const performSearch = async () => {
-                const query = searchInput.value.trim();
-                if (query.length > 0) {
-                    isSearching = true;
-                    searchBtn.textContent = '...';
-                    await searchUsers(query);
-                    searchBtn.textContent = 'BUSCAR';
-                    document.getElementById('search-results-section').style.display = 'block';
-                    clearBtn.style.display = 'block';
-                    renderList(dataCache.search, 'search-list-container');
-                } else {
-                    clearSearch();
-                }
-            };
-
-            searchBtn.onclick = performSearch;
-            clearBtn.onclick = clearSearch;
-            searchInput.onkeydown = (e) => { if (e.key === 'Enter') performSearch(); };
-
-            changeSection('following');
-        } catch (err) {
-            console.error('[Social] Erro:', err);
-        }
-    });
-
-    function updateUserStatusInUI(publicid, status) {
-        if (typeof SocketUI !== 'undefined') {
-            SocketUI.updateUserStatus(publicid, status);
-        }
-    }
+    let currentTab = 'friends';
+    let searchActive = false;
+    const cache = { friends: [], following: [], followers: [], friendIds: new Set(), followingIds: new Set(), search: [] };
 
     async function loadAllData() {
-        if (!loggedUser) return;
+        if (!loggedPublicId) return;
         try {
             const [friends, followData, followerData] = await Promise.all([
                 FollowAPI.carregarAmigos().catch(() => []),
-                fetch(`/api/follows/following/${loggedUser.publicid}`).then(r => r.json()).catch(() => ({ following: [] })),
-                fetch(`/api/follows/followers/${loggedUser.publicid}`).then(r => r.json()).catch(() => ({ followers: [] }))
+                fetch(`/api/follows/following/${loggedPublicId}`).then(r => r.json()).catch(() => ({ following: [] })),
+                fetch(`/api/follows/followers/${loggedPublicId}`).then(r => r.json()).catch(() => ({ followers: [] }))
             ]);
 
-            dataCache.friends = new Set((friends || []).map(u => u.publicid));
-            dataCache.following = followData.following || [];
-            dataCache.followers = followerData.followers || [];
+            cache.friends = friends || [];
+            cache.following = followData.following || [];
+            cache.followers = followerData.followers || [];
+            cache.friendIds = new Set(cache.friends.map(u => u.publicid));
+            cache.followingIds = new Set(cache.following.map(u => u.publicid));
 
-            document.getElementById('stat-friends').textContent = dataCache.friends.size;
-            document.getElementById('stat-following').textContent = dataCache.following.length;
-            document.getElementById('stat-followers').textContent = dataCache.followers.length;
-        } catch (err) { console.error(err); }
+            $('stat-friends').textContent = cache.friends.length;
+            $('stat-following').textContent = cache.following.length;
+            $('stat-followers').textContent = cache.followers.length;
+        } catch (err) {
+            console.error('[Social] Erro:', err);
+        }
     }
 
-    function clearSearch() {
-        isSearching = false;
-        document.getElementById('user-search-input').value = '';
-        document.getElementById('search-results-section').style.display = 'none';
-        document.getElementById('btn-clear-search').style.display = 'none';
-    }
+    function renderCurrent() {
+        const list = searchActive ? cache.search : cache[currentTab];
+        const container = $('social-list-container');
+        const filtrados = (list || []).filter(u => u.publicid !== loggedPublicId);
 
-    function changeSection(type) {
-        currentSection = type;
-        document.querySelectorAll('.teco-tab').forEach(tab => {
-            tab.classList.toggle('active', tab.dataset.type === type);
-        });
-        renderList(dataCache[currentSection], 'social-list-container');
-    }
-
-    function renderList(list, containerId) {
-        const container = document.getElementById(containerId);
-
-        if (!list || list.length === 0) {
-            container.innerHTML = '<div class="text-center p-4 fs-sm text-muted">Nenhum usuário nesta lista.</div>';
+        if (!filtrados.length) {
+            container.innerHTML = `<div class="text-center p-3 fs-sm text-muted">${searchActive ? 'Nenhum usuário encontrado.' : 'Nenhum usuário nesta lista.'}</div>`;
             return;
         }
 
-        let html = `
-            <div class="table-responsive">
-                <table class="table mb-0 align-middle">
-                    <thead>
-                        <tr class="fs-sm text-uppercase">
-                            <th class="text-center" style="width: 56px;">ID</th>
-                            <th>Usuário</th>
-                            <th>Estado &amp; Biografia</th>
-                            <th class="text-center" style="width: 150px;">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-        `;
-
-        list.forEach(user => {
-            if (loggedUser && user.publicid === loggedUser.publicid) return;
-
-            const isFollowing = dataCache.following.some(f => f.publicid === user.publicid);
-            const isFriend = dataCache.friends.has(user.publicid);
-
-            html += `
-                <tr class="user-row" data-user-id="${user.publicid}">
-                    <td class="text-center">
-                        <img src="${user.profileimage}" width="40" height="40" class="border bg-white d-block mx-auto" alt="Avatar">
-                    </td>
-                    <td>
-                        <div class="mb-1">
-                            <a href="/${user.username}" class="text-dark fw-bold text-decoration-none">${user.username}</a>
+        container.innerHTML = filtrados.map(user => {
+            const isFollowing = cache.followingIds.has(user.publicid);
+            const isFriend = cache.friendIds.has(user.publicid);
+            return `
+                <div class="user-row p-2 d-flex align-items-center justify-content-between gap-2" data-user-id="${user.publicid}" style="border-bottom: 1px dashed var(--border-dark);">
+                    <div class="d-flex align-items-center gap-2 overflow-hidden">
+                        <img src="${user.profileimage}" width="38" height="38" class="border bg-white flex-shrink-0" style="object-fit: cover;" alt="">
+                        <div class="overflow-hidden lh-sm">
+                            <div class="d-flex align-items-center gap-1 flex-wrap">
+                                <a href="/${user.username}" class="text-dark fw-bold text-decoration-none">${user.username}</a>
+                                ${isFriend ? '<span class="badge bg-success fs-xs">Amigo</span>' : ''}
+                                <span class="d-inline-flex align-items-center gap-1 fs-xs text-muted ms-1">
+                                    <span class="status-dot"></span>
+                                    <span class="status-text">Offline</span>
+                                </span>
+                            </div>
+                            ${user.bio ? `<div class="fs-xs text-muted text-truncate" style="max-width: 340px;">${user.bio}</div>` : ''}
                         </div>
-                        ${isFriend ? '<span class="badge bg-success">AMIGO</span>' : ''}
-                    </td>
-                    <td>
-                        <div class="d-flex align-items-center gap-1 mb-1">
-                            <span class="status-dot"></span>
-                            <span class="status-text fw-bold fs-xs text-muted">Offline</span>
-                        </div>
-                        <div class="fs-sm text-truncate" style="max-width: 260px;">
-                            ${user.bio || '<i class="text-muted">Sem biografia informada.</i>'}
-                        </div>
-                    </td>
-                    <td class="text-center">
-                        <button onclick="handleFollow('${user.publicid}', this)"
-                            class="btn btn-sm w-100 ${isFollowing ? 'text-author' : 'fw-bold'}">
-                            ${isFollowing ? 'Deixar Seguir' : 'Seguir'}
-                        </button>
-                    </td>
-                </tr>
-            `;
-        });
+                    </div>
+                    <button type="button" data-follow-id="${user.publicid}" class="btn btn-sm flex-shrink-0 ${isFollowing ? 'text-author' : 'fw-bold'}">
+                        ${isFollowing ? 'Deixar de seguir' : 'Seguir'}
+                    </button>
+                </div>`;
+        }).join('');
 
-        html += '</tbody></table></div>';
-        container.innerHTML = html;
-
-        if (typeof SocketUI !== 'undefined') {
-            SocketUI.requestInitialStatus();
-        }
+        if (typeof SocketUI !== 'undefined') SocketUI.requestInitialStatus();
     }
 
-    async function handleFollow(id, buttonEl) {
-        const isCurrentlyFollowing = dataCache.following.some(f => f.publicid === id);
-        const action = isCurrentlyFollowing ? FollowAPI.deixarDeSeguir : FollowAPI.seguir;
-
-        const res = await action(id, {
-            showAlert: false,
-            confirmMessage: isCurrentlyFollowing ? 'Deseja realmente deixar de seguir este usuário?' : null
-        });
-
-        if (res.success) {
-            if (isCurrentlyFollowing) {
-                dataCache.following = dataCache.following.filter(f => f.publicid !== id);
-                dataCache.friends.delete(id);
-            } else {
-                dataCache.following.push({ publicid: id });
-            }
-
-            const isNowFollowing = !isCurrentlyFollowing;
-            buttonEl.textContent = isNowFollowing ? 'Deixar Seguir' : 'Seguir';
-            buttonEl.classList.toggle('text-author', isNowFollowing);
-            buttonEl.classList.toggle('fw-bold', !isNowFollowing);
-
-            loadAllData();
-        }
+    function setTab(type) {
+        searchActive = false;
+        currentTab = type;
+        $('btn-clear-search').style.display = 'none';
+        $('tabs-container').style.display = '';
+        document.querySelectorAll('.teco-tab').forEach(t => t.classList.toggle('active', t.dataset.type === type));
+        renderCurrent();
     }
 
-    async function searchUsers(query) {
-        if (!query) return;
+    async function handleSearch(e) {
+        e.preventDefault();
+        const query = $('user-search-input').value.trim();
+        if (!query) return setTab(currentTab);
+
+        const btn = $('btn-search');
+        btn.disabled = true;
         try {
             const res = await fetch(`/api/users/buscar?q=${encodeURIComponent(query)}`);
             const data = await res.json();
-
-            const followingIds = new Set(dataCache.following.map(f => f.publicid));
-            dataCache.search = (data.users || []).filter(u => !followingIds.has(u.publicid));
-        } catch (err) { console.error('Erro busca:', err); }
+            cache.search = data.users || [];
+            searchActive = true;
+            $('btn-clear-search').style.display = 'inline-block';
+            $('tabs-container').style.display = 'none';
+            renderCurrent();
+        } catch (err) {
+            console.error('[Social] Erro na busca:', err);
+        } finally {
+            btn.disabled = false;
+        }
     }
+
+    async function handleFollow(id, btn) {
+        const isFollowing = cache.followingIds.has(id);
+        const action = isFollowing ? FollowAPI.deixarDeSeguir : FollowAPI.seguir;
+        const res = await action(id, {
+            showAlert: false,
+            confirmMessage: isFollowing ? 'Deseja deixar de seguir este usuário?' : null
+        });
+        if (!res.success) return;
+
+        await loadAllData();
+        renderCurrent();
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        $('user-search-form').addEventListener('submit', handleSearch);
+        $('btn-clear-search').addEventListener('click', () => {
+            $('user-search-input').value = '';
+            setTab(currentTab);
+        });
+        $('tabs-container').addEventListener('click', (e) => {
+            const tab = e.target.closest('.teco-tab');
+            if (tab) setTab(tab.dataset.type);
+        });
+        $('social-list-container').addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-follow-id]');
+            if (btn) handleFollow(btn.dataset.followId, btn);
+        });
+
+        await loadAllData();
+        renderCurrent();
+    });
+})();
 </script>

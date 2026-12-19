@@ -1,64 +1,10 @@
 const express = require("express");
 const AdminNotificationsRouter = express.Router();
-const { User, Notification, PushSubscription } = require("../../models");
-const { sendPushToSubscriptions } = require("../../utils/webpush");
+const { createHandler } = require("../../utils/routeHandler");
+const notificationService = require("../../services/notificationService");
 
-// POST /api/admin/notifications/send - Enviar notificação manual
-AdminNotificationsRouter.post('/send', async (req, res) => {
-    const { targetUserPublicId, title, body, link, type } = req.body;
+const handle = createHandler("Admin Notifications", { error: "Erro interno ao processar e enviar a notificação." });
 
-    if (!title) {
-        return res.status(400).json({ error: "O Título é obrigatório." });
-    }
-
-    try {
-        const io = req.app.get('io');
-        let targetUsers = [];
-
-        // Verifica se é para todos ou um usuário específico
-        if (targetUserPublicId === 'everyone') {
-            targetUsers = await User.findAll({
-                include: [{ model: PushSubscription, as: 'pushSubscriptions' }]
-            });
-        } else {
-            const user = await User.findOne({
-                where: { publicid: targetUserPublicId },
-                include: [{ model: PushSubscription, as: 'pushSubscriptions' }]
-            });
-            if (!user) return res.status(404).json({ error: "Usuário não encontrado." });
-            targetUsers.push(user);
-        }
-
-        // 1. Criar as notificações no Banco de Dados
-        const notificationsData = targetUsers.map(u => ({
-            targetUserId: u.id,
-            type: type || 'system',
-            title,
-            body,
-            link: link || null
-        }));
-
-        await Notification.bulkCreate(notificationsData);
-
-        // 2. Preparar payload do Push
-        const payload = JSON.stringify({
-            title: title,
-            body: body,
-            icon: '/images/Teco.webp',
-            url: link || '/'
-        });
-
-        // 3. Disparar via Socket (ao vivo no site) e Push (em segundo plano)
-        for (const u of targetUsers) {
-            if (io) io.to(`user_${u.id}`).emit('newNotification', { type: type || 'system' });
-            await sendPushToSubscriptions(u.pushSubscriptions, payload);
-        }
-
-        res.json({ success: true, message: `Notificação enviada com sucesso para ${targetUsers.length} usuário(s).` });
-    } catch (err) {
-        console.error('[Admin Notifications] Erro ao enviar:', err);
-        res.status(500).json({ error: "Erro interno ao processar e enviar a notificação." });
-    }
-});
+AdminNotificationsRouter.post("/send", handle((req) => notificationService.enviarNotificacaoAdmin(req.body, req.app.get("io"))));
 
 module.exports = AdminNotificationsRouter;
