@@ -174,19 +174,19 @@
                             <% } %>
                             <ul class="list-unstyled ps-0 mb-0">
                                 <li><hr></li>
-                                <li><a href="/feed">- Feed de Posts</a></li>
-                                <li><a href="/cartinhas">- Cartinhas</a></li>
-                                <li><a href="/amigos">- Amigos</a></li>
-                                <li><a href="/cutucar">- Cutucar</a></li>
+                                <li><a href="/feed">- Feed de Posts</a> <img src="/images/inicial/estrela.gif"></li>
+                                <li><a href="/cartinhas">- Cartinhas</a> <img src="/images/inicial/cartinha.gif"></li>
+                                <li><a href="/amigos">- Amigos</a> <img src="/images/inicial/amigos.png"></li>
+                                <li><a href="/cutucar">- Cutucar</a> <img src="/images/inicial/poke.gif"></li>
                                 <li><hr></li>
-                                <li><a href="/blogs">- Blogs</a></li>
-                                <li><a href="/musica">- Músicas</a></li>
-                                <li><a href="/galerias">- Galerias</a></li>
-                                <li><a href="/watchlist">- Watchlist</a></li>
-                                <li><a href="/pet">- BoteGotchi</a></li>
+                                <li><a href="/blogs">- Blogs</a> <img src="/images/inicial/blog.gif"></li>
+                                <li><a href="/musica">- Músicas</a> <img src="/images/inicial/musga.gif"></li>
+                                <li><a href="/galerias">- Galerias</a> <img src="/images/inicial/camera.gif"></li>
+                                <li><a href="/watchlist">- Watchlist</a> <img src="/images/inicial/filme.gif"></li>
+                                <li><a href="/pet">- BoteGotchi</a> <img src="/images/inicial/botegotchi.gif"></li>
                                 <li><hr></li>
                                 <% if (locals.loggedUser && locals.loggedUser.roleId <= 10) { %>
-                                    <li><a href="/admin">- Admin</a></li>
+                                    <li><a href="/admin">- Admin <img src="/images/inicial/mouse.gif"></a></li>
                                 <% } %>
                                 <li><a href="javascript:void(0)" onclick="handleLogout()" class="text-danger">- Sair</a></li>
                             </ul>
@@ -212,7 +212,7 @@
 
                     <div class="window">
                         <div id="botecoscrobble" class="window-content text-center">
-                            <a href="https://tecoscrobble.sitedoboteco.com.br" target="_blank" class="d-block mb-1">
+                            <a href="https://scrobble.boteco.net.br" target="_blank" class="d-block mb-1">
                                 <img id="botecoscrobble-img" src="/images/boteco-scrobble.webp" class="w-100 d-block">
                             </a>
                         </div>

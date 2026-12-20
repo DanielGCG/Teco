@@ -1,57 +1,4 @@
 <style>
-    .desktop-hub {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
-        max-height: 250px;
-    }
-
-    .hub-window {
-        margin: 0;
-        display: flex;
-        flex-direction: column;
-        max-height: 250px;
-        min-height: 0;
-        overflow: hidden;
-    }
-
-    .hub-content {
-        flex: 1 1 auto;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 4px;
-    }
-
-    .hub-link {
-        min-height: 0;
-        padding: 0;
-        line-height: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-    }
-
-    .hub-icon {
-        width: 100%;
-        max-height: 40px;
-        height: auto;
-        object-fit: contain;
-        display: block;
-    }
-
-    @media (max-width: 575.98px) {
-        .desktop-hub {
-            grid-template-columns: 1fr;
-            max-height: none;
-        }
-        .hub-window {
-            max-height: none;
-        }
-    }
-
     /* Estilos do carrossel */
     .index-carousel {
         position: relative;
@@ -283,45 +230,8 @@
         </article>
     </div>
 
-    <!-- Lateral Direita: Desktop Hub em cima + Músicas, Blogs e Cartinhas abaixo -->
+    <!-- Lateral Direita: Músicas, Blogs e Cartinhas -->
     <div class="col-12 col-md d-flex flex-column gap-3" style="min-width: 0;">
-        <section class="desktop-hub">
-            <!-- Janela: Social -->
-            <article class="window hub-window">
-                <header class="window-header">Social</header>
-                <section class="window-content hub-content">
-                    <a href="/feed" class="btn hub-link"><img src="/images/inicial/feed.gif" class="hub-icon" alt="Feed de Posts"></a>
-                    <a href="/<%= locals.loggedUser ? locals.loggedUser.username : '' %>" class="btn hub-link"><img src="/images/inicial/perfil.gif" class="hub-icon" alt="Perfil pessoal"></a>
-                    <a href="/amigos" class="btn hub-link"><img src="/images/inicial/amigos.gif" class="hub-icon" alt="Amigos"></a>
-                    <a href="/blogs" class="btn hub-link"><img src="/images/inicial/blogs.gif" class="hub-icon" alt="Blogs"></a>
-                </section>
-            </article>
-
-            <!-- Janela: Entretenimento -->
-            <article class="window hub-window">
-                <header class="window-header">Entretenimento</header>
-                <section class="window-content hub-content">
-                    <a href="/pet" class="btn hub-link"><img src="/images/inicial/botegotchi.gif" class="hub-icon" alt="BoteGotchi"></a>
-                    <a href="/watchlist" class="btn hub-link"><img src="/images/inicial/watchlist.gif" class="hub-icon" alt="Watchlist"></a>
-                    <a href="/imagemdodia" class="btn hub-link"><img src="/images/inicial/imagemdodia.gif" class="hub-icon" alt="Imagem do Dia"></a>
-                    <a href="/galerias" class="btn hub-link"><img src="/images/inicial/galerias.gif" class="hub-icon" alt="Galerias"></a>
-                </section>
-            </article>
-
-            <!-- Janela: Comunicação & Utilidades -->
-            <article class="window hub-window">
-                <header class="window-header">Comunicação</header>
-                <section class="window-content hub-content">
-                    <a href="/cartinhas" class="btn hub-link"><img src="/images/inicial/cartinhas.gif" class="hub-icon" alt="Cartinhas"></a>
-                    <a href="/cutucar" class="btn hub-link"><img src="/images/inicial/cutucar.gif" class="hub-icon" alt="Cutucar"></a>
-                    <a href="/musica" class="btn hub-link"><img src="/images/inicial/musica.gif" class="hub-icon" alt="Música"></a>
-                    <% if (locals.loggedUser && locals.loggedUser.roleId <= 10) { %>
-                        <a href="/admin" class="btn hub-link"><img src="/images/inicial/admin.gif" class="hub-icon" alt="Admin"></a>
-                    <% } %>
-                </section>
-            </article>
-        </section>
-
         <div class="row g-3 align-items-start">
             <!-- Top 5 Músicas da Semana -->
             <div class="col-12 col-lg-4">
