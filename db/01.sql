@@ -553,38 +553,37 @@ INSERT INTO systemconfig (`key`, `value`, `description`) VALUES
 -- TABELA DE PET
 -- ==========================
 
-CREATE TABLE `pet` (
-  `id`             INT UNSIGNED  NOT NULL AUTO_INCREMENT,
-  `publicid`       VARCHAR(36)   NOT NULL,
-  `userId`         INT UNSIGNED  NOT NULL,
-  `name`           VARCHAR(64)   NOT NULL,
-  `imageurl`       VARCHAR(255)  NULL DEFAULT NULL,
+CREATE TABLE IF NOT EXISTS pet (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    publicid VARCHAR(36) NOT NULL UNIQUE,
+    userId INT UNSIGNED NOT NULL,
+    name VARCHAR(64) NOT NULL,
+    imageurl VARCHAR(255) NULL DEFAULT NULL,
 
-  -- Stats
-  `fome`           FLOAT         NOT NULL DEFAULT 80,
-  `sede`           FLOAT         NOT NULL DEFAULT 80,
-  `limpeza`        FLOAT         NOT NULL DEFAULT 80,
-  `sono`           FLOAT         NOT NULL DEFAULT 80,
-  `diversao`       FLOAT         NOT NULL DEFAULT 80,
-  `sleeping`       TINYINT(1)    NOT NULL DEFAULT 0,
+    -- Stats
+    fome FLOAT NOT NULL DEFAULT 80,
+    sede FLOAT NOT NULL DEFAULT 80,
+    limpeza FLOAT NOT NULL DEFAULT 80,
+    sono FLOAT NOT NULL DEFAULT 80,
+    diversao FLOAT NOT NULL DEFAULT 80,
+    sleeping TINYINT(1) NOT NULL DEFAULT 0,
 
-  -- Inventário
-  `lastDailyClaim` DATE          NULL DEFAULT NULL,
-  `claimNotifiedFor` VARCHAR(255) NULL DEFAULT NULL,
+    -- Inventário
+    lastDailyClaim DATE NULL DEFAULT NULL,
+    claimNotifiedFor VARCHAR(255) NULL DEFAULT NULL,
 
-  -- Estado de morte e Alertas
-  `warningsSent`   INT           NOT NULL DEFAULT 0,
-  `dead`           TINYINT(1)    NOT NULL DEFAULT 0,
-  `diedAt`         DATETIME      NULL DEFAULT NULL,
-  `deathCause`     ENUM('fome','sede','limpeza','loucura') NULL DEFAULT NULL,
+    -- Estado de morte e Alertas
+    warningsSent INT NOT NULL DEFAULT 0,
+    dead TINYINT(1) NOT NULL DEFAULT 0,
+    diedAt DATETIME NULL DEFAULT NULL,
+    deathCause ENUM('fome', 'sede', 'limpeza', 'loucura') NULL DEFAULT NULL,
+    deathMessage VARCHAR(255) NULL DEFAULT NULL,
 
-  `lastUpdate`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `createdat`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    lastUpdate DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    createdat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_pet_publicid` (`publicid`),
-    KEY `idx_pet_user`           (`userId`),
-  CONSTRAINT `fk_pet_user` FOREIGN KEY (`userId`) REFERENCES `user` (`id`) ON DELETE CASCADE
+    INDEX idx_pet_user (userId),
+    FOREIGN KEY (userId) REFERENCES user(id) ON DELETE CASCADE
 );
 
 -- Cria a tabela de Itens

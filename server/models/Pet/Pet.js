@@ -29,6 +29,7 @@ const Pet = sequelize.define('Pet', {
         allowNull: true,
         defaultValue: null
     },
+    deathMessage: { type: DataTypes.STRING(255), allowNull: true, defaultValue: null },
     
     lastUpdate: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
     createdat:  { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }

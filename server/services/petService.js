@@ -14,7 +14,6 @@ const {
   obterInfoResgate,
   avaliarAlertas,
   montarUiPet,
-  obterMensagemMorte,
   formatarIdadePet,
   formatarDataHoraPtBr
 } = require("../domain/pet/rules");
@@ -88,14 +87,14 @@ async function buscarPetAtual(userId) {
   });
 }
 
-async function carregarPetVivo(userId, agora = new Date()) {
+async function carregarPetVivo(userId, agora = new Date(), systemConfig = null) {
   const pet = await buscarPetAtual(userId);
   if (!pet) return { erro: { status: 404, body: { erro: "Pet não encontrado." } } };
 
-  aplicarDecaimento(pet, agora);
+  aplicarDecaimento(pet, agora, parseObjetoConfig(systemConfig, "gotchi_speeches", {}));
   if (pet.dead) {
     await pet.save();
-    return { erro: respostaPet(pet, 409, { erro: "Esse pet morreu. Adote um novo para continuar." }) };
+    return { erro: respostaPet(pet, 409, { erro: "Esse pet morreu. Adote um novo para continuar." }, { systemConfig }) };
   }
   return { pet };
 }
@@ -110,7 +109,7 @@ async function obterPet(userId, systemConfig = null) {
   }
 
   const estavaDormindo = !!pet.sleeping;
-  aplicarDecaimento(pet, new Date());
+  aplicarDecaimento(pet, new Date(), parseObjetoConfig(systemConfig, "gotchi_speeches", {}));
   if (pet.dead || (estavaDormindo && !pet.sleeping)) await pet.save();
   return respostaPet(pet, 200, { existe: true }, { systemConfig });
 }
@@ -122,7 +121,7 @@ async function adotarPet(userId, { nome, imageurl } = {}, systemConfig = null) {
 
   const existente = await buscarPetAtual(userId);
   if (existente) {
-    aplicarDecaimento(existente, new Date());
+    aplicarDecaimento(existente, new Date(), parseObjetoConfig(systemConfig, "gotchi_speeches", {}));
     await existente.save();
     return respostaPet(existente, 409, {
       erro: "Você já tem um pet vivo. Cuide dele antes de adotar outro.",
@@ -140,7 +139,7 @@ async function adotarPet(userId, { nome, imageurl } = {}, systemConfig = null) {
 }
 
 async function editarPet(userId, { nome, imageurl } = {}, systemConfig = null) {
-  const { pet, erro } = await carregarPetVivo(userId);
+  const { pet, erro } = await carregarPetVivo(userId, new Date(), systemConfig);
   if (erro) return erro;
 
   if (nome !== undefined) {
@@ -157,7 +156,7 @@ async function editarPet(userId, { nome, imageurl } = {}, systemConfig = null) {
 
 async function resgatarPacoteDiario(userId, systemConfig) {
   const agora = new Date();
-  const { pet, erro } = await carregarPetVivo(userId, agora);
+  const { pet, erro } = await carregarPetVivo(userId, agora, systemConfig);
   if (erro) return erro;
 
   const { disponivel, cicloChave } = obterInfoResgate(pet, agora);
@@ -179,7 +178,7 @@ async function resgatarPacoteDiario(userId, systemConfig) {
 
 async function resgatarPresenteExtra(userId, systemConfig) {
   const agora = new Date();
-  const { pet, erro } = await carregarPetVivo(userId, agora);
+  const { pet, erro } = await carregarPetVivo(userId, agora, systemConfig);
   if (erro) return erro;
 
   const { cicloChave } = obterInfoResgate(pet, agora);
@@ -223,7 +222,7 @@ async function resgatarPresenteExtra(userId, systemConfig) {
 }
 
 async function usarItem(userId, itemPublicId, systemConfig = null) {
-  const { pet, erro } = await carregarPetVivo(userId);
+  const { pet, erro } = await carregarPetVivo(userId, new Date(), systemConfig);
   if (erro) return erro;
 
   if (pet.sleeping) return respostaPet(pet, 409, { erro: "Seu pet está dormindo." }, { systemConfig });
@@ -246,7 +245,7 @@ async function usarItem(userId, itemPublicId, systemConfig = null) {
 }
 
 async function alternarSono(userId, systemConfig = null) {
-  const { pet, erro } = await carregarPetVivo(userId);
+  const { pet, erro } = await carregarPetVivo(userId, new Date(), systemConfig);
   if (erro) return erro;
 
   pet.sleeping = !pet.sleeping;
@@ -254,8 +253,7 @@ async function alternarSono(userId, systemConfig = null) {
   return respostaPet(pet, 200, {}, { acao: pet.sleeping ? "dormir" : "acordar", systemConfig });
 }
 
-async function listarCemiterio(systemConfig = null) {
-  const falas = parseObjetoConfig(systemConfig, "gotchi_speeches", {});
+async function listarCemiterio() {
   const mortos = await Pet.findAll({
     where: { dead: true },
     include: [{ model: User, as: "owner", attributes: ["username"] }],
@@ -267,7 +265,7 @@ async function listarCemiterio(systemConfig = null) {
     nome: pet.name,
     dono: pet.owner?.username || null,
     imageurl: pet.imageurl || null,
-    textoMorte: obterMensagemMorte(pet, falas),
+    textoMorte: pet.deathMessage || "morreu.",
     morreuEmTexto: pet.diedAt ? formatarDataHoraPtBr(pet.diedAt) : "-",
     idadeTexto: formatarIdadePet(pet.createdat, pet.diedAt || new Date())
   }));
@@ -279,25 +277,18 @@ async function listarCemiterio(systemConfig = null) {
 async function verificarPets() {
   const pets = await Pet.findAll({ where: { dead: false } });
   const agora = new Date();
-  let falasCron = null;
-
-  async function obterFalasCron() {
-    if (!falasCron) {
-      const cfg = await SystemConfig.findOne({ where: { key: "gotchi_speeches" }, attributes: ["value"] });
-      falasCron = parseObjetoConfig({ gotchi_speeches: cfg?.value }, "gotchi_speeches", {});
-    }
-    return falasCron;
-  }
+  const cfg = await SystemConfig.findOne({ where: { key: "gotchi_speeches" }, attributes: ["value"] });
+  const falasCron = parseObjetoConfig({ gotchi_speeches: cfg?.value }, "gotchi_speeches", {});
 
   for (const pet of pets) {
     const estavaDormindo = !!pet.sleeping;
-    aplicarDecaimento(pet, agora);
+    aplicarDecaimento(pet, agora, falasCron);
 
     if (pet.dead) {
       await pet.save();
       if (!pet.userId) continue;
 
-      const causa = obterMensagemMorte(pet, await obterFalasCron());
+      const causa = pet.deathMessage || "morreu.";
       await createNotification({
         userId: pet.userId,
         type: "info",
@@ -493,8 +484,7 @@ async function liberarPresenteExtraAdmin({ usuarioAlvoPublicId = null, itens = [
   };
 }
 
-async function listarPetsAdmin(systemConfig = null) {
-  const falas = parseObjetoConfig(systemConfig, "gotchi_speeches", {});
+async function listarPetsAdmin() {
   const rows = await Pet.findAll({
     include: [
       { model: User, as: "owner", attributes: ["username"] },
@@ -524,7 +514,7 @@ async function listarPetsAdmin(systemConfig = null) {
       idadeTexto: formatarIdadePet(pet.createdat, pet.dead && pet.diedAt ? pet.diedAt : agora),
       dormindo: Boolean(pet.sleeping),
       morto: Boolean(pet.dead),
-      textoMorte: pet.dead ? obterMensagemMorte(pet, falas) : null,
+      textoMorte: pet.dead ? (pet.deathMessage || "morreu.") : null,
       morreuEmMs: pet.diedAt ? new Date(pet.diedAt).getTime() : 0,
       menorStatus,
       status,

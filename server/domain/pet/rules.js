@@ -71,10 +71,11 @@ function deslocarDataChave(dataChave, deltaDias) {
   return new Date(Date.UTC(ano, mes - 1, dia + deltaDias)).toISOString().slice(0, 10);
 }
 
-function obterMensagemMorte(pet, falas = null) {
-  const lista = pet?.deathCause ? falas?.[`morte_${pet.deathCause}`] : null;
+function sortearMensagemMorte(causaMorte, falas = null) {
+  const lista = causaMorte ? falas?.[`morte_${causaMorte}`] : null;
   if (!Array.isArray(lista) || !lista.length) return "morreu.";
-  return lista[pet.id % lista.length]?.texto || "morreu.";
+  const escolhida = lista[Math.floor(Math.random() * lista.length)];
+  return escolhida?.texto || "morreu.";
 }
 
 function formatarIdadePet(criadoEm, fim = new Date()) {
@@ -91,8 +92,8 @@ function formatarDataHoraPtBr(data) {
   return data ? new Date(data).toLocaleString("pt-BR") : "";
 }
 
-function obterTextoStatus(pet, falas = null) {
-  if (pet.dead) return obterMensagemMorte(pet, falas);
+function obterTextoStatus(pet) {
+  if (pet.dead) return pet.deathMessage || "morreu.";
   if (pet.sleeping) return "está dormindo...";
   const valores = STATUS_CONFIG.map(({ chave }) => pet[chave]);
   const media = valores.reduce((a, b) => a + b, 0) / valores.length;
@@ -134,7 +135,7 @@ function obterInfoPresenteExtra(presente, userId, cicloChave) {
   };
 }
 
-function aplicarDecaimento(pet, agora = new Date()) {
+function aplicarDecaimento(pet, agora = new Date(), falas = null) {
   if (pet.dead) return pet;
 
   const ultimaAtualizacao = new Date(pet.lastUpdate);
@@ -179,6 +180,7 @@ function aplicarDecaimento(pet, agora = new Date()) {
     pet.dead = true;
     pet.diedAt = new Date(ultimaAtualizacao.getTime() + menorTempoMorte * 1000);
     pet.deathCause = causaMorte;
+    pet.deathMessage = sortearMensagemMorte(causaMorte, falas);
     pet.sleeping = false;
   }
 
@@ -266,7 +268,7 @@ function montarUiPet(pet, { agora = new Date(), acao = null, somAcao = null, fal
     });
 
   return {
-    textoStatus: obterTextoStatus(pet, falas),
+    textoStatus: obterTextoStatus(pet),
     idadeTexto: formatarIdadePet(pet.createdat, pet.dead && pet.diedAt ? pet.diedAt : agora),
     imageurl: pet.imageurl || null,
     morto: Boolean(pet.dead),
@@ -276,7 +278,7 @@ function montarUiPet(pet, { agora = new Date(), acao = null, somAcao = null, fal
     acao: acao || null,
     somAcao: somAcao || null,
     ehReacao: Boolean(acao),
-    textoCausaMorte: pet.dead ? `${pet.name} ${obterMensagemMorte(pet, falas)}` : "",
+    textoCausaMorte: pet.dead ? `${pet.name} ${pet.deathMessage || "morreu."}` : "",
     textoDataMorte: pet.dead && pet.diedAt ? `em ${formatarDataHoraPtBr(pet.diedAt)}` : "",
     status: STATUS_CONFIG.map(({ chave, rotulo }) => {
       const valorReal = Math.round(pet[chave]);
@@ -308,7 +310,6 @@ module.exports = {
   obterInfoResgate,
   avaliarAlertas,
   montarUiPet,
-  obterMensagemMorte,
   formatarIdadePet,
   formatarDataHoraPtBr
 };
