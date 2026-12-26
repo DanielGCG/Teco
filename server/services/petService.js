@@ -368,8 +368,8 @@ async function salvarItemAdmin({ publicid, nome, tipo, valor, imageurl, soundurl
 
   if (!nomeLimpo) return { status: 400, body: { erro: "Nome do item é obrigatório." } };
   if (!TIPOS_ITEM[tipo]) return { status: 400, body: { erro: "Tipo de item inválido." } };
-  if (isNaN(valorNum) || valorNum < 1 || valorNum > 100) {
-    return { status: 400, body: { erro: "Valor de recuperação deve ser entre 1 e 100." } };
+  if (isNaN(valorNum) || valorNum < -100 || valorNum > 100 || valorNum === 0) {
+    return { status: 400, body: { erro: "O valor do item deve ser entre -100 e 100 (diferente de 0)." } };
   }
 
   const dados = {

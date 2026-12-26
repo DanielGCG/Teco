@@ -251,6 +251,7 @@ function montarUiPet(pet, { agora = new Date(), acao = null, somAcao = null, fal
     .filter((inv) => inv.quantity > 0 && inv.item)
     .map(({ quantity, item }) => {
       const meta = TIPOS_ITEM[item.type];
+      const sinal = item.value > 0 ? "+" : "";
       return {
         id: item.publicid,
         nome: item.name,
@@ -258,7 +259,7 @@ function montarUiPet(pet, { agora = new Date(), acao = null, somAcao = null, fal
         tipoRotulo: meta?.rotulo || item.type,
         imageurl: item.imageurl || null,
         quantidade: quantity,
-        efeitoTexto: meta ? `+${item.value} ${meta.rotuloStatus}` : `+${item.value}`,
+        efeitoTexto: meta ? `${sinal}${item.value} ${meta.rotuloStatus}` : `${sinal}${item.value}`,
         desabilitado: dormindo,
         motivoDesabilitado: dormindo ? "Indisponível enquanto dorme" : ""
       };
